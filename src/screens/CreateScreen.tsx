@@ -108,6 +108,7 @@ export const CreateScreen: React.FC = () => {
     () => ({
       id: 'preview-draft',
       creator_id: user?.id || 'preview',
+      creatorTelegramId: user?.telegram_id ?? null,
       creatorName: user?.first_name || 'Организатор',
       creatorUsername: user?.username ?? null,
       title: draft.title || 'Ваш главный приз (предпросмотр)',
