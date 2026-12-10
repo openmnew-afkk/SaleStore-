@@ -215,3 +215,24 @@ export function setupTelegramBackButton(
     return () => {};
   }
 }
+
+export function openTelegramInvoice(
+  invoiceUrl: string,
+  onStatus: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void
+): void {
+  try {
+    const tg = WebApp as unknown as {
+      openInvoice?: (
+        url: string,
+        cb?: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void
+      ) => void;
+    };
+    if (typeof tg.openInvoice === 'function') {
+      tg.openInvoice(invoiceUrl, (status) => onStatus(status));
+      return;
+    }
+  } catch {
+    // Fallback
+  }
+  openTelegramLinkSafe(invoiceUrl);
+}

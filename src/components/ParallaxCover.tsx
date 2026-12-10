@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Layers } from 'lucide-react';
-import { DEFAULT_COVER_URL, findParallaxPreset } from '../lib/constants';
+import {
+  DEFAULT_COVER_URL,
+  SPARKLES_FG,
+  findParallaxPreset,
+} from '../lib/constants';
 
 interface ParallaxCoverProps {
   src: string;
@@ -31,8 +35,6 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
   }, [src]);
 
   useEffect(() => {
-    if (!preset) return;
-
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -81,13 +83,13 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
     }
 
     const startTime = performance.now();
+    const isCustom = !preset;
 
     const tick = (now: number) => {
       const t = (now - startTime) / 1000;
-      // Gentle continuous 2.5D breathing orbit
       const autoX = Math.sin(t * 0.85) * 0.42;
       const autoY = Math.cos(t * 0.65) * 0.34;
-      const bobY = Math.sin(t * 1.45) * 3.5;
+      const bobY = Math.sin(t * 1.45) * (isCustom ? 2.2 : 3.2);
 
       const targetX = isPointerActive
         ? pointerX
@@ -102,23 +104,24 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
       if (bgRef.current) {
         bgRef.current.style.transform = `translate3d(${(-currentX * 8).toFixed(
           2
-        )}px, ${(-currentY * 6).toFixed(2)}px, 0) scale(1.18)`;
+        )}px, ${(-currentY * 6).toFixed(2)}px, 0) scale(${
+          isCustom ? 1.24 : 1.18
+        })`;
       }
 
       if (heroRef.current) {
-        const rotY = (currentX * 6.5).toFixed(2);
-        const rotX = (-currentY * 4.5).toFixed(2);
-        heroRef.current.style.transform = `perspective(720px) translate3d(${(
-          currentX * 12
-        ).toFixed(2)}px, ${(currentY * 8 + bobY).toFixed(
-          2
-        )}px, 0) rotateY(${rotY}deg) rotateX(${rotX}deg) scale(1.04)`;
+        const rotY = (currentX * (isCustom ? 4.8 : 6.2)).toFixed(2);
+        const rotX = (-currentY * (isCustom ? 3.5 : 4.5)).toFixed(2);
+        const panX = (currentX * (isCustom ? 9 : 12)).toFixed(2);
+        const panY = (currentY * (isCustom ? 6 : 8) + bobY).toFixed(2);
+        const baseScale = isCustom ? 1.11 : 1.04;
+        heroRef.current.style.transform = `perspective(760px) translate3d(${panX}px, ${panY}px, 0) rotateY(${rotY}deg) rotateX(${rotX}deg) scale(${baseScale})`;
       }
 
       if (fgRef.current) {
         fgRef.current.style.transform = `translate3d(${(
-          currentX * 22
-        ).toFixed(2)}px, ${(currentY * 14 - bobY * 0.4).toFixed(
+          currentX * 20
+        ).toFixed(2)}px, ${(currentY * 13 - bobY * 0.4).toFixed(
           2
         )}px, 0) scale(1.14)`;
       }
@@ -153,62 +156,63 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
     };
   }, [interactive, preset]);
 
-  if (!preset) {
-    return (
-      <div className={`relative overflow-hidden bg-[#0B1026] ${className}`}>
-        <img
-          src={fallbackSrc}
-          alt={alt}
-          onError={() => {
-            if (fallbackSrc !== DEFAULT_COVER_URL) {
-              setFallbackSrc(DEFAULT_COVER_URL);
-            }
-          }}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-          loading="lazy"
-        />
-      </div>
-    );
-  }
+  const bgSrc = preset ? preset.bgLayer : fallbackSrc;
+  const heroSrc = preset ? preset.heroLayer : fallbackSrc;
+  const fgSrc = preset ? preset.fgLayer : SPARKLES_FG;
 
   return (
     <div
       ref={containerRef}
       className={`relative overflow-hidden bg-[#0B1026] select-none ${className}`}
     >
-      {/* L1: Deep Studio Backdrop */}
+      {/* L1: Deep Studio Backdrop (or blurred ambient mirror for custom photos) */}
       <img
         ref={bgRef}
-        src={preset.bgLayer}
+        src={bgSrc}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full scale-[1.18] object-cover will-change-transform"
+        className={`pointer-events-none absolute inset-0 h-full w-full object-cover will-change-transform ${
+          preset ? 'scale-[1.18]' : 'scale-[1.24] opacity-55 blur-md'
+        }`}
       />
 
-      {/* Subtle Preset Glow */}
+      {/* Subtle Glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-65"
         style={{
-          background: `radial-gradient(circle at 50% 50%, ${preset.accentGlow}, transparent 68%)`,
+          background: `radial-gradient(circle at 50% 50%, ${
+            preset ? preset.accentGlow : 'rgba(56, 189, 248, 0.22)'
+          }, transparent 70%)`,
         }}
       />
 
-      {/* L2: 3D Hero Subject */}
+      {/* L2: 3D Hero Subject (preset cutout OR custom uploaded photo) */}
       <img
         ref={heroRef}
-        src={preset.heroLayer}
+        src={heroSrc}
         alt={alt}
-        className="pointer-events-none absolute inset-0 h-full w-full scale-[1.04] object-cover drop-shadow-[0_14px_22px_rgba(4,8,24,0.65)] will-change-transform"
+        onError={() => {
+          if (!preset && fallbackSrc !== DEFAULT_COVER_URL) {
+            setFallbackSrc(DEFAULT_COVER_URL);
+          }
+        }}
+        className={`pointer-events-none absolute inset-0 h-full w-full object-cover will-change-transform ${
+          preset
+            ? 'scale-[1.04] drop-shadow-[0_14px_22px_rgba(4,8,24,0.65)]'
+            : 'scale-[1.11]'
+        }`}
       />
 
-      {/* L3: Foreground Orbital Rings & Snowflakes */}
+      {/* L3: Perimeter Snowflakes & Starlight Glints (center completely clear) */}
       <img
         ref={fgRef}
-        src={preset.fgLayer}
+        src={fgSrc}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full scale-[1.14] object-cover will-change-transform"
+        className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.14] object-cover will-change-transform ${
+          preset ? 'opacity-95' : 'opacity-65'
+        }`}
       />
 
       {/* Prismatic Specular Sheen */}

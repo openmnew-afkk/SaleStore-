@@ -8,7 +8,9 @@ import {
   ChevronRight,
   Clock3,
   Copy,
+  Crown,
   Eye,
+  Flame,
   ImagePlus,
   Layers,
   Link2,
@@ -42,6 +44,7 @@ function defaultEndDateValue(): string {
 export const CreateScreen: React.FC = () => {
   const {
     user,
+    creatorCredits,
     createdGiveaways,
     isLoadingGiveaways,
     createGiveaway,
@@ -51,6 +54,7 @@ export const CreateScreen: React.FC = () => {
     finishGiveaway,
     rerollWinner,
     openGiveaway,
+    openPaymentModal,
     copyLink,
     showToast,
   } = useApp();
@@ -76,6 +80,7 @@ export const CreateScreen: React.FC = () => {
     image_url: DEFAULT_COVER_URL,
     channels: [],
     allow_referrals: true,
+    is_pro_only: false,
     ends_at: defaultEndDateValue(),
     winners_count: 1,
   });
@@ -109,6 +114,8 @@ export const CreateScreen: React.FC = () => {
         new Date(Date.now() + 72 * 3_600_000).toISOString(),
       winners_count: draft.winners_count,
       allow_referrals: draft.allow_referrals,
+      is_featured: false,
+      is_pro_only: Boolean(draft.is_pro_only),
       status: 'active',
       created_at: new Date().toISOString(),
       participantsCount: 0,
@@ -271,6 +278,7 @@ export const CreateScreen: React.FC = () => {
         image_url: DEFAULT_COVER_URL,
         channels: [],
         allow_referrals: true,
+        is_pro_only: false,
         ends_at: defaultEndDateValue(),
         winners_count: 1,
       });
@@ -320,11 +328,20 @@ export const CreateScreen: React.FC = () => {
 
   return (
     <div className="space-y-5 pb-28">
-      <header className="pt-2">
-        <h1 className="text-xl font-bold tracking-tight">Панель создателя</h1>
-        <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-          Создавайте розыгрыши за 3 шага и публикуйте посты через бота
-        </p>
+      <header className="flex items-start justify-between gap-2 pt-2">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight">Панель создателя</h1>
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            Запускайте розыгрыши за 3 шага и привлекайте подписчиков
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => openPaymentModal('creator_pro_pack')}
+          className="gold-chip shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold text-[#B45309] active:scale-95 transition-transform dark:text-[#E8C4A2]"
+        >
+          Запусков: {creatorCredits} · +
+        </button>
       </header>
 
       {/* Segmented Switcher */}
@@ -722,7 +739,7 @@ export const CreateScreen: React.FC = () => {
                   <div>
                     <p className="text-sm font-bold">Реферальная система</p>
                     <p className="text-xs text-[var(--text-secondary)]">
-                      +1 билет за каждого приглашённого друга
+                      +1 билет за друга и прогресс к Рулетке
                     </p>
                   </div>
                   <button
@@ -742,6 +759,39 @@ export const CreateScreen: React.FC = () => {
                     <span
                       className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
                         draft.allow_referrals ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* PRO-Only Giveaway Toggle */}
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-input)] p-3.5">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-sm font-bold">
+                      <Crown className="h-4 w-4 text-amber-500" />
+                      Только для PRO
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Закрытый розыгрыш для подписчиков GiftDrop PRO
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(draft.is_pro_only)}
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        is_pro_only: !prev.is_pro_only,
+                      }))
+                    }
+                    className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+                      draft.is_pro_only ? 'bg-[#7C4DFF]' : 'bg-slate-400/40'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                        draft.is_pro_only ? 'translate-x-5' : 'translate-x-0'
                       }`}
                     />
                   </button>
@@ -1056,6 +1106,17 @@ export const CreateScreen: React.FC = () => {
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
                         Перевыбрать победителя
+                      </button>
+                    )}
+
+                    {gw.status === 'active' && !gw.is_featured && (
+                      <button
+                        type="button"
+                        onClick={() => openPaymentModal('featured_boost', gw.id)}
+                        className="gold-chip inline-flex w-full items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-bold text-[#B45309] active:scale-95 transition-transform dark:text-[#E8C4A2]"
+                      >
+                        <Flame className="h-3.5 w-3.5 text-amber-500" />
+                        Поднять в ТОП карусели (Stars / СБП)
                       </button>
                     )}
                   </div>

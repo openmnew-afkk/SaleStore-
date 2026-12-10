@@ -1,5 +1,5 @@
 -- =============================================================================
--- SaleStore Telegram Mini App — Supabase PostgreSQL Schema & Storage
+-- GiftDrop Telegram Mini App — Supabase PostgreSQL Schema & Storage (Stage 3)
 -- =============================================================================
 
 create extension if not exists "pgcrypto";
@@ -15,8 +15,21 @@ create table if not exists public.users (
   photo_url text,
   role text not null default 'participant'
     check (role in ('participant', 'creator', 'admin')),
+  bonus_tickets integer not null default 0 check (bonus_tickets >= 0),
+  is_pro boolean not null default false,
+  pro_until timestamptz,
+  creator_credits integer not null default 3 check (creator_credits >= 0),
   created_at timestamptz not null default now()
 );
+
+alter table public.users
+  add column if not exists bonus_tickets integer not null default 0 check (bonus_tickets >= 0);
+alter table public.users
+  add column if not exists is_pro boolean not null default false;
+alter table public.users
+  add column if not exists pro_until timestamptz;
+alter table public.users
+  add column if not exists creator_credits integer not null default 3 check (creator_credits >= 0);
 
 create index if not exists idx_users_telegram_id on public.users (telegram_id);
 
@@ -33,10 +46,22 @@ create table if not exists public.giveaways (
   ends_at timestamptz not null,
   winners_count integer not null default 1 check (winners_count >= 1),
   allow_referrals boolean not null default true,
+  is_featured boolean not null default false,
+  is_pro_only boolean not null default false,
+  tier text not null default 'standard'
+    check (tier in ('free', 'standard', 'pro')),
   status text not null default 'active'
     check (status in ('draft', 'active', 'ended', 'cancelled')),
   created_at timestamptz not null default now()
 );
+
+alter table public.giveaways
+  add column if not exists is_featured boolean not null default false;
+alter table public.giveaways
+  add column if not exists is_pro_only boolean not null default false;
+alter table public.giveaways
+  add column if not exists tier text not null default 'standard'
+    check (tier in ('free', 'standard', 'pro'));
 
 create index if not exists idx_giveaways_creator_id on public.giveaways (creator_id);
 create index if not exists idx_giveaways_status_ends_at on public.giveaways (status, ends_at);
@@ -62,15 +87,51 @@ create index if not exists idx_entries_referred_by on public.entries (referred_b
 create index if not exists idx_entries_winners on public.entries (giveaway_id) where is_winner = true;
 
 -- -----------------------------------------------------------------------------
--- 4. Row Level Security (RLS)
--- Frontend (ANON key) has read-only SELECT access to public giveaway listings,
--- creator/winner display fields, and entries counts.
--- All INSERT / UPDATE / DELETE mutations run exclusively in /api/* via
--- SUPABASE_SERVICE_ROLE_KEY after verifying Telegram initData HMAC-SHA256.
+-- 4. Lucky Wheel Spins
+-- -----------------------------------------------------------------------------
+create table if not exists public.wheel_spins (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users (id) on delete cascade,
+  giveaway_id uuid references public.giveaways (id) on delete set null,
+  reward_tickets integer not null check (reward_tickets >= 0 and reward_tickets <= 5),
+  sector_index integer not null,
+  source text not null default 'referral'
+    check (source in ('referral', 'pro_weekly', 'promo')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_wheel_spins_user_id on public.wheel_spins (user_id, created_at desc);
+
+-- -----------------------------------------------------------------------------
+-- 5. Payments (Telegram Stars & SBP)
+-- -----------------------------------------------------------------------------
+create table if not exists public.payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users (id) on delete cascade,
+  provider text not null check (provider in ('telegram_stars', 'sbp')),
+  product_type text not null
+    check (product_type in ('pro_monthly', 'creator_standard', 'creator_pro_pack', 'featured_boost')),
+  amount integer not null check (amount > 0),
+  currency text not null check (currency in ('XTR', 'RUB')),
+  status text not null default 'pending'
+    check (status in ('pending', 'paid', 'failed', 'cancelled')),
+  external_id text,
+  target_giveaway_id uuid references public.giveaways (id) on delete set null,
+  created_at timestamptz not null default now(),
+  paid_at timestamptz
+);
+
+create index if not exists idx_payments_user_id on public.payments (user_id, created_at desc);
+create index if not exists idx_payments_status on public.payments (status);
+
+-- -----------------------------------------------------------------------------
+-- 6. Row Level Security (RLS)
 -- -----------------------------------------------------------------------------
 alter table public.users enable row level security;
 alter table public.giveaways enable row level security;
 alter table public.entries enable row level security;
+alter table public.wheel_spins enable row level security;
+alter table public.payments enable row level security;
 
 drop policy if exists "Public read users display profile" on public.users;
 create policy "Public read users display profile"
@@ -98,8 +159,14 @@ create policy "Public read entries for public giveaways"
     )
   );
 
+drop policy if exists "Public read wheel spins stats" on public.wheel_spins;
+create policy "Public read wheel spins stats"
+  on public.wheel_spins
+  for select
+  using (true);
+
 -- -----------------------------------------------------------------------------
--- 5. Supabase Storage Bucket: giveaways (Public prize covers)
+-- 7. Supabase Storage Bucket: giveaways (Public prize covers)
 -- -----------------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (

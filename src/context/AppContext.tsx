@@ -38,10 +38,17 @@ import type {
   GiveawayDraft,
   GiveawayFilter,
   JoinGiveawayResult,
+  ProductType,
   TabId,
   ToastMessage,
   UserProfile,
 } from '../types';
+
+interface PaymentModalState {
+  open: boolean;
+  productType: ProductType;
+  targetGiveawayId?: string | null;
+}
 
 interface AppContextValue {
   user: UserProfile | null;
@@ -62,12 +69,25 @@ interface AppContextValue {
   openGiveaway: (id: string) => void;
   closeGiveaway: () => void;
   totalTickets: number;
+  bonusTickets: number;
+  isProActive: boolean;
+  creatorCredits: number;
   totalWins: number;
   joinedCount: number;
   createdGiveaways: Giveaway[];
   toasts: ToastMessage[];
   showToast: (text: string, variant?: ToastMessage['variant']) => void;
   dismissToast: (id: string) => void;
+  isWheelOpen: boolean;
+  openWheelModal: () => void;
+  closeWheelModal: () => void;
+  paymentModal: PaymentModalState;
+  openPaymentModal: (
+    productType: ProductType,
+    targetGiveawayId?: string | null
+  ) => void;
+  closePaymentModal: () => void;
+  refreshUserProfile: () => Promise<void>;
   refreshGiveaways: () => Promise<void>;
   uploadCoverImage: (base64: string, mimeType: string) => Promise<string>;
   joinGiveaway: (giveawayId: string) => Promise<JoinGiveawayResult>;
@@ -102,6 +122,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       first_name: unsafe.first_name || 'Пользователь',
       photo_url: unsafe.photo_url ?? null,
       role: 'participant',
+      bonus_tickets: 0,
+      is_pro: false,
+      pro_until: null,
+      creator_credits: 3,
       created_at: new Date().toISOString(),
     };
   });
@@ -117,6 +141,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const [giveaways, setGiveaways] = useState<Giveaway[]>([]);
   const [activeTab, setActiveTabState] = useState<TabId>('home');
   const [giveawayFilter, setGiveawayFilter] = useState<GiveawayFilter>('all');
+
+  const [isWheelOpen, setIsWheelOpen] = useState(false);
+  const [paymentModal, setPaymentModal] = useState<PaymentModalState>({
+    open: false,
+    productType: 'pro_monthly',
+    targetGiveawayId: null,
+  });
 
   const initialStartPayload = useMemo(
     () => parseStartParam(getStartParam()),
@@ -189,6 +220,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     []
   );
 
+  const refreshUserProfile = useCallback(async () => {
+    const rawInitData = initData || getTelegramInitData();
+    if (!rawInitData) return;
+    const verifiedUser = await authenticateWithBackend(rawInitData);
+    if (verifiedUser) {
+      setUser(verifiedUser);
+      setIsBackendSynced(true);
+    }
+  }, [initData]);
+
   useEffect(() => {
     initTelegramApp();
     setIsTelegram(isTelegramEnvironment());
@@ -252,6 +293,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const closeGiveaway = useCallback(() => {
     hapticSelection();
     setSelectedGiveawayId(null);
+  }, []);
+
+  const openWheelModal = useCallback(() => {
+    hapticImpact('light');
+    setIsWheelOpen(true);
+  }, []);
+
+  const closeWheelModal = useCallback(() => {
+    hapticSelection();
+    setIsWheelOpen(false);
+  }, []);
+
+  const openPaymentModal = useCallback(
+    (productType: ProductType, targetGiveawayId?: string | null) => {
+      hapticImpact('light');
+      setPaymentModal({
+        open: true,
+        productType,
+        targetGiveawayId: targetGiveawayId ?? null,
+      });
+    },
+    []
+  );
+
+  const closePaymentModal = useCallback(() => {
+    hapticSelection();
+    setPaymentModal((prev) => ({ ...prev, open: false }));
   }, []);
 
   const requireTelegramInitData = useCallback((): string => {
@@ -386,10 +454,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       const result = await createGiveawayApi(activeInitData, draft);
       hapticNotification('success');
       showToast('Розыгрыш опубликован в Supabase!', 'success');
-      await loadGiveaways(user?.id || null, selectedGiveawayId);
+      await Promise.all([
+        refreshUserProfile(),
+        loadGiveaways(user?.id || null, selectedGiveawayId),
+      ]);
       return result;
     },
-    [loadGiveaways, requireTelegramInitData, selectedGiveawayId, showToast, user?.id]
+    [
+      loadGiveaways,
+      refreshUserProfile,
+      requireTelegramInitData,
+      selectedGiveawayId,
+      showToast,
+      user?.id,
+    ]
   );
 
   const publishGiveawayToChannel = useCallback(
@@ -445,9 +523,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     [giveaways, selectedGiveawayId]
   );
 
+  const bonusTickets = user?.bonus_tickets ?? 0;
+
+  const isProActive = useMemo(() => {
+    if (!user?.is_pro) return false;
+    if (!user.pro_until) return true;
+    return new Date(user.pro_until).getTime() > Date.now();
+  }, [user?.is_pro, user?.pro_until]);
+
+  const creatorCredits = user?.creator_credits ?? 3;
+
   const totalTickets = useMemo(
-    () => giveaways.reduce((acc, g) => acc + g.userTickets, 0),
-    [giveaways]
+    () =>
+      giveaways.reduce((acc, g) => acc + g.userTickets, 0) + bonusTickets,
+    [bonusTickets, giveaways]
   );
 
   const joinedCount = useMemo(
@@ -487,12 +576,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       openGiveaway,
       closeGiveaway,
       totalTickets,
+      bonusTickets,
+      isProActive,
+      creatorCredits,
       totalWins,
       joinedCount,
       createdGiveaways,
       toasts,
       showToast,
       dismissToast,
+      isWheelOpen,
+      openWheelModal,
+      closeWheelModal,
+      paymentModal,
+      openPaymentModal,
+      closePaymentModal,
+      refreshUserProfile,
       refreshGiveaways,
       uploadCoverImage,
       joinGiveaway,
@@ -524,12 +623,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       openGiveaway,
       closeGiveaway,
       totalTickets,
+      bonusTickets,
+      isProActive,
+      creatorCredits,
       totalWins,
       joinedCount,
       createdGiveaways,
       toasts,
       showToast,
       dismissToast,
+      isWheelOpen,
+      openWheelModal,
+      closeWheelModal,
+      paymentModal,
+      openPaymentModal,
+      closePaymentModal,
+      refreshUserProfile,
       refreshGiveaways,
       uploadCoverImage,
       joinGiveaway,

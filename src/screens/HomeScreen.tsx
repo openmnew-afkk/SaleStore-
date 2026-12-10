@@ -1,7 +1,10 @@
 import React from 'react';
 import {
   ChevronRight,
+  Crown,
   Database,
+  Disc3,
+  Gem,
   Gift,
   PlusCircle,
   RefreshCw,
@@ -19,12 +22,16 @@ export const HomeScreen: React.FC = () => {
   const {
     giveaways,
     totalTickets,
+    bonusTickets,
+    isProActive,
     totalWins,
     joinedCount,
     openGiveaway,
     setActiveTab,
     setGiveawayFilter,
     copyReferralLink,
+    openWheelModal,
+    openPaymentModal,
     isBackendSynced,
     isLoadingGiveaways,
     isAuthLoading,
@@ -42,17 +49,11 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <div className="space-y-5 pb-28">
-      {/* Header with Crystal D20 Brand Icon */}
+      {/* Clean Minimalist Header (No repeated image) */}
       <header className="flex items-center justify-between pt-2">
-        <div className="flex items-center gap-3">
-          <div className="orbital-ring-frame relative h-11 w-11 shrink-0 rounded-2xl">
-            <div className="h-full w-full overflow-hidden rounded-[14px] bg-[#070B14]">
-              <img
-                src="/brand-icon.jpg"
-                alt={APP_NAME}
-                className="h-full w-full scale-[1.14] object-cover"
-              />
-            </div>
+        <div className="flex items-center gap-2.5">
+          <div className="glow-cta flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl">
+            <Gem className="h-5 w-5 text-white" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
@@ -77,29 +78,28 @@ export const HomeScreen: React.FC = () => {
                 : 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]'
             }`}
           />
-          {isBackendSynced ? 'Подтверждён' : 'Новый год'}
+          {isProActive ? 'PRO' : isBackendSynced ? 'Подтверждён' : 'Новый год'}
         </span>
       </header>
 
-      {/* Showpiece Hero Balance Card */}
+      {/* Theme-Adaptive Hero Balance Card */}
       {isAuthLoading && isLoadingGiveaways ? (
         <BalanceCardSkeleton />
       ) : (
         <section className="hero-prism-card overflow-hidden p-5">
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#090E23]/80 via-[#090E23]/35 to-transparent" />
-
           <div className="relative flex items-start justify-between">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-100/90">
-                <Ticket className="h-3.5 w-3.5 text-sky-300" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white/85">
+                <Ticket className="h-3.5 w-3.5 text-sky-200" />
                 Ваш баланс билетов
               </span>
               <div className="mt-1.5 flex items-baseline gap-2.5">
                 <span className="text-5xl font-extrabold tabular-nums tracking-tight text-white drop-shadow-sm">
                   {totalTickets}
                 </span>
-                <span className="text-sm font-medium text-white/85">
+                <span className="text-xs font-medium text-white/85">
                   в {joinedCount} розыгрышах
+                  {bonusTickets > 0 ? ` (+${bonusTickets} рулетка)` : ''}
                 </span>
               </div>
             </div>
@@ -136,6 +136,45 @@ export const HomeScreen: React.FC = () => {
           </div>
         </section>
       )}
+
+      {/* Action Strip: Lucky Wheel & GiftDrop PRO */}
+      <section className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={openWheelModal}
+          className="prism-card flex items-center gap-2.5 rounded-2xl p-3 text-left active:scale-95 transition-transform"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
+            <Disc3 className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold tracking-tight">
+              Рулетка удачи
+            </p>
+            <p className="truncate text-[11px] font-medium text-[var(--text-secondary)]">
+              Выиграй +1..+5 билетов
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => openPaymentModal('pro_monthly')}
+          className="prism-card flex items-center gap-2.5 rounded-2xl p-3 text-left active:scale-95 transition-transform"
+        >
+          <div className="gold-chip flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[#B45309] dark:text-[#E8C4A2]">
+            <Crown className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold tracking-tight">
+              {isProActive ? 'PRO активен' : 'GiftDrop PRO'}
+            </p>
+            <p className="truncate text-[11px] font-medium text-[var(--text-secondary)]">
+              {isProActive ? 'Все призы открыты' : 'Stars и СБП · от 199 ★'}
+            </p>
+          </div>
+        </button>
+      </section>
 
       {/* Frosted Mini Stats Ribbon */}
       <section className="grid grid-cols-3 gap-2.5">
@@ -246,14 +285,8 @@ export const HomeScreen: React.FC = () => {
           <CarouselSkeleton />
         ) : activeGiveaways.length === 0 ? (
           <div className="prism-card flex flex-col items-center rounded-3xl p-7 text-center">
-            <div className="orbital-ring-frame h-14 w-14 rounded-2xl">
-              <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-[14px] bg-[#070B14]">
-                <img
-                  src="/brand-icon.jpg"
-                  alt={APP_NAME}
-                  className="h-full w-full scale-[1.14] object-cover"
-                />
-              </div>
+            <div className="glow-cta flex h-12 w-12 items-center justify-center rounded-2xl">
+              <Gift className="h-6 w-6 text-white" />
             </div>
             <p className="mt-3 text-sm font-bold tracking-tight">
               Новогодних розыгрышей пока нет
@@ -293,10 +326,10 @@ export const HomeScreen: React.FC = () => {
           </div>
           <div>
             <h3 className="text-sm font-bold tracking-tight">
-              Честный выбор без накруток
+              Для авторов и каналов
             </h3>
             <p className="text-xs text-[var(--text-secondary)]">
-              Проверка подписок в каналах через Telegram Bot API
+              Рост подписчиков через 2.5D-витрину, рулетку и автопроверку
             </p>
           </div>
         </div>

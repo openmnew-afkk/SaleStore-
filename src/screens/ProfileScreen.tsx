@@ -1,9 +1,12 @@
 import React from 'react';
 import {
   CheckCircle2,
+  Crown,
+  Disc3,
   Gift,
   MonitorSmartphone,
   Moon,
+  Rocket,
   ShieldCheck,
   Snowflake,
   Sun,
@@ -30,9 +33,13 @@ export const ProfileScreen: React.FC = () => {
     totalTickets,
     totalWins,
     joinedCount,
+    isProActive,
+    creatorCredits,
     isTelegram,
     isBackendSynced,
     supabaseConfigured,
+    openWheelModal,
+    openPaymentModal,
   } = useApp();
   const { mode, setMode, autoDetectedTheme, snowEnabled, toggleSnow } =
     useTheme();
@@ -50,11 +57,11 @@ export const ProfileScreen: React.FC = () => {
       <header className="pt-2">
         <h1 className="text-xl font-bold tracking-tight">Профиль</h1>
         <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-          Аккаунт Telegram, статистика и настройки оформления
+          Аккаунт Telegram, статус PRO и настройки оформления
         </p>
       </header>
 
-      {/* User Card */}
+      {/* User Card (Clean frosted initials fallback — no repeated D20 icon) */}
       <section className="prism-card flex items-center gap-4 rounded-3xl p-5">
         {user?.photo_url ? (
           <div className="orbital-ring-frame h-16 w-16 shrink-0 rounded-[22px]">
@@ -65,24 +72,23 @@ export const ProfileScreen: React.FC = () => {
             />
           </div>
         ) : (
-          <div className="orbital-ring-frame h-16 w-16 shrink-0 rounded-[22px]">
-            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[20px] bg-[#070B14]">
-              <img
-                src="/brand-icon.jpg"
-                alt={displayName}
-                className="h-full w-full scale-[1.14] object-cover opacity-85"
-              />
-              <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-sm font-extrabold text-white">
-                {initials || 'GD'}
-              </span>
-            </div>
+          <div className="glow-cta flex h-16 w-16 shrink-0 items-center justify-center rounded-[22px] text-lg font-extrabold text-white">
+            {initials || 'GD'}
           </div>
         )}
 
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-bold tracking-tight">
-            {displayName}
-          </h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="truncate text-lg font-bold tracking-tight">
+              {displayName}
+            </h2>
+            {isProActive && (
+              <span className="gold-chip inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold text-[#B45309] dark:text-[#E8C4A2]">
+                <Crown className="h-2.5 w-2.5" />
+                PRO
+              </span>
+            )}
+          </div>
           <p className="truncate text-xs font-medium text-[var(--text-secondary)]">
             {user?.username
               ? `@${user.username}`
@@ -143,6 +149,52 @@ export const ProfileScreen: React.FC = () => {
             Участий
           </p>
         </div>
+      </section>
+
+      {/* PRO & Wheel Quick Actions */}
+      <section className="prism-card space-y-3 rounded-3xl p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="flex items-center gap-1.5 text-sm font-bold tracking-tight">
+              <Crown className="h-4 w-4 text-amber-500" />
+              {isProActive ? 'Подписка GiftDrop PRO активна' : 'GiftDrop PRO и бонусы'}
+            </h3>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {isProActive && user?.pro_until
+                ? `Действует до ${new Date(user.pro_until).toLocaleDateString('ru-RU')}`
+                : `Доступно запусков создателя: ${creatorCredits}`}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => openPaymentModal('pro_monthly')}
+            className="glow-cta flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold active:scale-95 transition-transform"
+          >
+            <Crown className="h-3.5 w-3.5" />
+            {isProActive ? 'Продлить PRO' : 'Подключить PRO'}
+          </button>
+
+          <button
+            type="button"
+            onClick={openWheelModal}
+            className="flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--bg-input)] py-2.5 text-xs font-bold active:scale-95 transition-transform"
+          >
+            <Disc3 className="h-3.5 w-3.5 text-[#7C4DFF]" />
+            Рулетка удачи
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => openPaymentModal('creator_pro_pack')}
+          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] py-2.5 text-xs font-bold active:scale-95 transition-transform"
+        >
+          <Rocket className="h-3.5 w-3.5 text-[#7C4DFF]" />
+          Пакеты запусков для создателей (Stars / СБП)
+        </button>
       </section>
 
       {/* Theme Switcher */}

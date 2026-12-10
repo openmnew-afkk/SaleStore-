@@ -1,8 +1,13 @@
 import { parseLocalDateTimeToIso } from './time';
 import type {
+  CheckoutResult,
   GiveawayDraft,
   JoinGiveawayResult,
+  PaymentProvider,
+  ProductType,
   UserProfile,
+  WheelSpinResult,
+  WheelStatusResponse,
 } from '../types';
 
 async function postJson<T>(url: string, body: Record<string, unknown>): Promise<T> {
@@ -81,6 +86,7 @@ export async function createGiveawayApi(
       new Date(Date.now() + 72 * 3_600_000).toISOString(),
     winners_count: draft.winners_count,
     allow_referrals: draft.allow_referrals,
+    is_pro_only: Boolean(draft.is_pro_only),
   });
 
   return {
@@ -128,5 +134,39 @@ export async function manageGiveawayApi(
     giveawayId,
     action,
     hours,
+  });
+}
+
+export async function fetchWheelStatusApi(
+  initData: string
+): Promise<WheelStatusResponse> {
+  return postJson<WheelStatusResponse>('/api/wheel/spin', {
+    initData,
+    action: 'status',
+  });
+}
+
+export async function spinWheelApi(
+  initData: string,
+  giveawayId?: string | null
+): Promise<WheelSpinResult> {
+  return postJson<WheelSpinResult>('/api/wheel/spin', {
+    initData,
+    action: 'spin',
+    giveawayId: giveawayId ?? null,
+  });
+}
+
+export async function createCheckoutApi(
+  initData: string,
+  provider: PaymentProvider,
+  productType: ProductType,
+  targetGiveawayId?: string | null
+): Promise<CheckoutResult> {
+  return postJson<CheckoutResult>('/api/payments/checkout', {
+    initData,
+    provider,
+    productType,
+    targetGiveawayId: targetGiveawayId ?? null,
   });
 }

@@ -78,12 +78,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const { data: giveaway, error: giveawayError } = await supabase
     .from('giveaways')
-    .select('id, status, ends_at, channels_json, allow_referrals')
+    .select('id, status, ends_at, channels_json, allow_referrals, is_pro_only')
     .eq('id', body.giveawayId.trim())
     .single();
 
   if (giveawayError || !giveaway) {
     return res.status(404).json({ ok: false, error: 'Розыгрыш не найден' });
+  }
+
+  if (giveaway.is_pro_only) {
+    const proActive =
+      Boolean(dbUser.is_pro) &&
+      (!dbUser.pro_until || new Date(dbUser.pro_until).getTime() > Date.now());
+    if (!proActive) {
+      return res.status(403).json({
+        ok: false,
+        code: 'PRO_REQUIRED',
+        error: 'Этот розыгрыш доступен подписчикам GiftDrop PRO',
+      });
+    }
   }
 
   if (giveaway.status !== 'active' || new Date(giveaway.ends_at).getTime() <= Date.now()) {

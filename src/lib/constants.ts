@@ -24,7 +24,7 @@ export interface ParallaxPreset {
 }
 
 const STUDIO_BG = '/prizes/parallax/studio-bg.jpg';
-const ORBITAL_FG = '/prizes/parallax/orbital-fg.png';
+export const SPARKLES_FG = '/prizes/parallax/sparkles-fg.png';
 
 export const PARALLAX_PRESETS: ParallaxPreset[] = [
   {
@@ -34,7 +34,7 @@ export const PARALLAX_PRESETS: ParallaxPreset[] = [
     url: '/prizes/festive-crystal-gift.jpg',
     bgLayer: STUDIO_BG,
     heroLayer: '/prizes/parallax/crystal-hero.png',
-    fgLayer: ORBITAL_FG,
+    fgLayer: SPARKLES_FG,
     accentGlow: 'rgba(232, 196, 162, 0.35)',
   },
   {
@@ -44,7 +44,7 @@ export const PARALLAX_PRESETS: ParallaxPreset[] = [
     url: '/prizes/macbook-air.jpg',
     bgLayer: STUDIO_BG,
     heroLayer: '/prizes/parallax/macbook-hero.png',
-    fgLayer: ORBITAL_FG,
+    fgLayer: SPARKLES_FG,
     accentGlow: 'rgba(56, 189, 248, 0.35)',
   },
   {
@@ -54,7 +54,7 @@ export const PARALLAX_PRESETS: ParallaxPreset[] = [
     url: '/prizes/iphone-16-pro.jpg',
     bgLayer: STUDIO_BG,
     heroLayer: '/prizes/parallax/iphone-hero.png',
-    fgLayer: ORBITAL_FG,
+    fgLayer: SPARKLES_FG,
     accentGlow: 'rgba(232, 196, 162, 0.38)',
   },
   {
@@ -64,7 +64,7 @@ export const PARALLAX_PRESETS: ParallaxPreset[] = [
     url: '/prizes/airpods-max.jpg',
     bgLayer: STUDIO_BG,
     heroLayer: '/prizes/parallax/airpods-hero.png',
-    fgLayer: ORBITAL_FG,
+    fgLayer: SPARKLES_FG,
     accentGlow: 'rgba(139, 92, 246, 0.36)',
   },
   {
@@ -74,7 +74,7 @@ export const PARALLAX_PRESETS: ParallaxPreset[] = [
     url: '/prizes/ps5-pro.jpg',
     bgLayer: STUDIO_BG,
     heroLayer: '/prizes/parallax/ps5-hero.png',
-    fgLayer: ORBITAL_FG,
+    fgLayer: SPARKLES_FG,
     accentGlow: 'rgba(56, 189, 248, 0.35)',
   },
   {
@@ -84,7 +84,7 @@ export const PARALLAX_PRESETS: ParallaxPreset[] = [
     url: '/prizes/tg-premium.jpg',
     bgLayer: STUDIO_BG,
     heroLayer: '/prizes/parallax/tg-premium-hero.png',
-    fgLayer: ORBITAL_FG,
+    fgLayer: SPARKLES_FG,
     accentGlow: 'rgba(168, 85, 247, 0.38)',
   },
 ];

@@ -7,6 +7,14 @@ export type TabId = 'home' | 'giveaways' | 'create' | 'profile';
 export type GiveawayFilter = 'all' | 'active' | 'mine' | 'ended';
 export type GiveawayStatus = 'active' | 'ended' | 'draft' | 'cancelled';
 
+export type ProductType =
+  | 'pro_monthly'
+  | 'creator_standard'
+  | 'creator_pro_pack'
+  | 'featured_boost';
+
+export type PaymentProvider = 'telegram_stars' | 'sbp';
+
 export interface UserProfile {
   id: string;
   telegram_id: number;
@@ -14,6 +22,10 @@ export interface UserProfile {
   first_name: string;
   photo_url: string | null;
   role: UserRole;
+  bonus_tickets: number;
+  is_pro: boolean;
+  pro_until: string | null;
+  creator_credits: number;
   created_at: string;
 }
 
@@ -48,6 +60,8 @@ export interface Giveaway {
   ends_at: string;
   winners_count: number;
   allow_referrals: boolean;
+  is_featured: boolean;
+  is_pro_only: boolean;
   status: GiveawayStatus;
   created_at: string;
   participantsCount: number;
@@ -68,6 +82,7 @@ export interface GiveawayDraft {
     chat_id: string;
   }>;
   allow_referrals: boolean;
+  is_pro_only?: boolean;
   ends_at: string;
   winners_count: number;
 }
@@ -94,11 +109,39 @@ export interface JoinGiveawayResult {
     tickets_count: number;
   };
   error?: string;
+  code?: string;
 }
 
 export interface CreateGiveawayResult {
   giveawayId: string;
   shareUrl: string;
+}
+
+export interface WheelStatusResponse {
+  ok: boolean;
+  referralsCount: number;
+  referralsPerSpin: number;
+  availableSpins: number;
+  totalSpinsUsed: number;
+  bonusTickets: number;
+}
+
+export interface WheelSpinResult {
+  ok: boolean;
+  sectorIndex: number;
+  rewardTickets: number;
+  availableSpins: number;
+  bonusTickets: number;
+  referralsCount: number;
+  referralsPerSpin: number;
+}
+
+export interface CheckoutResult {
+  ok: boolean;
+  provider: PaymentProvider;
+  paymentId: string;
+  invoiceUrl?: string;
+  confirmationUrl?: string;
 }
 
 export interface StartAppPayload {

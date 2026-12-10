@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { Gift } from 'lucide-react';
 import { FloatingDock } from './components/FloatingDock';
+import { LuckyWheelModal } from './components/LuckyWheelModal';
+import { PaymentModal } from './components/PaymentModal';
 import { DetailSkeleton } from './components/Skeletons';
 import { Snowfall } from './components/Snowfall';
 import { ToastContainer } from './components/Toast';
@@ -85,6 +87,8 @@ const AppShell: React.FC = () => {
       </div>
 
       <FloatingDock activeTab={activeTab} onSelect={setActiveTab} />
+      <LuckyWheelModal />
+      <PaymentModal />
     </div>
   );
 };

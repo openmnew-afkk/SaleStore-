@@ -30,6 +30,8 @@ interface CreateGiveawayBody {
   ends_at?: unknown;
   winners_count?: unknown;
   allow_referrals?: unknown;
+  is_pro_only?: unknown;
+  is_featured?: unknown;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -149,6 +151,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const allowReferrals =
     typeof body.allow_referrals === 'boolean' ? body.allow_referrals : true;
+  const isProOnly =
+    typeof body.is_pro_only === 'boolean' ? body.is_pro_only : false;
+  const isFeatured =
+    typeof body.is_featured === 'boolean' ? body.is_featured : false;
 
   const supabase = getSupabaseAdmin();
   let user;
@@ -163,10 +169,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
+  if (user.role !== 'admin' && user.creator_credits <= 0) {
+    return res.status(402).json({
+      ok: false,
+      code: 'NEED_CREDITS',
+      error: 'Закончились доступные запуски — пополните пакет создателя',
+    });
+  }
+
+  const nextCredits =
+    user.role === 'admin'
+      ? user.creator_credits
+      : Math.max(0, user.creator_credits - 1);
+
   if (user.role === 'participant') {
     await supabase
       .from('users')
-      .update({ role: 'creator' })
+      .update({ role: 'creator', creator_credits: nextCredits })
+      .eq('id', user.id);
+  } else if (user.role !== 'admin') {
+    await supabase
+      .from('users')
+      .update({ creator_credits: nextCredits })
       .eq('id', user.id);
   }
 
@@ -181,6 +205,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ends_at: endsAtDate.toISOString(),
       winners_count: winnersCount,
       allow_referrals: allowReferrals,
+      is_pro_only: isProOnly,
+      is_featured: isFeatured && user.role === 'admin',
+      tier: isProOnly ? 'pro' : 'standard',
       status: 'active',
     })
     .select('*')

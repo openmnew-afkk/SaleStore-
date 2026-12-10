@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, ChevronRight, Layers, Ticket, Trophy, Users } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Crown, Flame, Layers, Ticket, Trophy, Users } from 'lucide-react';
 import { findParallaxPreset } from '../lib/constants';
 import { formatShortEndBadge } from '../lib/time';
 import { CountdownTimer } from './CountdownTimer';
@@ -52,10 +52,22 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
 
-        <div className="absolute left-3 top-3 flex items-center gap-1.5">
+        <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
           <span className="rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
             {endBadge}
           </span>
+          {giveaway.is_featured && (
+            <span className="gold-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-amber-100 backdrop-blur-md">
+              <Flame className="h-2.5 w-2.5 text-amber-300" />
+              ТОП
+            </span>
+          )}
+          {giveaway.is_pro_only && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-violet-600/85 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+              <Crown className="h-2.5 w-2.5 text-amber-200" />
+              PRO
+            </span>
+          )}
           {hasParallax && (
             <span className="gold-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-amber-100 backdrop-blur-md">
               <Layers className="h-2.5 w-2.5 text-sky-300" />

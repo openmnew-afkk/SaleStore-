@@ -22,6 +22,10 @@ export interface DbUserRecord {
   first_name: string;
   photo_url: string | null;
   role: 'participant' | 'creator' | 'admin';
+  bonus_tickets: number;
+  is_pro: boolean;
+  pro_until: string | null;
+  creator_credits: number;
   created_at: string;
 }
 
@@ -133,7 +137,9 @@ export async function upsertTelegramUser(
       },
       { onConflict: 'telegram_id' }
     )
-    .select('id, telegram_id, username, first_name, photo_url, role, created_at')
+    .select(
+      'id, telegram_id, username, first_name, photo_url, role, bonus_tickets, is_pro, pro_until, creator_credits, created_at'
+    )
     .single();
 
   if (error || !data) {

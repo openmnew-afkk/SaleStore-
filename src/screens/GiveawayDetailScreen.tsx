@@ -4,7 +4,9 @@ import {
   ArrowLeft,
   CheckCircle2,
   Copy,
+  Crown,
   ExternalLink,
+  Flame,
   Loader2,
   RefreshCw,
   Share2,
@@ -30,6 +32,8 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
   const {
     closeGiveaway,
     joinGiveaway,
+    isProActive,
+    openPaymentModal,
     getReferralLink,
     copyReferralLink,
     shareGiveawayReferral,
@@ -113,6 +117,20 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
         </div>
 
         <div className="p-5">
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {giveaway.is_featured && (
+              <span className="gold-chip inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#E8C4A2]">
+                <Flame className="h-3 w-3 text-amber-400" />
+                ТОП карусели
+              </span>
+            )}
+            {giveaway.is_pro_only && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-violet-600/20 px-2.5 py-0.5 text-[10px] font-bold text-violet-400">
+                <Crown className="h-3 w-3" />
+                Только для GiftDrop PRO
+              </span>
+            )}
+          </div>
           <h1 className="text-xl font-bold leading-snug tracking-tight">
             {giveaway.title}
           </h1>
@@ -267,39 +285,50 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
           })}
         </div>
 
-        {isActive && (
+        {isActive && giveaway.is_pro_only && !isProActive && !giveaway.userJoined ? (
           <button
             type="button"
-            onClick={() => void handleJoinClick()}
-            disabled={isJoining || giveaway.userJoined}
-            className={`mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold transition-all active:scale-95 ${
-              giveaway.userJoined
-                ? 'bg-emerald-500/15 text-emerald-500'
-                : 'glow-cta disabled:opacity-70'
-            }`}
+            onClick={() => openPaymentModal('pro_monthly')}
+            className="glow-cta mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold active:scale-95 transition-transform"
           >
-            {isJoining ? (
-              <>
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Проверяем подписки...
-              </>
-            ) : giveaway.userJoined ? (
-              <>
-                <CheckCircle2 className="h-5 w-5" />
-                Вы участвуете · Билетов: {giveaway.userTickets}
-              </>
-            ) : hasMissingAttempt ? (
-              <>
-                <RefreshCw className="h-5 w-5" />
-                Проверить снова
-              </>
-            ) : (
-              <>
-                <Ticket className="h-5 w-5" />
-                Участвовать
-              </>
-            )}
+            <Crown className="h-5 w-5 text-amber-200" />
+            Открыть доступ с GiftDrop PRO
           </button>
+        ) : (
+          isActive && (
+            <button
+              type="button"
+              onClick={() => void handleJoinClick()}
+              disabled={isJoining || giveaway.userJoined}
+              className={`mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold transition-all active:scale-95 ${
+                giveaway.userJoined
+                  ? 'bg-emerald-500/15 text-emerald-500'
+                  : 'glow-cta disabled:opacity-70'
+              }`}
+            >
+              {isJoining ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Проверяем подписки...
+                </>
+              ) : giveaway.userJoined ? (
+                <>
+                  <CheckCircle2 className="h-5 w-5" />
+                  Вы участвуете · Билетов: {giveaway.userTickets}
+                </>
+              ) : hasMissingAttempt ? (
+                <>
+                  <RefreshCw className="h-5 w-5" />
+                  Проверить снова
+                </>
+              ) : (
+                <>
+                  <Ticket className="h-5 w-5" />
+                  Участвовать
+                </>
+              )}
+            </button>
+          )
         )}
       </section>
 

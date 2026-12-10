@@ -54,6 +54,8 @@ interface RawGiveawayRow {
   ends_at: string;
   winners_count: number;
   allow_referrals: boolean;
+  is_featured?: boolean | null;
+  is_pro_only?: boolean | null;
   status: GiveawayStatus;
   created_at: string;
   creator?: RawUserJoin | RawUserJoin[] | null;
@@ -135,6 +137,8 @@ function mapGiveawayRow(
     ends_at: row.ends_at,
     winners_count: row.winners_count,
     allow_referrals: row.allow_referrals,
+    is_featured: Boolean(row.is_featured),
+    is_pro_only: Boolean(row.is_pro_only),
     status: row.status,
     created_at: row.created_at,
     participantsCount: entries.length,
@@ -156,6 +160,8 @@ const GIVEAWAY_SELECT_QUERY = `
   ends_at,
   winners_count,
   allow_referrals,
+  is_featured,
+  is_pro_only,
   status,
   created_at,
   creator:users!giveaways_creator_id_fkey (
@@ -187,6 +193,7 @@ export async function fetchPublicGiveaways(
     .from('giveaways')
     .select(GIVEAWAY_SELECT_QUERY)
     .in('status', ['active', 'ended'])
+    .order('is_featured', { ascending: false })
     .order('created_at', { ascending: false });
 
   if (error) {
