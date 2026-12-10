@@ -1,20 +1,19 @@
 import React from 'react';
 import {
   CheckCircle2,
-  Crown,
-  Disc3,
-  Gift,
-  Layers,
-  Lock,
+  ChevronRight,
   MonitorSmartphone,
   Moon,
-  Rocket,
-  ShieldCheck,
   Snowflake,
   Sun,
-  Ticket,
-  Trophy,
 } from 'lucide-react';
+import {
+  CrownGlassIcon,
+  GiftGlassIcon,
+  RocketGlassIcon,
+  ShieldGlassIcon,
+  WheelGlassIcon,
+} from '../components/AppIcons';
 import { useApp } from '../context/AppContext';
 import { useTheme } from '../context/ThemeContext';
 import {
@@ -63,213 +62,203 @@ export const ProfileScreen: React.FC = () => {
     .join('');
 
   return (
-    <div className="space-y-5 pb-28">
+    <div className="space-y-5 pb-32">
       <header className="pt-2">
-        <h1 className="text-xl font-bold tracking-tight">Профиль</h1>
+        <h1 className="text-2xl font-black tracking-tight">Профиль</h1>
         <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-          Аккаунт, понятные тарифы и настройки оформления PRIZMA
+          Аккаунт, ваш доступ и настройки оформления PRIZMA
         </p>
       </header>
 
-      {/* Account Identity Card */}
-      <section className="prism-card flex items-center gap-4 rounded-3xl p-5">
-        {user?.photo_url ? (
-          <div className="orbital-ring-frame h-16 w-16 shrink-0 rounded-[22px]">
-            <img
-              src={user.photo_url}
-              alt={displayName}
-              className="h-full w-full rounded-[20px] object-cover"
-            />
-          </div>
-        ) : (
-          <div className="glow-cta flex h-16 w-16 shrink-0 items-center justify-center rounded-[22px] text-lg font-extrabold text-white">
-            {initials || 'PR'}
-          </div>
-        )}
+      {/* Card 1: Serene Hero Identity Card w/ Hairline 3-Col Stats */}
+      <section className="prism-card overflow-hidden">
+        <div className="hero-prism-card relative rounded-none border-0 px-5 pb-5 pt-6 text-center shadow-none">
+          <div className="hero-stipple-overlay absolute inset-0" />
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <h2 className="truncate text-lg font-bold tracking-tight">
-              {displayName}
-            </h2>
-            {isProActive && (
-              <span className="gold-chip inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold text-[#B45309] dark:text-[#E8C4A2]">
-                <Crown className="h-2.5 w-2.5" />
-                PRO
-              </span>
+          <div className="relative z-10 flex flex-col items-center">
+            {user?.photo_url ? (
+              <div className="h-[72px] w-[72px] overflow-hidden rounded-[24px] border-2 border-white/60 shadow-lg">
+                <img
+                  src={user.photo_url}
+                  alt={displayName}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className="liquid-btn-on-hero flex h-[72px] w-[72px] items-center justify-center rounded-[24px] text-xl font-black text-white">
+                {initials || 'PR'}
+              </div>
             )}
+
+            <div className="mt-3 flex items-center gap-1.5">
+              <h2 className="text-lg font-extrabold tracking-tight text-white">
+                {displayName}
+              </h2>
+              {isProActive && (
+                <span className="rounded-full border border-white/45 bg-white/25 px-2 py-0.5 text-[10px] font-black text-white backdrop-blur-md">
+                  PRO
+                </span>
+              )}
+            </div>
+
+            <p className="mt-0.5 text-xs font-medium text-white/80">
+              {user?.username
+                ? `@${user.username}`
+                : user?.telegram_id
+                ? `ID ${user.telegram_id}`
+                : 'Откройте в Telegram-боте'}
+            </p>
+
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/18 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
+              {isProActive ? 'PRIZMA PRO активен' : 'Базовый план'}
+              {' · '}
+              {isTelegram ? 'Telegram' : 'Браузер'}
+            </div>
           </div>
-          <p className="truncate text-xs font-medium text-[var(--text-secondary)]">
-            {user?.username
-              ? `@${user.username}`
-              : user?.telegram_id
-              ? `ID ${user.telegram_id}`
-              : 'Откройте Mini App через Telegram-бота'}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <span className="rounded-full bg-[#7C4DFF]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#7C4DFF]">
-              {createdGiveaways.length > 0 || user?.role === 'creator'
-                ? 'Организатор'
-                : user?.role === 'admin'
-                ? 'Администратор'
-                : 'Участник'}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-500">
-              <CheckCircle2 className="h-3 w-3" />
-              {isTelegram ? 'Telegram Mini App' : 'Браузер'}
-            </span>
+        </div>
+
+        {/* Hairline 3-Col Inline Stats */}
+        <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] py-4 text-center">
+          <div>
+            <p className="text-xl font-black tabular-nums">{totalTickets}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+              Билетов
+            </p>
+          </div>
+          <div>
+            <p className="text-xl font-black tabular-nums">{joinedCount}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+              Участий
+            </p>
+          </div>
+          <div>
+            <p className="text-xl font-black tabular-nums">{totalWins}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+              Побед
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Statistics */}
-      <section className="grid grid-cols-3 gap-2.5">
-        <div className="prism-card rounded-3xl p-3.5 text-center">
-          <div className="gold-chip mx-auto flex h-9 w-9 items-center justify-center rounded-2xl text-[#B45309] dark:text-[#E8C4A2]">
-            <Trophy className="h-4 w-4" />
-          </div>
-          <p className="mt-2 text-2xl font-extrabold tabular-nums">{totalWins}</p>
-          <p className="text-[11px] font-medium text-[var(--text-secondary)]">
-            Побед
-          </p>
-        </div>
-
-        <div className="prism-card rounded-3xl p-3.5 text-center">
-          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
-            <Ticket className="h-4 w-4" />
-          </div>
-          <p className="mt-2 text-2xl font-extrabold tabular-nums">
-            {totalTickets}
-          </p>
-          <p className="text-[11px] font-medium text-[var(--text-secondary)]">
-            Билетов
-          </p>
-        </div>
-
-        <div className="prism-card rounded-3xl p-3.5 text-center">
-          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-400">
-            <Gift className="h-4 w-4" />
-          </div>
-          <p className="mt-2 text-2xl font-extrabold tabular-nums">
-            {joinedCount}
-          </p>
-          <p className="text-[11px] font-medium text-[var(--text-secondary)]">
-            Участий
-          </p>
-        </div>
-      </section>
-
-      {/* Crystal-Clear Tier & Limits Overview */}
-      <section className="prism-card space-y-3 rounded-3xl p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="flex items-center gap-1.5 text-sm font-bold tracking-tight">
-            <Crown className="h-4 w-4 text-amber-500" />
-            Тариф и возможности
+      {/* Card 2: Grouped Liquid Glass Settings List ("Ваш доступ") */}
+      <section className="prism-card overflow-hidden">
+        <div className="px-4 pb-1.5 pt-4">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+            Ваш доступ
           </h3>
-          <span
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
-              isProActive
-                ? 'bg-emerald-500/15 text-emerald-500'
-                : 'bg-[var(--bg-input)] text-[var(--text-secondary)]'
-            }`}
-          >
-            {isProActive ? 'PRIZMA PRO' : 'Базовый'}
-          </span>
         </div>
 
-        {/* Participant Limit Block */}
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-input)] p-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-[#7C4DFF]">
-              <Lock className="h-4 w-4" />
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {/* Row 1: PRIZMA PRO */}
+          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-500/12 text-[#6D4CF6]">
+                <CrownGlassIcon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold">PRIZMA PRO</p>
+                <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                  {isProActive
+                    ? `Открыты все ${giveaways.length} призов`
+                    : `Открыты ${Math.min(
+                        FREE_VISIBLE_GIVEAWAYS,
+                        giveaways.length
+                      )} из ${giveaways.length} · PRO открывает все`}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-bold">
-                Сетка розыгрышей для участия
-              </p>
-              <p className="truncate text-[11px] text-[var(--text-secondary)]">
-                {isProActive
-                  ? `Открыты все ${giveaways.length} призов и PRO-сеты`
-                  : `Бесплатно видны ${Math.min(
-                      FREE_VISIBLE_GIVEAWAYS,
-                      giveaways.length
-                    )} из ${giveaways.length} · PRO открывает все`}
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={() => openPaymentModal('pro_monthly')}
+              className="liquid-btn-accent shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold"
+            >
+              {isProActive ? 'Продлить' : '200 ₽ / 149 ★'}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => openPaymentModal('pro_monthly')}
-            className="glow-cta shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold active:scale-95 transition-transform"
-          >
-            {isProActive ? 'Продлить' : '200 ₽ / 149 ★'}
-          </button>
-        </div>
 
-        {/* Creator Launch Credits Block */}
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-input)] p-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
-              <Rocket className="h-4 w-4" />
+          {/* Row 2: Creator Credits */}
+          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-500/12 text-[#3B82F6]">
+                <RocketGlassIcon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold">Запуски создателя</p>
+                <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                  {FREE_CREATOR_LAUNCHES} бесплатно · осталось:{' '}
+                  <strong className="text-[var(--text-primary)]">
+                    {user?.role === 'admin' ? '∞' : creatorCredits}
+                  </strong>
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-bold">
-                Запуски для создателей
-              </p>
-              <p className="truncate text-[11px] text-[var(--text-secondary)]">
-                Первые {FREE_CREATOR_LAUNCHES} бесплатно · осталось:{' '}
-                <strong className="text-[var(--text-primary)]">
-                  {user?.role === 'admin' ? '∞' : creatorCredits}
-                </strong>
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={() => openPaymentModal('creator_pro_pack')}
+              className="liquid-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold"
+            >
+              + Пакет
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => openPaymentModal('creator_pro_pack')}
-            className="shrink-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-[11px] font-bold active:scale-95 transition-transform"
-          >
-            + Пакет
-          </button>
-        </div>
 
-        {/* Quick Actions Row */}
-        <div className="grid grid-cols-2 gap-2 pt-0.5">
+          {/* Row 3: Lucky Wheel */}
           <button
             type="button"
             onClick={openWheelModal}
-            className="flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--bg-input)] py-2.5 text-xs font-bold active:scale-95 transition-transform"
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors active:bg-slate-500/10"
           >
-            <Disc3 className="h-3.5 w-3.5 text-[#7C4DFF]" />
-            Рулетка (1 друг = 1 спин)
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-fuchsia-500/12 text-[#9333EA]">
+                <WheelGlassIcon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold">Рулетка удачи</p>
+                <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                  1 друг по ссылке = 1 спин (+1..+5 билетов)
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
           </button>
 
+          {/* Row 4: My Giveaways */}
           <button
             type="button"
             onClick={() => {
               setGiveawayFilter('mine');
               setActiveTab('giveaways');
             }}
-            className="flex items-center justify-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] py-2.5 text-xs font-bold active:scale-95 transition-transform"
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors active:bg-slate-500/10"
           >
-            <Layers className="h-3.5 w-3.5 text-[#7C4DFF]" />
-            Мои ({createdGiveaways.length})
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/12 text-[#4F46E5]">
+                <GiftGlassIcon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold">Мои розыгрыши</p>
+                <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                  Создано: {createdGiveaways.length} · Участий: {joinedCount}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
           </button>
         </div>
       </section>
 
-      {/* Theme Switcher */}
-      <section className="prism-card space-y-3 rounded-3xl p-4">
+      {/* Card 3: Calm Appearance Settings */}
+      <section className="prism-card space-y-3.5 p-4">
         <div>
-          <h3 className="text-sm font-bold tracking-tight">Тема оформления</h3>
+          <h3 className="text-sm font-bold tracking-tight">Оформление</h3>
           <p className="text-xs text-[var(--text-secondary)]">
             {mode === 'auto'
-              ? `Автоматически из Telegram (${
+              ? `Авто из Telegram (${
                   autoDetectedTheme === 'dark' ? 'Тёмная' : 'Светлая'
                 })`
               : mode === 'dark'
-              ? 'Выбрана тёмная тема'
-              : 'Выбрана светлая тема'}
+              ? 'Тёмная тема'
+              : 'Светлая тема'}
           </p>
         </div>
 
@@ -281,9 +270,9 @@ export const ProfileScreen: React.FC = () => {
                 key={id}
                 type="button"
                 onClick={() => setMode(id)}
-                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95 ${
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all ${
                   active
-                    ? 'glow-cta'
+                    ? 'liquid-btn-accent'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -296,13 +285,13 @@ export const ProfileScreen: React.FC = () => {
 
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-input)] px-3.5 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/15 text-sky-500">
               <Snowflake className="h-4 w-4" />
             </div>
             <div>
               <p className="text-xs font-bold">Зимний снег</p>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Атмосферный эффект падающих снежинок
+                Мягкие падающие снежинки
               </p>
             </div>
           </div>
@@ -312,7 +301,7 @@ export const ProfileScreen: React.FC = () => {
             aria-checked={snowEnabled}
             onClick={toggleSnow}
             className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-              snowEnabled ? 'bg-[#7C4DFF]' : 'bg-slate-400/40'
+              snowEnabled ? 'bg-[#7C5DF9]' : 'bg-slate-400/40'
             }`}
           >
             <span
@@ -324,26 +313,14 @@ export const ProfileScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* Verification & Connection Status */}
-      <section className="prism-card space-y-2 rounded-3xl p-4">
-        <div className="flex items-center gap-2 text-sm font-bold tracking-tight">
-          <ShieldCheck className="h-4 w-4 text-emerald-500" />
-          Безопасность и подключение
-        </div>
-        <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-          Авторизация Telegram:{' '}
-          <strong className="text-[var(--text-primary)]">
-            {isBackendSynced
-              ? 'подтверждена (HMAC-SHA256)'
-              : 'ожидает вход из Telegram'}
-          </strong>
-          . База Supabase:{' '}
-          <strong className="text-[var(--text-primary)]">
-            {supabaseConfigured ? 'подключена' : 'не настроена'}
-          </strong>
-          .
-        </p>
-      </section>
+      {/* Single-Line Security Footer */}
+      <div className="flex items-center justify-center gap-1.5 px-2 text-center text-[11px] text-[var(--text-secondary)]">
+        <ShieldGlassIcon className="h-4 w-4 text-emerald-500" />
+        <span>
+          Telegram HMAC {isBackendSynced ? 'подтверждён' : 'ожидает вход'} · Supabase{' '}
+          {supabaseConfigured ? 'подключён' : 'не настроен'}
+        </span>
+      </div>
     </div>
   );
 };

@@ -392,9 +392,9 @@ export const CreateScreen: React.FC = () => {
             setPublishResult(null);
             setMode('wizard');
           }}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95 ${
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all ${
             mode === 'wizard'
-              ? 'glow-cta'
+              ? 'liquid-btn-accent'
               : 'text-[var(--text-secondary)]'
           }`}
         >
@@ -405,9 +405,9 @@ export const CreateScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => setMode('manage')}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95 ${
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all ${
             mode === 'manage'
-              ? 'glow-cta'
+              ? 'liquid-btn-accent'
               : 'text-[var(--text-secondary)]'
           }`}
         >
@@ -1052,7 +1052,7 @@ export const CreateScreen: React.FC = () => {
                   type="button"
                   disabled={isPublishing}
                   onClick={() => void handlePublish()}
-                  className="glow-cta flex flex-1 items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold active:scale-95 transition-transform disabled:opacity-70"
+                  className="liquid-btn-accent flex flex-1 items-center justify-center gap-2 rounded-full py-3.5 text-sm font-bold disabled:opacity-70"
                 >
                   {isPublishing ? (
                     <>

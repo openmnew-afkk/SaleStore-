@@ -6,12 +6,12 @@ import {
   Flame,
   Layers,
   Lock,
-  Ticket,
   Trophy,
   Users,
 } from 'lucide-react';
 import { findParallaxPreset } from '../lib/constants';
 import { formatShortEndBadge } from '../lib/time';
+import { GiftGlassIcon, TicketGlossIcon } from './AppIcons';
 import { CountdownTimer } from './CountdownTimer';
 import { ParallaxCover } from './ParallaxCover';
 import type { Giveaway } from '../types';
@@ -19,7 +19,7 @@ import type { Giveaway } from '../types';
 interface GiveawayCardProps {
   giveaway: Giveaway;
   onClick?: () => void;
-  variant?: 'carousel' | 'list' | 'preview';
+  variant?: 'hero-carousel' | 'carousel' | 'list' | 'preview';
   locked?: boolean;
   isOwner?: boolean;
 }
@@ -31,10 +31,115 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
   locked = false,
   isOwner = false,
 }) => {
+  const isHeroCarousel = variant === 'hero-carousel';
   const isCarousel = variant === 'carousel';
   const isPreview = variant === 'preview';
   const endBadge = formatShortEndBadge(giveaway.ends_at, giveaway.status);
   const hasParallax = Boolean(findParallaxPreset(giveaway.image_url));
+
+  const shortDatePill = (() => {
+    if (giveaway.status === 'ended') return 'ЗАВЕРШЁН';
+    const d = new Date(giveaway.ends_at);
+    if (Number.isNaN(d.getTime())) return endBadge.toUpperCase();
+    return d
+      .toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+      .replace('.', '')
+      .toUpperCase();
+  })();
+
+  if (isHeroCarousel) {
+    return (
+      <article
+        onClick={onClick}
+        role={onClick ? 'button' : undefined}
+        tabIndex={onClick ? 0 : undefined}
+        onKeyDown={
+          onClick
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onClick();
+                }
+              }
+            : undefined
+        }
+        className="group relative h-[238px] w-[78vw] max-w-[308px] shrink-0 snap-center cursor-pointer overflow-hidden rounded-[28px] border border-white/55 shadow-[0_20px_42px_-16px_rgba(32,42,102,0.42)] transition-transform duration-200 active:scale-[0.97] dark:border-white/15"
+      >
+        <ParallaxCover
+          src={giveaway.image_url}
+          alt={giveaway.title}
+          className={`h-full w-full ${locked ? 'scale-105 blur-md' : ''}`}
+          interactive={false}
+        />
+
+        {/* Calm Bottom Scrim */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090D1F]/88 via-[#090D1F]/22 to-black/15" />
+
+        {/* Top Pills Row */}
+        <div className="absolute left-3.5 right-3.5 top-3.5 flex items-center justify-between gap-2">
+          <span className="rounded-full bg-white/92 px-3 py-1 text-[11px] font-extrabold tracking-tight text-[#181C3A] shadow-sm backdrop-blur-md">
+            {shortDatePill}
+          </span>
+
+          {isOwner ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/45 bg-white/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
+              <Crown className="h-3 w-3 text-[#FDE68A]" />
+              Ваш
+            </span>
+          ) : giveaway.is_featured ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/45 bg-white/22 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
+              <Flame className="h-3 w-3 text-[#FDE68A]" />
+              ТОП
+            </span>
+          ) : giveaway.is_pro_only ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/45 bg-violet-600/75 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
+              <Crown className="h-3 w-3 text-[#FDE68A]" />
+              PRO
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/40 bg-white/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
+              <GiftGlassIcon className="h-3 w-3" />
+              РОЗЫГРЫШ
+            </span>
+          )}
+        </div>
+
+        {/* Locked PRO Center Overlay */}
+        {locked && (
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/40 px-4 text-center backdrop-blur-[2px]">
+            <div className="liquid-btn-accent flex h-11 w-11 items-center justify-center rounded-2xl">
+              <Lock className="h-5 w-5 text-white" />
+            </div>
+            <p className="mt-2 text-xs font-extrabold text-white">
+              Доступно в PRIZMA PRO
+            </p>
+            <p className="mt-0.5 text-[10px] font-medium text-white/80">
+              Откройте всю сетку за 200 ₽ / 149 ★
+            </p>
+          </div>
+        )}
+
+        {/* Bottom Title & Liquid Glass CTA */}
+        <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-end justify-between gap-2.5">
+          <div className="min-w-0 flex-1 text-white">
+            <h3 className="line-clamp-2 text-[17px] font-extrabold leading-tight tracking-tight drop-shadow-sm">
+              {giveaway.title}
+            </h3>
+            <p className="mt-1 truncate text-[11px] font-medium text-white/80">
+              {giveaway.userJoined
+                ? `Вы в деле · ${giveaway.userTickets} бил.`
+                : `${endBadge} · ${giveaway.participantsCount} уч.`}
+            </p>
+          </div>
+
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/65 bg-white/88 px-3.5 py-2 text-xs font-extrabold text-[#3B4AE8] shadow-[inset_0_1px_0_rgba(255,255,255,1),0_6px_16px_rgba(0,0,0,0.22)] backdrop-blur-md transition-transform group-active:scale-95">
+            {locked ? 'PRO' : giveaway.userJoined ? 'Открыть' : 'Участвовать'}
+            <ChevronRight className="h-3.5 w-3.5" />
+          </span>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article
@@ -51,23 +156,23 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
             }
           : undefined
       }
-      className={`prism-card group relative overflow-hidden rounded-3xl transition-transform duration-200 ${
+      className={`prism-card group relative overflow-hidden rounded-[28px] transition-transform duration-200 ${
         onClick ? 'cursor-pointer active:scale-[0.97]' : ''
       } ${
         isCarousel ? 'w-[82vw] max-w-[330px] shrink-0 snap-center' : 'w-full'
       }`}
     >
-      <div className="relative h-40 w-full overflow-hidden bg-slate-900/10">
+      <div className="relative h-44 w-full overflow-hidden bg-slate-900/10">
         <ParallaxCover
           src={giveaway.image_url}
           alt={giveaway.title}
           className={`h-full w-full ${locked ? 'scale-105 blur-md' : ''}`}
           interactive={!isCarousel && !locked}
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
 
         <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+          <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-[#181C3A] backdrop-blur-md">
             {endBadge}
           </span>
           {giveaway.is_featured && (
@@ -139,7 +244,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
         <div className="mt-3.5 flex items-center justify-between gap-2">
           {isCarousel ? (
             <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-              <Ticket className="h-3.5 w-3.5 text-[#7C4DFF]" />
+              <TicketGlossIcon className="h-4 w-4 text-[#7C5DF9]" />
               <span>
                 {giveaway.channels.length}{' '}
                 {giveaway.channels.length === 1 ? 'канал' : 'канала'}
@@ -154,12 +259,12 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
           )}
 
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-transform active:scale-95 ${
+            className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
               locked
-                ? 'gold-chip text-[#B45309] dark:text-[#E8C4A2]'
+                ? 'liquid-btn text-[#6D28D9] dark:text-[#C4B5FD]'
                 : giveaway.status === 'ended'
-                ? 'bg-[var(--bg-input)] text-[var(--text-secondary)]'
-                : 'glow-cta'
+                ? 'liquid-btn text-[var(--text-secondary)]'
+                : 'liquid-btn-accent'
             }`}
           >
             {locked ? (
@@ -179,10 +284,9 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
         </div>
       </div>
 
-      {/* PRO Grid Lock Overlay */}
       {locked && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex h-40 flex-col items-center justify-center bg-black/45 px-4 text-center backdrop-blur-[2px]">
-          <div className="glow-cta flex h-10 w-10 items-center justify-center rounded-2xl shadow-lg">
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex h-44 flex-col items-center justify-center bg-black/40 px-4 text-center backdrop-blur-[2px]">
+          <div className="liquid-btn-accent flex h-10 w-10 items-center justify-center rounded-2xl shadow-lg">
             <Lock className="h-5 w-5 text-white" />
           </div>
           <p className="mt-2 text-xs font-extrabold text-white">

@@ -517,10 +517,10 @@ export const LuckyWheelModal: React.FC = () => {
             <button
               type="button"
               onClick={() => shareGiveawayReferral(selectedGiveawayId ?? undefined)}
-              className={`flex items-center justify-center gap-1.5 rounded-2xl border px-2.5 py-3 text-xs font-bold active:scale-95 transition-transform ${
+              className={`liquid-btn flex items-center justify-center gap-1.5 rounded-full px-2.5 py-3 text-xs font-bold ${
                 isLight
-                  ? 'border-violet-200 bg-white text-violet-900'
-                  : 'border-white/20 bg-white/10 text-white'
+                  ? 'text-violet-900'
+                  : 'text-white'
               }`}
             >
               <Share2 className="h-3.5 w-3.5 text-[#7C4DFF]" />
@@ -531,10 +531,10 @@ export const LuckyWheelModal: React.FC = () => {
               type="button"
               onClick={() => void copyReferralLink(selectedGiveawayId ?? undefined)}
               aria-label="Скопировать реферальную ссылку"
-              className={`flex items-center justify-center rounded-2xl border px-3 py-3 active:scale-95 transition-transform ${
+              className={`liquid-btn flex items-center justify-center rounded-full px-3.5 py-3 ${
                 isLight
-                  ? 'border-violet-200 bg-white text-violet-700'
-                  : 'border-white/20 bg-white/10 text-white'
+                  ? 'text-violet-700'
+                  : 'text-white'
               }`}
             >
               <Copy className="h-4 w-4" />
@@ -544,7 +544,7 @@ export const LuckyWheelModal: React.FC = () => {
               type="button"
               disabled={isSpinning || availableSpins <= 0}
               onClick={() => void handleSpin()}
-              className="glow-cta flex items-center justify-center gap-1.5 rounded-2xl px-2.5 py-3 text-xs font-bold active:scale-95 transition-transform disabled:opacity-45"
+              className="liquid-btn-accent flex items-center justify-center gap-1.5 rounded-full px-2.5 py-3 text-xs font-bold disabled:opacity-45"
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>Крутить ({availableSpins})</span>

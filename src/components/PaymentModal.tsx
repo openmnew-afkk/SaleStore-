@@ -281,7 +281,7 @@ export const PaymentModal: React.FC = () => {
                 type="button"
                 disabled={loadingProvider !== null}
                 onClick={() => void handlePay('telegram_stars')}
-                className="glow-cta group relative flex w-full items-center justify-between overflow-hidden rounded-2xl px-4 py-3.5 text-sm font-bold active:scale-95 transition-transform disabled:opacity-60"
+                className="liquid-btn-accent group relative flex w-full items-center justify-between overflow-hidden rounded-full px-4 py-3.5 text-sm font-bold disabled:opacity-60"
               >
                 <span className="inline-flex items-center gap-2">
                   {loadingProvider === 'telegram_stars' ? (
@@ -300,7 +300,7 @@ export const PaymentModal: React.FC = () => {
                 type="button"
                 disabled={loadingProvider !== null}
                 onClick={() => void handlePay('sbp')}
-                className="flex w-full items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 py-3.5 text-sm font-bold active:scale-95 transition-transform disabled:opacity-60"
+                className="liquid-btn flex w-full items-center justify-between rounded-full px-4 py-3.5 text-sm font-bold disabled:opacity-60"
               >
                 <span className="inline-flex items-center gap-2">
                   {loadingProvider === 'sbp' ? (

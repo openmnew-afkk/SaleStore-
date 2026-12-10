@@ -8,9 +8,11 @@ import {
   Copy,
   Crown,
   ExternalLink,
+  Eye,
   Flame,
   Loader2,
   RefreshCw,
+  Send,
   Share2,
   ShieldCheck,
   Ticket,
@@ -19,6 +21,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { ChannelPostPreview } from '../components/ChannelPostPreview';
 import { CountdownTimer } from '../components/CountdownTimer';
 import { HumanCheckModal } from '../components/HumanCheckModal';
 import { ParallaxCover } from '../components/ParallaxCover';
@@ -44,8 +47,12 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
     extendGiveaway,
     finishGiveaway,
     deleteGiveaway,
+    publishGiveawayToChannel,
     openPaymentModal,
+    openWheelModal,
+    getShareLink,
     getReferralLink,
+    copyLink,
     copyReferralLink,
     shareGiveawayReferral,
     showToast,
@@ -63,6 +70,13 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
   const [showParticipants, setShowParticipants] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showChannelPublisher, setShowChannelPublisher] = useState(false);
+  const [channelTarget, setChannelTarget] = useState(
+    () =>
+      giveaway.channels[0]?.chat_id ||
+      (giveaway.channels[0]?.username ? `@${giveaway.channels[0].username}` : '')
+  );
+  const [isPublishingPost, setIsPublishingPost] = useState(false);
 
   useEffect(() => {
     return setupTelegramBackButton(true, closeGiveaway);
@@ -332,6 +346,78 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
               </button>
             )}
           </div>
+
+          {/* Inline Channel Publisher Drawer */}
+          <div className="space-y-2 rounded-2xl bg-[var(--bg-input)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold">Пост в Telegram-канал</span>
+              <button
+                type="button"
+                onClick={() => setShowChannelPublisher((prev) => !prev)}
+                className="liquid-btn inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold"
+              >
+                <Eye className="h-3 w-3 text-[#7C5DF9]" />
+                {showChannelPublisher ? 'Скрыть вид' : 'Посмотреть пост'}
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <input
+                type="text"
+                value={channelTarget}
+                onChange={(e) => setChannelTarget(e.target.value)}
+                placeholder="@your_channel"
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs font-medium"
+              />
+              <button
+                type="button"
+                disabled={isPublishingPost}
+                onClick={async () => {
+                  const target = channelTarget.trim();
+                  if (!target) {
+                    showToast('Укажите @username или ID канала', 'warning');
+                    return;
+                  }
+                  setIsPublishingPost(true);
+                  try {
+                    await publishGiveawayToChannel(giveaway.id, target);
+                  } catch (err) {
+                    showToast(
+                      err instanceof Error
+                        ? err.message
+                        : 'Не удалось отправить пост в канал',
+                      'warning'
+                    );
+                  } finally {
+                    setIsPublishingPost(false);
+                  }
+                }}
+                className="liquid-btn-accent flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold disabled:opacity-60"
+              >
+                {isPublishingPost ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5" />
+                )}
+                Отправить пост в канал
+              </button>
+            </div>
+
+            {showChannelPublisher && (
+              <div className="pt-1">
+                <ChannelPostPreview
+                  title={giveaway.title}
+                  description={giveaway.description}
+                  imageUrl={giveaway.image_url}
+                  channels={giveaway.channels}
+                  winnersCount={giveaway.winners_count}
+                  endsAt={giveaway.ends_at}
+                  allowReferrals={giveaway.allow_referrals}
+                  channelHandle={channelTarget}
+                />
+              </div>
+            )}
+          </div>
         </section>
       )}
 
@@ -596,14 +682,43 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
             </button>
           </div>
 
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => shareGiveawayReferral(giveaway.id)}
+              className="liquid-btn-accent flex items-center justify-center gap-1.5 rounded-full py-3 text-xs font-bold"
+            >
+              <UserPlus className="h-4 w-4" />
+              Отправить другу
+              <Share2 className="h-3.5 w-3.5 opacity-80" />
+            </button>
+
+            <button
+              type="button"
+              onClick={openWheelModal}
+              className="liquid-btn flex items-center justify-center gap-1.5 rounded-full py-3 text-xs font-bold"
+            >
+              <span>🎡 Рулетка</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Quick Share Direct Link for Everyone (when referrals off) */}
+      {!giveaway.allow_referrals && (
+        <section className="prism-card flex items-center justify-between gap-2.5 p-4">
+          <div className="min-w-0">
+            <p className="text-xs font-bold">Поделиться розыгрышем</p>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              Отправьте карточку с 2.5D-обложкой друзьям
+            </p>
+          </div>
           <button
             type="button"
-            onClick={() => shareGiveawayReferral(giveaway.id)}
-            className="glow-cta flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-bold active:scale-95 transition-transform"
+            onClick={() => void copyLink(getShareLink(giveaway.id), 'Ссылка скопирована')}
+            className="liquid-btn shrink-0 rounded-full px-3.5 py-2 text-xs font-bold"
           >
-            <UserPlus className="h-4 w-4" />
-            Пригласить друга (+1 билет)
-            <Share2 className="h-3.5 w-3.5 opacity-80" />
+            Скопировать
           </button>
         </section>
       )}

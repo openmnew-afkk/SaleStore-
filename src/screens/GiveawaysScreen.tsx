@@ -64,7 +64,7 @@ export const GiveawaysScreen: React.FC = () => {
           type="button"
           onClick={() => void refreshGiveaways()}
           aria-label="Обновить розыгрыши"
-          className="glass-card rounded-full p-2.5 text-[var(--text-secondary)] active:scale-95 transition-transform"
+          className="liquid-btn rounded-full p-2.5 text-[var(--text-secondary)]"
         >
           <RefreshCw
             className={`h-4 w-4 ${isLoadingGiveaways ? 'animate-spin' : ''}`}
@@ -93,10 +93,10 @@ export const GiveawaysScreen: React.FC = () => {
               key={f.id}
               type="button"
               onClick={() => setGiveawayFilter(f.id)}
-              className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all active:scale-95 ${
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
                 active
-                  ? 'glow-cta'
-                  : 'prism-card text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'liquid-btn-accent'
+                  : 'liquid-btn text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {f.label}
@@ -124,7 +124,7 @@ export const GiveawaysScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => openPaymentModal('pro_monthly')}
-            className="glow-cta inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-[11px] font-bold active:scale-95 transition-transform"
+            className="liquid-btn-accent inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-[11px] font-bold"
           >
             <Crown className="h-3.5 w-3.5" />
             Открыть

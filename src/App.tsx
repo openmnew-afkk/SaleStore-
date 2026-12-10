@@ -78,14 +78,19 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="app-ambient-bg relative w-full">
+    <div className="app-ambient-bg calm-stipple-bg relative w-full">
       <SplashLoader isReady={!isAuthLoading} />
       {snowEnabled && <Snowfall />}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <div ref={scrollRef} className="app-scroll-container relative z-20">
         <main className="mx-auto min-h-full w-full max-w-[460px] overflow-x-hidden px-4 pt-[max(12px,env(safe-area-inset-top))]">
-          {renderMainContent()}
+          <div
+            key={selectedGiveawayId || activeTab}
+            className="page-transition-enter"
+          >
+            {renderMainContent()}
+          </div>
         </main>
       </div>
 

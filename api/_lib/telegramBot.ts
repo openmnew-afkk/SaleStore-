@@ -179,8 +179,16 @@ export async function sendGiveawayChannelPost(
     referralBlock +
     `\n\n<i>Проведено через PRIZMA — кристально честные розыгрыши</i>`;
 
+  const shareText = `Участвуй в розыгрыше «${input.title}» на PRIZMA!`;
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(
+    input.appUrl
+  )}&text=${encodeURIComponent(shareText)}`;
+
   const replyMarkup = {
-    inline_keyboard: [[{ text: '🎁 Участвовать в розыгрыше', url: input.appUrl }]],
+    inline_keyboard: [
+      [{ text: '🎁 Участвовать в розыгрыше', url: input.appUrl }],
+      [{ text: '👥 Поделиться с другом (+1 спин)', url: shareUrl }],
+    ],
   };
 
   const hasRemotePhoto = Boolean(
