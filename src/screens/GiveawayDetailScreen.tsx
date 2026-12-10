@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { CountdownTimer } from '../components/CountdownTimer';
+import { ParallaxCover } from '../components/ParallaxCover';
 import { useApp } from '../context/AppContext';
 import { openTelegramLinkSafe, setupTelegramBackButton } from '../lib/telegram';
 import { formatDateTimeRu } from '../lib/time';
@@ -89,11 +90,13 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
 
       {/* Hero Photo & Meta */}
       <div className="prism-card overflow-hidden rounded-3xl">
-        <div className="relative h-56 w-full">
-          <img
+        <div className="relative h-60 w-full">
+          <ParallaxCover
             src={giveaway.image_url}
             alt={giveaway.title}
-            className="h-full w-full object-cover"
+            className="h-full w-full"
+            showBadge
+            interactive
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
           <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-white">

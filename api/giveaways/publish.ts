@@ -101,11 +101,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const appUrl = buildMiniAppStartLink(`g_${giveaway.id as string}`);
+    const rawImageUrl = (giveaway.image_url as string | null) ?? null;
+    const hostHeader = req.headers.host;
+    const baseOrigin = hostHeader
+      ? `https://${hostHeader}`
+      : process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '';
+    const resolvedImageUrl =
+      rawImageUrl && rawImageUrl.startsWith('/') && baseOrigin
+        ? `${baseOrigin}${rawImageUrl}`
+        : rawImageUrl;
+
     const sent = await sendGiveawayChannelPost(botToken, {
       chatId: channelTarget,
       title: giveaway.title as string,
       description: (giveaway.description as string) || '',
-      imageUrl: (giveaway.image_url as string | null) ?? null,
+      imageUrl: resolvedImageUrl,
       winnersCount: Number(giveaway.winners_count) || 1,
       endsAt: giveaway.ends_at as string,
       appUrl,

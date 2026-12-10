@@ -26,7 +26,7 @@ import {
 import { GiveawayCard } from '../components/GiveawayCard';
 import { GiveawayListSkeleton } from '../components/Skeletons';
 import { useApp } from '../context/AppContext';
-import { DEFAULT_COVER_URL, PRESET_COVERS } from '../lib/constants';
+import { DEFAULT_COVER_URL, PARALLAX_PRESETS } from '../lib/constants';
 import { compressImageToBase64 } from '../lib/image';
 import { shareTelegramReferral } from '../lib/telegram';
 import { formatDateTimeRu, parseLocalDateTimeToIso, toLocalDateTimeInputValue } from '../lib/time';
@@ -584,33 +584,53 @@ export const CreateScreen: React.FC = () => {
                     className="hidden"
                   />
 
-                  <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-                    {PRESET_COVERS.map((preset) => {
-                      const selected = draft.image_url === preset.url;
-                      return (
-                        <button
-                          key={preset.url}
-                          type="button"
-                          onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              image_url: preset.url,
-                            }))
-                          }
-                          className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border-2 transition-all active:scale-95 ${
-                            selected
-                              ? 'border-[#7C4DFF]'
-                              : 'border-transparent opacity-75'
-                          }`}
-                        >
-                          <img
-                            src={preset.url}
-                            alt={preset.label}
-                            className="h-full w-full object-cover"
-                          />
-                        </button>
-                      );
-                    })}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                        Готовые 2.5D-обложки
+                      </span>
+                      <span className="gold-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#E8C4A2]">
+                        <Layers className="h-2.5 w-2.5 text-sky-400" />
+                        Живой параллакс
+                      </span>
+                    </div>
+
+                    <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                      {PARALLAX_PRESETS.map((preset) => {
+                        const selected = draft.image_url === preset.url;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                image_url: preset.url,
+                              }))
+                            }
+                            className={`group relative flex w-24 shrink-0 flex-col overflow-hidden rounded-2xl border-2 bg-[#0B1026] transition-all active:scale-95 ${
+                              selected
+                                ? 'border-[#38BDF8] shadow-[0_0_16px_-4px_rgba(56,189,248,0.6)]'
+                                : 'border-transparent opacity-80 hover:opacity-100'
+                            }`}
+                          >
+                            <div className="relative h-14 w-full overflow-hidden">
+                              <img
+                                src={preset.url}
+                                alt={preset.label}
+                                className="h-full w-full object-cover"
+                              />
+                              <span className="absolute right-1 top-1 rounded-full bg-black/55 px-1.5 py-0.5 text-[8px] font-bold text-sky-200 backdrop-blur-sm">
+                                2.5D
+                              </span>
+                            </div>
+                            <span className="truncate px-1.5 py-1 text-center text-[10px] font-semibold text-white/90">
+                              {preset.shortLabel}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </>

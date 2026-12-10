@@ -1,8 +1,9 @@
 import React from 'react';
-import { CheckCircle2, ChevronRight, Ticket, Trophy, Users } from 'lucide-react';
-import { DEFAULT_COVER_URL } from '../lib/constants';
+import { CheckCircle2, ChevronRight, Layers, Ticket, Trophy, Users } from 'lucide-react';
+import { findParallaxPreset } from '../lib/constants';
 import { formatShortEndBadge } from '../lib/time';
 import { CountdownTimer } from './CountdownTimer';
+import { ParallaxCover } from './ParallaxCover';
 import type { Giveaway } from '../types';
 
 interface GiveawayCardProps {
@@ -19,6 +20,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
   const isCarousel = variant === 'carousel';
   const isPreview = variant === 'preview';
   const endBadge = formatShortEndBadge(giveaway.ends_at, giveaway.status);
+  const hasParallax = Boolean(findParallaxPreset(giveaway.image_url));
 
   return (
     <article
@@ -42,16 +44,11 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
       }`}
     >
       <div className="relative h-40 w-full overflow-hidden bg-slate-900/10">
-        <img
+        <ParallaxCover
           src={giveaway.image_url}
           alt={giveaway.title}
-          onError={(e) => {
-            if (e.currentTarget.src !== window.location.origin + DEFAULT_COVER_URL) {
-              e.currentTarget.src = DEFAULT_COVER_URL;
-            }
-          }}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-          loading="lazy"
+          className="h-full w-full"
+          interactive={!isCarousel}
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
 
@@ -59,6 +56,12 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
           <span className="rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
             {endBadge}
           </span>
+          {hasParallax && (
+            <span className="gold-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-amber-100 backdrop-blur-md">
+              <Layers className="h-2.5 w-2.5 text-sky-300" />
+              2.5D
+            </span>
+          )}
           {giveaway.winners_count > 1 && (
             <span className="gold-chip inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-amber-100 backdrop-blur-md">
               <Trophy className="h-3 w-3 text-amber-300" />
