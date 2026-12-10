@@ -8,6 +8,8 @@ export interface TelegramInitUser {
   last_name?: string;
   username?: string;
   photo_url?: string;
+  is_bot?: boolean;
+  is_premium?: boolean;
 }
 
 export interface VerifiedInitData {
@@ -113,6 +115,10 @@ export function verifyTelegramInitData(
     parsedUser.first_name.trim().length === 0
   ) {
     throw new Error('Invalid Telegram user fields');
+  }
+
+  if (parsedUser.is_bot === true) {
+    throw new Error('Боты не могут участвовать в розыгрышах');
   }
 
   return { user: parsedUser, authDate };

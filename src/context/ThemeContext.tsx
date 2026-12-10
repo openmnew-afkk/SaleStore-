@@ -6,8 +6,8 @@ import {
 } from '../lib/telegram';
 import type { ResolvedTheme, ThemeMode } from '../types';
 
-const THEME_STORAGE_KEY = 'giftdrop_theme_mode';
-const SNOW_STORAGE_KEY = 'giftdrop_snow_enabled';
+const THEME_STORAGE_KEY = 'prizma_theme_mode';
+const SNOW_STORAGE_KEY = 'prizma_snow_enabled';
 
 interface ThemeContextValue {
   mode: ThemeMode;
@@ -24,6 +24,7 @@ function readStoredMode(): ThemeMode {
   try {
     const raw =
       localStorage.getItem(THEME_STORAGE_KEY) ||
+      localStorage.getItem('giftdrop_theme_mode') ||
       localStorage.getItem('salestore_theme_mode');
     if (raw === 'light' || raw === 'dark' || raw === 'auto') {
       return raw;
@@ -36,7 +37,9 @@ function readStoredMode(): ThemeMode {
 
 function readStoredSnow(): boolean {
   try {
-    const raw = localStorage.getItem(SNOW_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(SNOW_STORAGE_KEY) ??
+      localStorage.getItem('giftdrop_snow_enabled');
     if (raw === 'false') return false;
   } catch {
     // Ignore storage access errors

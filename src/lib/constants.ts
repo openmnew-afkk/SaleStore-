@@ -1,5 +1,5 @@
-export const APP_NAME = 'GiftDrop';
-export const APP_TAGLINE = 'Новогодний сезон · Честные розыгрыши';
+export const APP_NAME = 'PRIZMA';
+export const APP_TAGLINE = 'Кристально честные розыгрыши';
 
 export const BOT_USERNAME = (
   (import.meta.env.VITE_BOT_USERNAME as string | undefined) ||
@@ -10,12 +10,21 @@ export const MINI_APP_SHORT_NAME = (
   (import.meta.env.VITE_MINI_APP_SHORT_NAME as string | undefined) || 'app'
 ).replace(/^\/+|\/+$/g, '');
 
-export const DEFAULT_COVER_URL = '/prizes/festive-crystal-gift.jpg';
+export const DEFAULT_COVER_URL = '/prizes/mega-bundle.jpg';
+
+export type PresetCategory =
+  | 'Мега'
+  | 'Смартфоны'
+  | 'Гейминг'
+  | 'Техника'
+  | 'Бьюти'
+  | 'Подарки';
 
 export interface ParallaxPreset {
   id: string;
   label: string;
   shortLabel: string;
+  category: PresetCategory;
   url: string;
   bgLayer: string;
   heroLayer: string;
@@ -23,24 +32,113 @@ export interface ParallaxPreset {
   accentGlow: string;
 }
 
+export const PRESET_CATEGORIES: Array<'Все' | PresetCategory> = [
+  'Все',
+  'Мега',
+  'Смартфоны',
+  'Гейминг',
+  'Техника',
+  'Бьюти',
+  'Подарки',
+];
+
 const STUDIO_BG = '/prizes/parallax/studio-bg.jpg';
 export const SPARKLES_FG = '/prizes/parallax/sparkles-fg.png';
 
 export const PARALLAX_PRESETS: ParallaxPreset[] = [
   {
-    id: 'crystal',
-    label: 'Новогодний кристалл',
-    shortLabel: 'Кристалл',
-    url: '/prizes/festive-crystal-gift.jpg',
+    id: 'mega-bundle',
+    label: 'Большой розыгрыш (Мега-сет)',
+    shortLabel: 'Мега-сет',
+    category: 'Мега',
+    url: '/prizes/mega-bundle.jpg',
     bgLayer: STUDIO_BG,
-    heroLayer: '/prizes/parallax/crystal-hero.png',
+    heroLayer: '/prizes/parallax/mega-bundle-hero.png',
     fgLayer: SPARKLES_FG,
-    accentGlow: 'rgba(232, 196, 162, 0.35)',
+    accentGlow: 'rgba(232, 196, 162, 0.4)',
+  },
+  {
+    id: 'iphone-18-pro',
+    label: 'iPhone 18 Pro',
+    shortLabel: 'iPhone 18 Pro',
+    category: 'Смартфоны',
+    url: '/prizes/iphone-18-pro.jpg',
+    bgLayer: STUDIO_BG,
+    heroLayer: '/prizes/parallax/iphone-18-pro-hero.png',
+    fgLayer: SPARKLES_FG,
+    accentGlow: 'rgba(232, 196, 162, 0.38)',
+  },
+  {
+    id: 'samsung-s26',
+    label: 'Galaxy S26 Ultra',
+    shortLabel: 'Galaxy S26',
+    category: 'Смартфоны',
+    url: '/prizes/samsung-s26.jpg',
+    bgLayer: STUDIO_BG,
+    heroLayer: '/prizes/parallax/samsung-s26-hero.png',
+    fgLayer: SPARKLES_FG,
+    accentGlow: 'rgba(56, 189, 248, 0.36)',
+  },
+  {
+    id: 'ps5',
+    label: 'PlayStation 5 Pro',
+    shortLabel: 'PS5 Pro',
+    category: 'Гейминг',
+    url: '/prizes/ps5-pro.jpg',
+    bgLayer: STUDIO_BG,
+    heroLayer: '/prizes/parallax/ps5-hero.png',
+    fgLayer: SPARKLES_FG,
+    accentGlow: 'rgba(56, 189, 248, 0.38)',
+  },
+  {
+    id: 'switch-2',
+    label: 'Nintendo Switch 2',
+    shortLabel: 'Switch 2',
+    category: 'Гейминг',
+    url: '/prizes/nintendo-switch-2.jpg',
+    bgLayer: STUDIO_BG,
+    heroLayer: '/prizes/parallax/switch2-hero.png',
+    fgLayer: SPARKLES_FG,
+    accentGlow: 'rgba(251, 113, 133, 0.36)',
+  },
+  {
+    id: 'dyson',
+    label: 'Dyson Airwrap',
+    shortLabel: 'Dyson',
+    category: 'Бьюти',
+    url: '/prizes/dyson-airwrap.jpg',
+    bgLayer: STUDIO_BG,
+    heroLayer: '/prizes/parallax/dyson-hero.png',
+    fgLayer: SPARKLES_FG,
+    accentGlow: 'rgba(232, 196, 162, 0.38)',
+  },
+  {
+    id: 'watch-ultra',
+    label: 'Watch Ultra 3',
+    shortLabel: 'Watch Ultra 3',
+    category: 'Техника',
+    url: '/prizes/watch-ultra-3.jpg',
+    bgLayer: STUDIO_BG,
+    heroLayer: '/prizes/parallax/watch-hero.png',
+    fgLayer: SPARKLES_FG,
+    accentGlow: 'rgba(249, 115, 22, 0.35)',
+  },
+  {
+    id: 'gaming-pc',
+    label: 'Игровой ПК RTX 5090',
+    shortLabel: 'ПК RTX 5090',
+    category: 'Гейминг',
+    url: '/prizes/gaming-pc-rtx.jpg',
+    bgLayer: STUDIO_BG,
+    heroLayer: '/prizes/parallax/gaming-pc-hero.png',
+    fgLayer: SPARKLES_FG,
+    accentGlow: 'rgba(139, 92, 246, 0.4)',
   },
   {
     id: 'macbook',
-    label: 'MacBook Air M3',
-    shortLabel: 'MacBook',
+    label: 'MacBook Air M4',
+    shortLabel: 'MacBook Air',
+    category: 'Техника',
     url: '/prizes/macbook-air.jpg',
     bgLayer: STUDIO_BG,
     heroLayer: '/prizes/parallax/macbook-hero.png',
@@ -48,19 +146,10 @@ export const PARALLAX_PRESETS: ParallaxPreset[] = [
     accentGlow: 'rgba(56, 189, 248, 0.35)',
   },
   {
-    id: 'iphone',
-    label: 'iPhone 16 Pro',
-    shortLabel: 'iPhone 16',
-    url: '/prizes/iphone-16-pro.jpg',
-    bgLayer: STUDIO_BG,
-    heroLayer: '/prizes/parallax/iphone-hero.png',
-    fgLayer: SPARKLES_FG,
-    accentGlow: 'rgba(232, 196, 162, 0.38)',
-  },
-  {
     id: 'airpods',
     label: 'AirPods Max',
-    shortLabel: 'AirPods',
+    shortLabel: 'AirPods Max',
+    category: 'Техника',
     url: '/prizes/airpods-max.jpg',
     bgLayer: STUDIO_BG,
     heroLayer: '/prizes/parallax/airpods-hero.png',
@@ -68,24 +157,26 @@ export const PARALLAX_PRESETS: ParallaxPreset[] = [
     accentGlow: 'rgba(139, 92, 246, 0.36)',
   },
   {
-    id: 'ps5',
-    label: 'PlayStation 5 Pro',
-    shortLabel: 'PS5 Pro',
-    url: '/prizes/ps5-pro.jpg',
-    bgLayer: STUDIO_BG,
-    heroLayer: '/prizes/parallax/ps5-hero.png',
-    fgLayer: SPARKLES_FG,
-    accentGlow: 'rgba(56, 189, 248, 0.35)',
-  },
-  {
     id: 'tg-premium',
     label: 'Telegram Premium',
     shortLabel: 'TG Premium',
+    category: 'Подарки',
     url: '/prizes/tg-premium.jpg',
     bgLayer: STUDIO_BG,
     heroLayer: '/prizes/parallax/tg-premium-hero.png',
     fgLayer: SPARKLES_FG,
     accentGlow: 'rgba(168, 85, 247, 0.38)',
+  },
+  {
+    id: 'crystal',
+    label: 'Новогодний сюрприз',
+    shortLabel: 'Сюрприз',
+    category: 'Подарки',
+    url: '/prizes/festive-crystal-gift.jpg',
+    bgLayer: STUDIO_BG,
+    heroLayer: '/prizes/parallax/crystal-hero.png',
+    fgLayer: SPARKLES_FG,
+    accentGlow: 'rgba(232, 196, 162, 0.35)',
   },
 ];
 
@@ -97,8 +188,7 @@ export function findParallaxPreset(imageUrl: string): ParallaxPreset | null {
   const clean = imageUrl.trim();
   return (
     PARALLAX_PRESETS.find(
-      (preset) =>
-        clean === preset.url || clean.endsWith(preset.url)
+      (preset) => clean === preset.url || clean.endsWith(preset.url)
     ) ?? null
   );
 }

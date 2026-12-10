@@ -1,4 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import {
+  computeUserTrustScore,
+  createHumanChallenge,
+  verifyHumanChallenge,
+} from '../_lib/antiBot.js';
 import { getSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 import {
   parseJsonBody,
@@ -25,6 +30,9 @@ interface JoinBody {
   initData?: unknown;
   giveawayId?: unknown;
   referrerTelegramId?: unknown;
+  action?: unknown;
+  challengeToken?: unknown;
+  challengeAnswer?: unknown;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -94,7 +102,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(403).json({
         ok: false,
         code: 'PRO_REQUIRED',
-        error: 'Этот розыгрыш доступен подписчикам GiftDrop PRO',
+        error: 'Этот розыгрыш доступен подписчикам PRIZMA PRO',
       });
     }
   }
@@ -160,6 +168,58 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
+  const challengeToken =
+    typeof body.challengeToken === 'string' ? body.challengeToken.trim() : '';
+  const challengeAnswer =
+    typeof body.challengeAnswer === 'string' ? body.challengeAnswer.trim() : '';
+
+  if (body.action === 'challenge' || !challengeToken) {
+    const challenge = createHumanChallenge(
+      verifiedUser.id,
+      giveaway.id as string,
+      botToken
+    );
+    return res.status(200).json({
+      ok: true,
+      joined: false,
+      needsChallenge: true,
+      challenge,
+      channelStatuses,
+    });
+  }
+
+  const oneMinuteAgo = new Date(Date.now() - 60_000).toISOString();
+  const { count: recentAttempts } = await supabase
+    .from('entries')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', dbUser.id)
+    .gte('created_at', oneMinuteAgo);
+
+  if ((recentAttempts ?? 0) >= 10) {
+    return res.status(429).json({
+      ok: false,
+      error: 'Слишком много попыток за минуту. Подождите немного.',
+    });
+  }
+
+  const challengeCheck = verifyHumanChallenge(
+    challengeToken,
+    challengeAnswer,
+    verifiedUser.id,
+    giveaway.id as string,
+    botToken
+  );
+
+  if (!challengeCheck.ok) {
+    return res.status(400).json({
+      ok: false,
+      code: 'CHALLENGE_FAILED',
+      error: challengeCheck.error,
+    });
+  }
+
+  const trustScore = computeUserTrustScore(verifiedUser);
+
   let referredByUserId: string | null = null;
   const referrerTgId =
     typeof body.referrerTelegramId === 'number' &&
@@ -190,6 +250,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       user_id: dbUser.id,
       tickets_count: 1,
       referred_by: referredByUserId,
+      is_human_verified: true,
+      trust_score: trustScore,
     })
     .select('id, giveaway_id, user_id, tickets_count, referred_by, is_winner, created_at')
     .single();

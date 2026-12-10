@@ -12,6 +12,7 @@ import {
   joinGiveawayApi,
   manageGiveawayApi,
   publishGiveawayPostApi,
+  requestJoinChallengeApi,
   uploadCoverImageApi,
 } from '../lib/api';
 import { buildGiveawayLink, buildReferralLink } from '../lib/constants';
@@ -90,7 +91,11 @@ interface AppContextValue {
   refreshUserProfile: () => Promise<void>;
   refreshGiveaways: () => Promise<void>;
   uploadCoverImage: (base64: string, mimeType: string) => Promise<string>;
-  joinGiveaway: (giveawayId: string) => Promise<JoinGiveawayResult>;
+  requestJoinChallenge: (giveawayId: string) => Promise<JoinGiveawayResult>;
+  joinGiveaway: (
+    giveawayId: string,
+    challengeProof?: { token: string; answer: string }
+  ) => Promise<JoinGiveawayResult>;
   getShareLink: (giveawayId: string) => string;
   getReferralLink: (giveawayId?: string) => string;
   copyLink: (url: string, successText?: string) => Promise<void>;
@@ -104,6 +109,7 @@ interface AppContextValue {
   extendGiveaway: (giveawayId: string, hours: number) => Promise<void>;
   finishGiveaway: (giveawayId: string) => Promise<void>;
   rerollWinner: (giveawayId: string) => Promise<void>;
+  deleteGiveaway: (giveawayId: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -340,54 +346,90 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     [requireTelegramInitData]
   );
 
-  const joinGiveaway = useCallback(
+  const applyChannelStatuses = useCallback(
+    (giveawayId: string, statuses: JoinGiveawayResult['channelStatuses']) => {
+      if (!statuses) return;
+      setGiveaways((prev) =>
+        prev.map((g) => {
+          if (g.id !== giveawayId) return g;
+          return {
+            ...g,
+            channels: g.channels.map((ch, idx) => {
+              const match =
+                statuses.find(
+                  (s) =>
+                    s.id === ch.id ||
+                    s.chat_id === ch.chat_id ||
+                    s.username === ch.username
+                ) || statuses[idx];
+              if (!match) return ch;
+              return {
+                ...ch,
+                subscribed: match.subscribed,
+                missing: !match.subscribed,
+                checkError: match.error,
+              };
+            }),
+          };
+        })
+      );
+    },
+    []
+  );
+
+  const requestJoinChallenge = useCallback(
     async (giveawayId: string): Promise<JoinGiveawayResult> => {
+      const activeInitData = requireTelegramInitData();
+      const result = await requestJoinChallengeApi(activeInitData, giveawayId);
+      applyChannelStatuses(giveawayId, result.channelStatuses);
+
+      if (result.joined) {
+        hapticNotification('success');
+        showToast('Вы уже участвуете в этом розыгрыше', 'success');
+        await loadGiveaways(user?.id || null, giveawayId);
+      } else if (!result.needsChallenge) {
+        hapticNotification('warning');
+        const missingCount = result.missingChannels?.length ?? 1;
+        showToast(
+          `Подпишитесь ещё на ${missingCount} канал(а) и нажмите «Проверить снова»`,
+          'warning'
+        );
+      } else {
+        hapticImpact('light');
+      }
+
+      return result;
+    },
+    [applyChannelStatuses, loadGiveaways, requireTelegramInitData, showToast, user?.id]
+  );
+
+  const joinGiveaway = useCallback(
+    async (
+      giveawayId: string,
+      challengeProof?: { token: string; answer: string }
+    ): Promise<JoinGiveawayResult> => {
       const activeInitData = requireTelegramInitData();
       const referrerTelegramId = referrerByGiveaway[giveawayId] ?? null;
       const result = await joinGiveawayApi(
         activeInitData,
         giveawayId,
-        referrerTelegramId
+        referrerTelegramId,
+        challengeProof?.token,
+        challengeProof?.answer
       );
 
-      if (result.channelStatuses) {
-        const statuses = result.channelStatuses;
-        setGiveaways((prev) =>
-          prev.map((g) => {
-            if (g.id !== giveawayId) return g;
-            return {
-              ...g,
-              channels: g.channels.map((ch, idx) => {
-                const match =
-                  statuses.find(
-                    (s) =>
-                      s.id === ch.id ||
-                      s.chat_id === ch.chat_id ||
-                      s.username === ch.username
-                  ) || statuses[idx];
-                if (!match) return ch;
-                return {
-                  ...ch,
-                  subscribed: match.subscribed,
-                  missing: !match.subscribed,
-                  checkError: match.error,
-                };
-              }),
-            };
-          })
-        );
-      }
+      applyChannelStatuses(giveawayId, result.channelStatuses);
 
       if (result.joined) {
         hapticNotification('success');
         showToast(
           result.alreadyJoined
             ? 'Вы уже участвуете в этом розыгрыше'
-            : 'Подписки подтверждены! Билет начислен',
+            : 'Проверка пройдена! Билет начислен',
           'success'
         );
         await loadGiveaways(user?.id || null, giveawayId);
-      } else {
+      } else if (!result.needsChallenge) {
         hapticNotification('warning');
         const missingCount = result.missingChannels?.length ?? 1;
         showToast(
@@ -398,7 +440,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
       return result;
     },
-    [loadGiveaways, referrerByGiveaway, requireTelegramInitData, showToast, user?.id]
+    [
+      applyChannelStatuses,
+      loadGiveaways,
+      referrerByGiveaway,
+      requireTelegramInitData,
+      showToast,
+      user?.id,
+    ]
   );
 
   const getShareLink = useCallback((giveawayId: string) => {
@@ -440,8 +489,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         ? giveaways.find((g) => g.id === giveawayId)
         : undefined;
       const text = giveaway
-        ? `Участвуй в новогоднем розыгрыше «${giveaway.title}» на GiftDrop!`
-        : 'Участвуй в честных новогодних розыгрышах призов на GiftDrop!';
+        ? `Участвуй в розыгрыше «${giveaway.title}» на PRIZMA!`
+        : 'Участвуй в кристально честных розыгрышах призов на PRIZMA!';
       hapticImpact('medium');
       shareTelegramReferral(url, text);
     },
@@ -514,6 +563,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       hapticImpact('medium');
       showToast('Победитель перевыбран', 'info');
       await loadGiveaways(user?.id || null, selectedGiveawayId);
+    },
+    [loadGiveaways, requireTelegramInitData, selectedGiveawayId, showToast, user?.id]
+  );
+
+  const deleteGiveaway = useCallback(
+    async (giveawayId: string) => {
+      const activeInitData = requireTelegramInitData();
+      await manageGiveawayApi(activeInitData, giveawayId, 'delete');
+      hapticNotification('success');
+      setGiveaways((prev) => prev.filter((g) => g.id !== giveawayId));
+      if (selectedGiveawayId === giveawayId) {
+        setSelectedGiveawayId(null);
+      }
+      showToast('Розыгрыш удалён', 'success');
+      await loadGiveaways(user?.id || null, null);
     },
     [loadGiveaways, requireTelegramInitData, selectedGiveawayId, showToast, user?.id]
   );
@@ -594,6 +658,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       refreshUserProfile,
       refreshGiveaways,
       uploadCoverImage,
+      requestJoinChallenge,
       joinGiveaway,
       getShareLink,
       getReferralLink,
@@ -605,6 +670,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       extendGiveaway,
       finishGiveaway,
       rerollWinner,
+      deleteGiveaway,
     }),
     [
       user,
@@ -641,6 +707,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       refreshUserProfile,
       refreshGiveaways,
       uploadCoverImage,
+      requestJoinChallenge,
       joinGiveaway,
       getShareLink,
       getReferralLink,
@@ -652,6 +719,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       extendGiveaway,
       finishGiveaway,
       rerollWinner,
+      deleteGiveaway,
     ]
   );
 

@@ -121,6 +121,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       winnersCount: Number(giveaway.winners_count) || 1,
       endsAt: giveaway.ends_at as string,
       appUrl,
+      channels,
+      allowReferrals: Boolean(giveaway.allow_referrals),
     });
 
     return res.status(200).json({

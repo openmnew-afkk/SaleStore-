@@ -95,15 +95,31 @@ export async function createGiveawayApi(
   };
 }
 
-export async function joinGiveawayApi(
+export async function requestJoinChallengeApi(
   initData: string,
-  giveawayId: string,
-  referrerTelegramId?: number | null
+  giveawayId: string
 ): Promise<JoinGiveawayResult> {
   return postJson<JoinGiveawayResult>('/api/giveaways/join', {
     initData,
     giveawayId,
+    action: 'challenge',
+  });
+}
+
+export async function joinGiveawayApi(
+  initData: string,
+  giveawayId: string,
+  referrerTelegramId?: number | null,
+  challengeToken?: string,
+  challengeAnswer?: string
+): Promise<JoinGiveawayResult> {
+  return postJson<JoinGiveawayResult>('/api/giveaways/join', {
+    initData,
+    giveawayId,
+    action: 'join',
     referrerTelegramId: referrerTelegramId ?? null,
+    challengeToken: challengeToken ?? undefined,
+    challengeAnswer: challengeAnswer ?? undefined,
   });
 }
 
@@ -126,7 +142,7 @@ export async function publishGiveawayPostApi(
 export async function manageGiveawayApi(
   initData: string,
   giveawayId: string,
-  action: 'extend' | 'finish' | 'reroll',
+  action: 'extend' | 'finish' | 'reroll' | 'delete',
   hours?: number
 ): Promise<{ ok: boolean }> {
   return postJson<{ ok: boolean }>('/api/giveaways/manage', {

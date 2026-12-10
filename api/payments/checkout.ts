@@ -23,9 +23,9 @@ interface ProductSpec {
 
 const PRODUCTS: Record<ProductType, ProductSpec> = {
   pro_monthly: {
-    title: 'GiftDrop PRO (30 дней)',
+    title: 'PRIZMA PRO (30 дней)',
     description:
-      'Безлимитный доступ ко всем розыгрышам, включая закрытые PRO-призы, и +1 спин в Рулетке удачи',
+      'Безлимитный доступ к закрытым PRO-розыгрышам, приоритетный бейдж и эксклюзивные призы',
     starsAmount: 199,
     rubAmount: 299,
   },
@@ -46,7 +46,7 @@ const PRODUCTS: Record<ProductType, ProductSpec> = {
   featured_boost: {
     title: 'Закреп в ТОП карусели',
     description:
-      'Поднимает выбранный розыгрыш на первые позиции главной карусели GiftDrop',
+      'Поднимает выбранный розыгрыш на первые позиции главной карусели PRIZMA',
     starsAmount: 349,
     rubAmount: 499,
   },
@@ -194,7 +194,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return_url: returnUrl,
         },
         capture: true,
-        description: `${spec.title} (GiftDrop)`,
+        description: `${spec.title} (PRIZMA)`,
         metadata: {
           paymentId: payment.id,
         },

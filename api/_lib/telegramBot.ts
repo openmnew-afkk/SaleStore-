@@ -12,6 +12,8 @@ export interface PublishPostInput {
   winnersCount: number;
   endsAt: string;
   appUrl: string;
+  channels?: Array<{ title?: string; username?: string; chat_id?: string }>;
+  allowReferrals?: boolean;
 }
 
 const VALID_MEMBER_STATUSES = new Set(['member', 'administrator', 'creator']);
@@ -144,18 +146,41 @@ export async function sendGiveawayChannelPost(
   });
 
   const descriptionSnippet = input.description.trim()
-    ? `\n\n${escapeHtml(input.description.trim().slice(0, 480))}`
+    ? `\n\n${escapeHtml(input.description.trim().slice(0, 420))}`
+    : '';
+
+  const channelsList = (input.channels || [])
+    .map((ch) => {
+      const uname = ch.username ? `@${ch.username.replace(/^@/, '')}` : '';
+      const label = ch.title?.trim() || uname || ch.chat_id || '';
+      if (!label) return null;
+      return uname && ch.title && ch.title.trim() !== uname
+        ? `• ${escapeHtml(ch.title.trim())} (${escapeHtml(uname)})`
+        : `• ${escapeHtml(label)}`;
+    })
+    .filter((line): line is string => Boolean(line));
+
+  const conditionsBlock =
+    channelsList.length > 0
+      ? `\n\n📌 <b>Условия участия:</b>\n${channelsList.join('\n')}`
+      : '';
+
+  const referralBlock = input.allowReferrals
+    ? `\n🎡 Приглашай друзей — каждый друг открывает вращение в Рулетке удачи (+1..+5 билетов)!`
     : '';
 
   const text =
-    `🎁 <b>Розыгрыш: ${escapeHtml(input.title)}</b>` +
+    `✨ <b>РОЗЫГРЫШ: ${escapeHtml(input.title)}</b>` +
     descriptionSnippet +
+    conditionsBlock +
     `\n\n🏆 Победителей: <b>${input.winnersCount}</b>` +
     `\n⏰ Итоги: <b>${escapeHtml(endFormatted)} МСК</b>` +
-    `\n\nНажмите кнопку ниже, чтобы подтвердить подписку и получить билет!`;
+    `\n🛡 Автопроверка подписок и защита от ботов` +
+    referralBlock +
+    `\n\n<i>Проведено через PRIZMA — кристально честные розыгрыши</i>`;
 
   const replyMarkup = {
-    inline_keyboard: [[{ text: '🎁 Участвовать', url: input.appUrl }]],
+    inline_keyboard: [[{ text: '🎁 Участвовать в розыгрыше', url: input.appUrl }]],
   };
 
   const hasRemotePhoto = Boolean(

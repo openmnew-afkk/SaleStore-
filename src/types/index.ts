@@ -98,10 +98,27 @@ export interface ChannelCheckStatus {
   error?: string;
 }
 
+export interface HumanChallengeOption {
+  id: string;
+  emoji: string;
+  label: string;
+}
+
+export interface HumanChallengePayload {
+  targetId: string;
+  targetEmoji: string;
+  targetLabel: string;
+  options: HumanChallengeOption[];
+  challengeToken: string;
+  minHoldMs: number;
+}
+
 export interface JoinGiveawayResult {
   ok: boolean;
   joined: boolean;
   alreadyJoined?: boolean;
+  needsChallenge?: boolean;
+  challenge?: HumanChallengePayload;
   missingChannels?: ChannelCheckStatus[];
   channelStatuses?: ChannelCheckStatus[];
   entry?: {

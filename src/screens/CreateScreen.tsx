@@ -25,10 +25,16 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
+import { ChannelPostPreview } from '../components/ChannelPostPreview';
 import { GiveawayCard } from '../components/GiveawayCard';
 import { GiveawayListSkeleton } from '../components/Skeletons';
 import { useApp } from '../context/AppContext';
-import { DEFAULT_COVER_URL, PARALLAX_PRESETS } from '../lib/constants';
+import {
+  DEFAULT_COVER_URL,
+  PARALLAX_PRESETS,
+  PRESET_CATEGORIES,
+  type PresetCategory,
+} from '../lib/constants';
 import { compressImageToBase64 } from '../lib/image';
 import { shareTelegramReferral } from '../lib/telegram';
 import { formatDateTimeRu, parseLocalDateTimeToIso, toLocalDateTimeInputValue } from '../lib/time';
@@ -53,6 +59,7 @@ export const CreateScreen: React.FC = () => {
     extendGiveaway,
     finishGiveaway,
     rerollWinner,
+    deleteGiveaway,
     openGiveaway,
     openPaymentModal,
     copyLink,
@@ -71,6 +78,11 @@ export const CreateScreen: React.FC = () => {
   const [postChannelTargets, setPostChannelTargets] = useState<
     Record<string, string>
   >({});
+  const [presetCategory, setPresetCategory] = useState<'Все' | PresetCategory>('Все');
+  const [previewMode, setPreviewMode] = useState<'card' | 'post'>('card');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [openPostPreviewIds, setOpenPostPreviewIds] = useState<Record<string, boolean>>({});
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -317,6 +329,29 @@ export const CreateScreen: React.FC = () => {
     }
   };
 
+  const handleDelete = async (id: string) => {
+    setDeletingId(id);
+    try {
+      await deleteGiveaway(id);
+      setConfirmDeleteId(null);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Не удалось удалить розыгрыш',
+        'warning'
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const filteredPresets = useMemo(
+    () =>
+      presetCategory === 'Все'
+        ? PARALLAX_PRESETS
+        : PARALLAX_PRESETS.filter((p) => p.category === presetCategory),
+    [presetCategory]
+  );
+
   const setQuickDuration = (hours: number) => {
     setDraft((prev) => ({
       ...prev,
@@ -472,23 +507,63 @@ export const CreateScreen: React.FC = () => {
           </div>
 
           {/* Step 3 Full Preview or Live Card Preview */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2 px-1">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
                 <Eye className="h-3.5 w-3.5 text-[#7C4DFF]" />
                 {step === 3
-                  ? 'Предпросмотр итоговой карточки'
+                  ? 'Предпросмотр'
                   : 'Предпросмотр в реальном времени'}
               </span>
               <span className="text-[11px] font-semibold text-[#7C4DFF]">
                 Шаг {step} из 3
               </span>
             </div>
-            <GiveawayCard giveaway={previewGiveaway} variant="preview" />
+
+            {step === 3 && (
+              <div className="prism-card grid grid-cols-2 gap-1 rounded-2xl p-1">
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode('card')}
+                  className={`rounded-xl py-2 text-xs font-bold transition-all ${
+                    previewMode === 'card'
+                      ? 'glow-cta'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  Карточка в приложении
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode('post')}
+                  className={`rounded-xl py-2 text-xs font-bold transition-all ${
+                    previewMode === 'post'
+                      ? 'glow-cta'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  Пост в канале
+                </button>
+              </div>
+            )}
+
+            {step === 3 && previewMode === 'post' ? (
+              <ChannelPostPreview
+                title={draft.title || 'Ваш главный приз (предпросмотр)'}
+                description={draft.description}
+                imageUrl={draft.image_url || DEFAULT_COVER_URL}
+                channels={draft.channels}
+                winnersCount={draft.winners_count}
+                endsAt={previewGiveaway.ends_at}
+                allowReferrals={draft.allow_referrals}
+              />
+            ) : (
+              <GiveawayCard giveaway={previewGiveaway} variant="preview" />
+            )}
           </div>
 
           {/* Step Form Container */}
-          <div className="prism-card space-y-4 rounded-3xl p-4">
+          <div className="prism-card space-y-4 overflow-hidden rounded-3xl p-4">
             {step === 1 && (
               <>
                 <div>
@@ -501,7 +576,7 @@ export const CreateScreen: React.FC = () => {
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, title: e.target.value }))
                     }
-                    placeholder="Например: iPhone 16 Pro 256GB"
+                    placeholder="Например: iPhone 18 Pro 512GB"
                     maxLength={120}
                     className="glass-input w-full rounded-2xl px-3.5 py-3 text-sm font-medium"
                   />
@@ -601,19 +676,36 @@ export const CreateScreen: React.FC = () => {
                     className="hidden"
                   />
 
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                        Готовые 2.5D-обложки
+                        Галерея 2.5D-обложек ({PARALLAX_PRESETS.length})
                       </span>
-                      <span className="gold-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#E8C4A2]">
+                      <span className="gold-chip inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#E8C4A2]">
                         <Layers className="h-2.5 w-2.5 text-sky-400" />
                         Живой параллакс
                       </span>
                     </div>
 
+                    <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                      {PRESET_CATEGORIES.map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setPresetCategory(cat)}
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold transition-all active:scale-95 ${
+                            presetCategory === cat
+                              ? 'glow-cta'
+                              : 'bg-[var(--bg-input)] text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+
                     <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-                      {PARALLAX_PRESETS.map((preset) => {
+                      {filteredPresets.map((preset) => {
                         const selected = draft.image_url === preset.url;
                         return (
                           <button
@@ -706,10 +798,10 @@ export const CreateScreen: React.FC = () => {
                       type="text"
                       value={newChannelTitle}
                       onChange={(e) => setNewChannelTitle(e.target.value)}
-                      placeholder="Название канала (например: GiftDrop News)"
+                      placeholder="Название канала (например: PRIZMA News)"
                       className="glass-input w-full rounded-xl px-3 py-2.5 text-xs font-medium"
                     />
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2">
                       <input
                         type="text"
                         value={newChannelTarget}
@@ -721,12 +813,12 @@ export const CreateScreen: React.FC = () => {
                           }
                         }}
                         placeholder="@username или ID (-100...)"
-                        className="glass-input flex-1 rounded-xl px-3 py-2.5 text-xs font-medium"
+                        className="glass-input min-w-0 flex-1 rounded-xl px-3 py-2.5 text-xs font-medium"
                       />
                       <button
                         type="button"
                         onClick={handleAddChannel}
-                        className="accent-pill shrink-0 rounded-xl px-4 py-2 text-xs font-bold active:scale-95 transition-transform"
+                        className="accent-pill shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-bold active:scale-95 transition-transform"
                       >
                         Добавить
                       </button>
@@ -772,7 +864,7 @@ export const CreateScreen: React.FC = () => {
                       Только для PRO
                     </p>
                     <p className="text-xs text-[var(--text-secondary)]">
-                      Закрытый розыгрыш для подписчиков GiftDrop PRO
+                      Закрытый розыгрыш для подписчиков PRIZMA PRO
                     </p>
                   </div>
                   <button
@@ -806,14 +898,16 @@ export const CreateScreen: React.FC = () => {
                     <CalendarClock className="h-4 w-4 text-[#7C4DFF]" />
                     Дата и время окончания
                   </label>
-                  <input
-                    type="datetime-local"
-                    value={draft.ends_at}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, ends_at: e.target.value }))
-                    }
-                    className="glass-input w-full rounded-2xl px-3.5 py-3 text-sm font-semibold"
-                  />
+                  <div className="w-full overflow-hidden rounded-2xl">
+                    <input
+                      type="datetime-local"
+                      value={draft.ends_at}
+                      onChange={(e) =>
+                        setDraft((prev) => ({ ...prev, ends_at: e.target.value }))
+                      }
+                      className="glass-input block w-full min-w-0 max-w-full appearance-none rounded-2xl px-3.5 py-3 text-sm font-semibold"
+                    />
+                  </div>
                   <div className="flex gap-2">
                     {[
                       { label: '24 часа', hours: 24 },
@@ -944,7 +1038,7 @@ export const CreateScreen: React.FC = () => {
               return (
                 <div
                   key={gw.id}
-                  className="prism-card space-y-3.5 rounded-3xl p-4"
+                  className="prism-card space-y-3.5 overflow-hidden rounded-3xl p-4"
                 >
                   <div className="flex items-start gap-3">
                     <img
@@ -1016,7 +1110,7 @@ export const CreateScreen: React.FC = () => {
                     <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
                       Канал для поста (@username или ID)
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex flex-col gap-2">
                       <input
                         type="text"
                         value={channelValue}
@@ -1027,22 +1121,52 @@ export const CreateScreen: React.FC = () => {
                           }))
                         }
                         placeholder="@your_channel"
-                        className="glass-input flex-1 rounded-xl px-3 py-2 text-xs font-medium"
+                        className="glass-input w-full min-w-0 rounded-xl px-3 py-2 text-xs font-medium"
                       />
-                      <button
-                        type="button"
-                        disabled={isPosting}
-                        onClick={() => void handlePublishPost(gw)}
-                        className="accent-pill inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm active:scale-95 transition-transform disabled:opacity-60"
-                      >
-                        {isPosting ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Send className="h-3.5 w-3.5" />
-                        )}
-                        Опубликовать пост в канал
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenPostPreviewIds((prev) => ({
+                              ...prev,
+                              [gw.id]: !prev[gw.id],
+                            }))
+                          }
+                          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-xs font-bold active:scale-95 transition-transform"
+                        >
+                          <Eye className="h-3.5 w-3.5 text-[#7C4DFF]" />
+                          {openPostPreviewIds[gw.id] ? 'Скрыть пост' : 'Вид поста'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isPosting}
+                          onClick={() => void handlePublishPost(gw)}
+                          className="accent-pill inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold shadow-sm active:scale-95 transition-transform disabled:opacity-60"
+                        >
+                          {isPosting ? (
+                            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                          ) : (
+                            <Send className="h-3.5 w-3.5 shrink-0" />
+                          )}
+                          <span className="truncate">Опубликовать в канал</span>
+                        </button>
+                      </div>
                     </div>
+
+                    {openPostPreviewIds[gw.id] && (
+                      <div className="pt-2">
+                        <ChannelPostPreview
+                          title={gw.title}
+                          description={gw.description}
+                          imageUrl={gw.image_url}
+                          channels={gw.channels}
+                          winnersCount={gw.winners_count}
+                          endsAt={gw.ends_at}
+                          allowReferrals={gw.allow_referrals}
+                          channelHandle={channelValue}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Winners preview if ended */}
@@ -1117,6 +1241,43 @@ export const CreateScreen: React.FC = () => {
                       >
                         <Flame className="h-3.5 w-3.5 text-amber-500" />
                         Поднять в ТОП карусели (Stars / СБП)
+                      </button>
+                    )}
+
+                    {confirmDeleteId === gw.id ? (
+                      <div className="flex w-full items-center justify-between gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-2.5">
+                        <span className="text-[11px] font-bold text-rose-500">
+                          Удалить безвозвратно?
+                        </span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="rounded-xl bg-[var(--bg-card)] px-2.5 py-1.5 text-[11px] font-bold active:scale-95"
+                          >
+                            Отмена
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === gw.id}
+                            onClick={() => void handleDelete(gw.id)}
+                            className="inline-flex items-center gap-1 rounded-xl bg-rose-500 px-2.5 py-1.5 text-[11px] font-bold text-white active:scale-95 disabled:opacity-60"
+                          >
+                            {deletingId === gw.id && (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            )}
+                            Удалить
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(gw.id)}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs font-bold text-rose-500 active:scale-95 transition-transform"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Удалить розыгрыш
                       </button>
                     )}
                   </div>

@@ -1,5 +1,5 @@
 -- =============================================================================
--- GiftDrop Telegram Mini App — Supabase PostgreSQL Schema & Storage (Stage 3)
+-- PRIZMA Telegram Mini App — Supabase PostgreSQL Schema & Storage (Stage 4)
 -- =============================================================================
 
 create extension if not exists "pgcrypto";
@@ -76,6 +76,8 @@ create table if not exists public.entries (
   tickets_count integer not null default 1 check (tickets_count >= 1),
   referred_by uuid references public.users (id) on delete set null,
   is_winner boolean not null default false,
+  is_human_verified boolean not null default true,
+  trust_score integer not null default 100 check (trust_score >= 0 and trust_score <= 100),
   created_at timestamptz not null default now(),
   constraint entries_giveaway_user_unique unique (giveaway_id, user_id),
   constraint entries_no_self_referral check (referred_by is null or referred_by <> user_id)
@@ -85,6 +87,11 @@ create index if not exists idx_entries_giveaway_id on public.entries (giveaway_i
 create index if not exists idx_entries_user_id on public.entries (user_id);
 create index if not exists idx_entries_referred_by on public.entries (referred_by);
 create index if not exists idx_entries_winners on public.entries (giveaway_id) where is_winner = true;
+
+alter table public.entries
+  add column if not exists is_human_verified boolean not null default true;
+alter table public.entries
+  add column if not exists trust_score integer not null default 100 check (trust_score >= 0 and trust_score <= 100);
 
 -- -----------------------------------------------------------------------------
 -- 4. Lucky Wheel Spins

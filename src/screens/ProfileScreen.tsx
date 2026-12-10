@@ -73,7 +73,7 @@ export const ProfileScreen: React.FC = () => {
           </div>
         ) : (
           <div className="glow-cta flex h-16 w-16 shrink-0 items-center justify-center rounded-[22px] text-lg font-extrabold text-white">
-            {initials || 'GD'}
+            {initials || 'PR'}
           </div>
         )}
 
@@ -157,7 +157,7 @@ export const ProfileScreen: React.FC = () => {
           <div>
             <h3 className="flex items-center gap-1.5 text-sm font-bold tracking-tight">
               <Crown className="h-4 w-4 text-amber-500" />
-              {isProActive ? 'Подписка GiftDrop PRO активна' : 'GiftDrop PRO и бонусы'}
+              {isProActive ? 'Подписка PRIZMA PRO активна' : 'PRIZMA PRO и бонусы'}
             </h3>
             <p className="text-xs text-[var(--text-secondary)]">
               {isProActive && user?.pro_until

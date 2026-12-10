@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Crown,
   ExternalLink,
@@ -10,17 +11,19 @@ import {
   Loader2,
   RefreshCw,
   Share2,
+  ShieldCheck,
   Ticket,
   Trophy,
   UserPlus,
   Users,
 } from 'lucide-react';
 import { CountdownTimer } from '../components/CountdownTimer';
+import { HumanCheckModal } from '../components/HumanCheckModal';
 import { ParallaxCover } from '../components/ParallaxCover';
 import { useApp } from '../context/AppContext';
 import { openTelegramLinkSafe, setupTelegramBackButton } from '../lib/telegram';
 import { formatDateTimeRu } from '../lib/time';
-import type { Giveaway } from '../types';
+import type { Giveaway, HumanChallengePayload } from '../types';
 
 interface GiveawayDetailScreenProps {
   giveaway: Giveaway;
@@ -31,6 +34,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
 }) => {
   const {
     closeGiveaway,
+    requestJoinChallenge,
     joinGiveaway,
     isProActive,
     openPaymentModal,
@@ -42,6 +46,11 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
 
   const [isJoining, setIsJoining] = useState(false);
   const [hasMissingAttempt, setHasMissingAttempt] = useState(false);
+  const [activeChallenge, setActiveChallenge] =
+    useState<HumanChallengePayload | null>(null);
+  const [isVerifyingHuman, setIsVerifyingHuman] = useState(false);
+  const [challengeError, setChallengeError] = useState<string | null>(null);
+  const [showAntiBotInfo, setShowAntiBotInfo] = useState(false);
 
   useEffect(() => {
     return setupTelegramBackButton(true, closeGiveaway);
@@ -59,9 +68,15 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
   const handleJoinClick = async () => {
     if (isJoining || giveaway.userJoined) return;
     setIsJoining(true);
+    setChallengeError(null);
     try {
-      const result = await joinGiveaway(giveaway.id);
-      setHasMissingAttempt(!result.joined);
+      const result = await requestJoinChallenge(giveaway.id);
+      if (result.needsChallenge && result.challenge) {
+        setActiveChallenge(result.challenge);
+        setHasMissingAttempt(false);
+      } else {
+        setHasMissingAttempt(!result.joined);
+      }
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : 'Не удалось проверить участие',
@@ -69,6 +84,52 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
       );
     } finally {
       setIsJoining(false);
+    }
+  };
+
+  const handleChallengeSelect = async (optionId: string) => {
+    if (!activeChallenge || isVerifyingHuman) return;
+    setIsVerifyingHuman(true);
+    setChallengeError(null);
+    try {
+      const result = await joinGiveaway(giveaway.id, {
+        token: activeChallenge.challengeToken,
+        answer: optionId,
+      });
+      if (result.joined) {
+        setActiveChallenge(null);
+        setHasMissingAttempt(false);
+      } else if (result.needsChallenge && result.challenge) {
+        setActiveChallenge(result.challenge);
+      } else {
+        setActiveChallenge(null);
+        setHasMissingAttempt(true);
+      }
+    } catch (err) {
+      setChallengeError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось подтвердить проверку. Попробуйте снова.'
+      );
+    } finally {
+      setIsVerifyingHuman(false);
+    }
+  };
+
+  const handleRefreshChallenge = async () => {
+    setChallengeError(null);
+    setIsVerifyingHuman(true);
+    try {
+      const res = await requestJoinChallenge(giveaway.id);
+      if (res.needsChallenge && res.challenge) {
+        setActiveChallenge(res.challenge);
+      }
+    } catch (err) {
+      setChallengeError(
+        err instanceof Error ? err.message : 'Не удалось обновить задание'
+      );
+    } finally {
+      setIsVerifyingHuman(false);
     }
   };
 
@@ -85,7 +146,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
           Назад
         </button>
 
-        <span className="glass-card rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] dark:border-white/10">
+        <span className="glass-card max-w-[55%] truncate rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] dark:border-white/10">
           {giveaway.creatorUsername
             ? `@${giveaway.creatorUsername}`
             : giveaway.creatorName}
@@ -127,7 +188,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
             {giveaway.is_pro_only && (
               <span className="inline-flex items-center gap-1 rounded-full bg-violet-600/20 px-2.5 py-0.5 text-[10px] font-bold text-violet-400">
                 <Crown className="h-3 w-3" />
-                Только для GiftDrop PRO
+                Только для PRIZMA PRO
               </span>
             )}
           </div>
@@ -292,7 +353,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
             className="glow-cta mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold active:scale-95 transition-transform"
           >
             <Crown className="h-5 w-5 text-amber-200" />
-            Открыть доступ с GiftDrop PRO
+            Открыть доступ с PRIZMA PRO
           </button>
         ) : (
           isActive && (
@@ -332,19 +393,69 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
         )}
       </section>
 
+      {/* Anti-Bot Verification Shield Info */}
+      <section className="prism-card overflow-hidden rounded-3xl p-4">
+        <button
+          type="button"
+          onClick={() => setShowAntiBotInfo((prev) => !prev)}
+          className="flex w-full items-center justify-between gap-2 text-left"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+              <ShieldCheck className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-xs font-bold tracking-tight">
+                Защита от ботов PRIZMA
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                4 уровня проверки перед выдачей билета
+              </p>
+            </div>
+          </div>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform ${
+              showAntiBotInfo ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {showAntiBotInfo && (
+          <ul className="mt-3 space-y-1.5 rounded-2xl bg-[var(--bg-input)] p-3 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+            <li>
+              1. <strong>Подпись Telegram HMAC-SHA256</strong> + автоматический
+              отсев аккаунтов с флагом <code className="px-1">is_bot</code>.
+            </li>
+            <li>
+              2. <strong>Живая проверка подписок</strong> через{' '}
+              <code className="px-1">getChatMember</code> на сервере перед записью.
+            </li>
+            <li>
+              3. <strong>Проверка на человека</strong> (HMAC-капча с контролем
+              времени реакции от автокликеров).
+            </li>
+            <li>
+              4. <strong>Честный реферальный учёт:</strong> 1 подтверждённый друг =
+              +1 билет и +1 спин в Рулетке удачи.
+            </li>
+          </ul>
+        )}
+      </section>
+
       {/* Referral Block */}
       {giveaway.allow_referrals && (
         <section className="prism-card space-y-3 rounded-3xl p-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-bold tracking-tight">
-                Пригласить друга (+1 билет)
+                Пригласить друга (+1 билет и +1 спин)
               </h2>
               <p className="text-xs text-[var(--text-secondary)]">
-                Делитесь ссылкой — друг участвует, вам начисляется билет
+                Друг подписывается на каналы и подтверждает участие — вам сразу
+                начисляется билет и открывается Рулетка удачи
               </p>
             </div>
-            <span className="rounded-full bg-[#7C4DFF]/15 px-2.5 py-1 text-xs font-bold text-[#7C4DFF]">
+            <span className="shrink-0 rounded-full bg-[#7C4DFF]/15 px-2.5 py-1 text-xs font-bold text-[#7C4DFF]">
               +{giveaway.userReferrals} реф.
             </span>
           </div>
@@ -374,6 +485,17 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
           </button>
         </section>
       )}
+      <HumanCheckModal
+        challenge={activeChallenge}
+        isSubmitting={isVerifyingHuman}
+        error={challengeError}
+        onSelect={(optionId) => void handleChallengeSelect(optionId)}
+        onRefresh={() => void handleRefreshChallenge()}
+        onClose={() => {
+          setActiveChallenge(null);
+          setChallengeError(null);
+        }}
+      />
     </div>
   );
 };

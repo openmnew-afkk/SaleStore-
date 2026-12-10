@@ -90,7 +90,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (
     body.action !== 'extend' &&
     body.action !== 'finish' &&
-    body.action !== 'reroll'
+    body.action !== 'reroll' &&
+    body.action !== 'delete'
   ) {
     return res.status(400).json({ ok: false, error: 'Unsupported action' });
   }
@@ -122,6 +123,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(403).json({
       ok: false,
       error: 'Управлять розыгрышем может только его создатель',
+    });
+  }
+
+  if (body.action === 'delete') {
+    const { error: deleteError } = await supabase
+      .from('giveaways')
+      .delete()
+      .eq('id', giveaway.id);
+
+    if (deleteError) {
+      return res.status(500).json({ ok: false, error: deleteError.message });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      action: 'delete',
+      deletedId: giveaway.id,
     });
   }
 

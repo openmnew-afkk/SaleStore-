@@ -8,8 +8,7 @@ import {
   verifyTelegramInitData,
 } from '../_lib/telegramAuth.js';
 
-const REFERRALS_PER_SPIN = 5;
-const WELCOME_FREE_SPINS = 1;
+const REFERRALS_PER_SPIN = 1;
 
 interface SpinBody {
   initData?: unknown;
@@ -97,14 +96,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const usedSpinsList = spinsRes.data ?? [];
   const totalSpinsUsed = usedSpinsList.length;
 
-  const proActive =
-    Boolean(dbUser.is_pro) &&
-    (!dbUser.pro_until || new Date(dbUser.pro_until).getTime() > Date.now());
-
   const earnedFromReferrals = Math.floor(referralsCount / REFERRALS_PER_SPIN);
-  const proBonusSpins = proActive ? 1 : 0;
-  const totalEarnedSpins =
-    WELCOME_FREE_SPINS + earnedFromReferrals + proBonusSpins;
+  const totalEarnedSpins = earnedFromReferrals;
   const availableSpins = Math.max(0, totalEarnedSpins - totalSpinsUsed);
 
   if (action === 'status') {
@@ -122,19 +115,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (availableSpins <= 0) {
     return res.status(400).json({
       ok: false,
-      error: `Нет доступных вращений. Пригласите ещё ${
-        REFERRALS_PER_SPIN - (referralsCount % REFERRALS_PER_SPIN)
-      } друзей, чтобы открыть прокрут!`,
+      error:
+        'Нет доступных вращений. Пригласите друга по реферальной ссылке — как только он подпишется на каналы и подтвердит участие, вам сразу откроется 1 попытка!',
     });
   }
 
   const { sectorIndex, rewardTickets } = rollWheelSector();
-  const source =
-    totalSpinsUsed === 0
-      ? 'promo'
-      : proActive && totalSpinsUsed === earnedFromReferrals + WELCOME_FREE_SPINS
-      ? 'pro_weekly'
-      : 'referral';
+  const source = 'referral';
 
   const giveawayId =
     typeof body.giveawayId === 'string' && body.giveawayId.trim()

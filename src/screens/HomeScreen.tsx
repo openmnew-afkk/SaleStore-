@@ -104,10 +104,10 @@ export const HomeScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="gold-chip rounded-2xl px-3 py-1.5 text-right backdrop-blur-md">
+            <div className="gold-chip shrink-0 rounded-2xl px-3 py-1.5 text-right backdrop-blur-md">
               <p className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#FDE68A]">
                 <Sparkles className="h-2.5 w-2.5" />
-                Зимний сезон
+                Зимний сезон PRIZMA
               </p>
               <p className="text-xs font-bold text-white">
                 Шанс x{Math.max(1, totalTickets)}
@@ -137,12 +137,12 @@ export const HomeScreen: React.FC = () => {
         </section>
       )}
 
-      {/* Action Strip: Lucky Wheel & GiftDrop PRO */}
+      {/* Action Strip: Lucky Wheel & PRIZMA PRO */}
       <section className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={openWheelModal}
-          className="prism-card flex items-center gap-2.5 rounded-2xl p-3 text-left active:scale-95 transition-transform"
+          className="prism-card flex min-w-0 items-center gap-2.5 rounded-2xl p-3 text-left active:scale-95 transition-transform"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
             <Disc3 className="h-5 w-5" />
@@ -152,7 +152,7 @@ export const HomeScreen: React.FC = () => {
               Рулетка удачи
             </p>
             <p className="truncate text-[11px] font-medium text-[var(--text-secondary)]">
-              Выиграй +1..+5 билетов
+              1 друг = 1 спин (+1..+5)
             </p>
           </div>
         </button>
@@ -160,14 +160,14 @@ export const HomeScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => openPaymentModal('pro_monthly')}
-          className="prism-card flex items-center gap-2.5 rounded-2xl p-3 text-left active:scale-95 transition-transform"
+          className="prism-card flex min-w-0 items-center gap-2.5 rounded-2xl p-3 text-left active:scale-95 transition-transform"
         >
           <div className="gold-chip flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[#B45309] dark:text-[#E8C4A2]">
             <Crown className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <p className="truncate text-xs font-bold tracking-tight">
-              {isProActive ? 'PRO активен' : 'GiftDrop PRO'}
+              {isProActive ? 'PRO активен' : 'PRIZMA PRO'}
             </p>
             <p className="truncate text-[11px] font-medium text-[var(--text-secondary)]">
               {isProActive ? 'Все призы открыты' : 'Stars и СБП · от 199 ★'}
