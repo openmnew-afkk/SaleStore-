@@ -1,5 +1,5 @@
 import WebApp from '@twa-dev/sdk';
-import type { ResolvedTheme, UserProfile } from '../types';
+import type { ResolvedTheme, StartAppPayload, UserProfile } from '../types';
 
 export function isTelegramEnvironment(): boolean {
   try {
@@ -16,7 +16,7 @@ export function initTelegramApp(): void {
     WebApp.ready();
     WebApp.expand();
   } catch {
-    // Running in a regular browser outside Telegram
+    // Running outside Telegram
   }
 }
 
@@ -47,7 +47,7 @@ export function subscribeTelegramThemeChange(
       try {
         WebApp.offEvent('themeChanged', handler);
       } catch {
-        // Ignore cleanup errors outside Telegram
+        // Ignore cleanup errors
       }
     };
   } catch {
@@ -63,7 +63,7 @@ export function syncTelegramChromeColors(theme: ResolvedTheme): void {
       WebApp.setBackgroundColor(bg);
     }
   } catch {
-    // Ignore on unsupported clients or browser mode
+    // Ignore on unsupported clients
   }
 }
 
@@ -89,6 +89,52 @@ export function getTelegramUnsafeUser(): Partial<UserProfile> | null {
   } catch {
     return null;
   }
+}
+
+export function getStartParam(): string | null {
+  try {
+    const fromSdk = WebApp.initDataUnsafe?.start_param;
+    if (fromSdk && fromSdk.trim()) {
+      return fromSdk.trim();
+    }
+  } catch {
+    // Ignore
+  }
+
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery =
+      params.get('startapp') || params.get('tgWebAppStartParam');
+    if (fromQuery && fromQuery.trim()) {
+      return fromQuery.trim();
+    }
+  }
+
+  return null;
+}
+
+export function parseStartParam(raw: string | null): StartAppPayload | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+
+  const refMatch = /^g_(.+)_ref_(\d+)$/.exec(trimmed);
+  if (refMatch) {
+    const referrerId = Number(refMatch[2]);
+    return {
+      giveawayId: refMatch[1],
+      referrerTelegramId: Number.isFinite(referrerId) ? referrerId : null,
+    };
+  }
+
+  const giveawayMatch = /^g_(.+)$/.exec(trimmed);
+  if (giveawayMatch) {
+    return {
+      giveawayId: giveawayMatch[1],
+      referrerTelegramId: null,
+    };
+  }
+
+  return null;
 }
 
 export function hapticImpact(
@@ -128,7 +174,7 @@ export function openTelegramLinkSafe(url: string): void {
       return;
     }
   } catch {
-    // Fallback to browser window.open
+    // Fallback
   }
   window.open(url, '_blank', 'noopener,noreferrer');
 }
@@ -163,26 +209,5 @@ export function setupTelegramBackButton(
     };
   } catch {
     return () => {};
-  }
-}
-
-export async function authenticateWithBackend(
-  initData: string
-): Promise<UserProfile | null> {
-  if (!initData) return null;
-  try {
-    const response = await fetch('/api/auth', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData }),
-    });
-    if (!response.ok) return null;
-    const payload = (await response.json()) as {
-      ok?: boolean;
-      user?: UserProfile;
-    };
-    return payload.ok && payload.user ? payload.user : null;
-  } catch {
-    return null;
   }
 }

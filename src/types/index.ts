@@ -21,8 +21,11 @@ export interface SponsorChannel {
   id: string;
   title: string;
   username: string;
+  chat_id: string;
   url: string;
-  subscribed: boolean;
+  subscribed?: boolean;
+  missing?: boolean;
+  checkError?: string;
 }
 
 export interface GiveawayWinner {
@@ -37,7 +40,7 @@ export interface Giveaway {
   id: string;
   creator_id: string;
   creatorName: string;
-  creatorUsername: string;
+  creatorUsername: string | null;
   title: string;
   description: string;
   image_url: string;
@@ -53,7 +56,6 @@ export interface Giveaway {
   userTickets: number;
   userReferrals: number;
   winners: GiveawayWinner[];
-  drawHash?: string;
 }
 
 export interface GiveawayDraft {
@@ -63,11 +65,45 @@ export interface GiveawayDraft {
   channels: Array<{
     id: string;
     title: string;
-    username: string;
+    chat_id: string;
   }>;
   allow_referrals: boolean;
   ends_at: string;
   winners_count: number;
+}
+
+export interface ChannelCheckStatus {
+  id: string;
+  title: string;
+  username: string;
+  chat_id: string;
+  url: string;
+  subscribed: boolean;
+  status?: string;
+  error?: string;
+}
+
+export interface JoinGiveawayResult {
+  ok: boolean;
+  joined: boolean;
+  alreadyJoined?: boolean;
+  missingChannels?: ChannelCheckStatus[];
+  channelStatuses?: ChannelCheckStatus[];
+  entry?: {
+    id: string;
+    tickets_count: number;
+  };
+  error?: string;
+}
+
+export interface CreateGiveawayResult {
+  giveawayId: string;
+  shareUrl: string;
+}
+
+export interface StartAppPayload {
+  giveawayId: string;
+  referrerTelegramId: number | null;
 }
 
 export interface ToastMessage {

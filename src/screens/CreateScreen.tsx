@@ -1,26 +1,36 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   CalendarClock,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Copy,
   Eye,
   ImagePlus,
   Layers,
+  Link2,
+  Loader2,
   Minus,
   Plus,
   RefreshCw,
   Rocket,
+  Send,
+  Share2,
   Trash2,
   Trophy,
   Users,
 } from 'lucide-react';
 import { GiveawayCard } from '../components/GiveawayCard';
+import { GiveawayListSkeleton } from '../components/Skeletons';
 import { useApp } from '../context/AppContext';
-import { PRESET_COVERS } from '../data/mockData';
+import { DEFAULT_COVER_URL, PRESET_COVERS } from '../lib/constants';
+import { compressImageToBase64 } from '../lib/image';
+import { shareTelegramReferral } from '../lib/telegram';
 import { formatDateTimeRu, toLocalDateTimeInputValue } from '../lib/time';
-import type { Giveaway, GiveawayDraft } from '../types';
+import type { CreateGiveawayResult, Giveaway, GiveawayDraft } from '../types';
 
 type CreatorMode = 'wizard' | 'manage';
 type WizardStep = 1 | 2 | 3;
@@ -33,55 +43,67 @@ export const CreateScreen: React.FC = () => {
   const {
     user,
     createdGiveaways,
+    isLoadingGiveaways,
     createGiveaway,
+    uploadCoverImage,
+    publishGiveawayToChannel,
     extendGiveaway,
     finishGiveaway,
     rerollWinner,
     openGiveaway,
+    copyLink,
     showToast,
   } = useApp();
 
   const [mode, setMode] = useState<CreatorMode>('wizard');
   const [step, setStep] = useState<WizardStep>(1);
+  const [coverInputMode, setCoverInputMode] = useState<'upload' | 'url'>('upload');
+  const [isUploadingCover, setIsUploadingCover] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishResult, setPublishResult] = useState<CreateGiveawayResult | null>(
+    null
+  );
+  const [publishingPostId, setPublishingPostId] = useState<string | null>(null);
+  const [postChannelTargets, setPostChannelTargets] = useState<
+    Record<string, string>
+  >({});
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [draft, setDraft] = useState<GiveawayDraft>({
     title: '',
     description: '',
-    image_url: PRESET_COVERS[0].url,
-    channels: [
-      {
-        id: 'draft-ch-1',
-        title: user.first_name,
-        username: user.username || 'my_channel',
-      },
-    ],
+    image_url: DEFAULT_COVER_URL,
+    channels: [],
     allow_referrals: true,
     ends_at: defaultEndDateValue(),
     winners_count: 1,
   });
 
   const [newChannelTitle, setNewChannelTitle] = useState('');
-  const [newChannelUsername, setNewChannelUsername] = useState('');
+  const [newChannelTarget, setNewChannelTarget] = useState('');
 
   const previewGiveaway = useMemo<Giveaway>(
     () => ({
       id: 'preview-draft',
-      creator_id: user.id,
-      creatorName: user.first_name,
-      creatorUsername: user.username || 'creator',
+      creator_id: user?.id || 'preview',
+      creatorName: user?.first_name || 'Организатор',
+      creatorUsername: user?.username ?? null,
       title: draft.title || 'Ваш главный приз (предпросмотр)',
       description:
         draft.description ||
         'Здесь появится описание условий участия и деталей получения приза.',
-      image_url: draft.image_url,
-      channels: draft.channels.map((ch) => ({
-        id: ch.id,
-        title: ch.title || ch.username,
-        username: ch.username.replace(/^@/, ''),
-        url: `https://t.me/${ch.username.replace(/^@/, '')}`,
-        subscribed: false,
-      })),
+      image_url: draft.image_url || DEFAULT_COVER_URL,
+      channels: draft.channels.map((ch) => {
+        const clean = ch.chat_id.replace(/^@/, '');
+        return {
+          id: ch.id,
+          title: ch.title || ch.chat_id,
+          username: clean,
+          chat_id: ch.chat_id,
+          url: `https://t.me/${clean}`,
+        };
+      }),
       ends_at: draft.ends_at
         ? new Date(draft.ends_at).toISOString()
         : new Date(Date.now() + 72 * 3_600_000).toISOString(),
@@ -99,21 +121,38 @@ export const CreateScreen: React.FC = () => {
     [draft, user]
   );
 
-  const handleCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      showToast('Выберите файл изображения (PNG, JPG, WebP)', 'warning');
+      showToast('Выберите изображение (JPG, PNG, WebP)', 'warning');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setDraft((prev) => ({ ...prev, image_url: reader.result as string }));
-        showToast('Обложка загружена', 'success');
-      }
-    };
-    reader.readAsDataURL(file);
+
+    setIsUploadingCover(true);
+    try {
+      const compressed = await compressImageToBase64(file);
+      setDraft((prev) => ({ ...prev, image_url: compressed.previewUrl }));
+
+      const publicUrl = await uploadCoverImage(
+        compressed.base64,
+        compressed.mimeType
+      );
+      setDraft((prev) => ({ ...prev, image_url: publicUrl }));
+      showToast(
+        `Обложка сжата (${compressed.sizeKb} КБ) и загружена в Storage`,
+        'success'
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось загрузить обложку в Supabase Storage',
+        'warning'
+      );
+    } finally {
+      setIsUploadingCover(false);
+    }
   };
 
   const handleAddChannel = () => {
@@ -121,32 +160,41 @@ export const CreateScreen: React.FC = () => {
       showToast('Максимум 5 каналов-спонсоров', 'warning');
       return;
     }
-    const cleanUsername = newChannelUsername.replace(/^@/, '').trim();
-    if (!cleanUsername) {
-      showToast('Укажите @username канала', 'warning');
+    const rawTarget = newChannelTarget.trim();
+    if (!rawTarget) {
+      showToast('Укажите @username или ID канала (например -100...)', 'warning');
       return;
     }
-    const title = newChannelTitle.trim() || `@${cleanUsername}`;
+
+    const normalized = /^-?\d+$/.test(rawTarget)
+      ? rawTarget
+      : `@${rawTarget
+          .replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '')
+          .replace(/^@/, '')
+          .split(/[/?#]/)[0]}`;
+
+    if (!normalized || normalized === '@') {
+      showToast('Некорректный адрес канала', 'warning');
+      return;
+    }
+
+    const title = newChannelTitle.trim() || normalized;
     setDraft((prev) => ({
       ...prev,
       channels: [
         ...prev.channels,
         {
-          id: `draft-ch-${Date.now().toString(36)}`,
+          id: `ch-${Date.now().toString(36)}`,
           title,
-          username: cleanUsername,
+          chat_id: normalized,
         },
       ],
     }));
     setNewChannelTitle('');
-    setNewChannelUsername('');
+    setNewChannelTarget('');
   };
 
   const handleRemoveChannel = (id: string) => {
-    if (draft.channels.length <= 1) {
-      showToast('Нужен хотя бы 1 канал-спонсор', 'warning');
-      return;
-    }
     setDraft((prev) => ({
       ...prev,
       channels: prev.channels.filter((ch) => ch.id !== id),
@@ -155,7 +203,7 @@ export const CreateScreen: React.FC = () => {
 
   const handleNextStep = () => {
     if (step === 1) {
-      if (!draft.title.trim()) {
+      if (draft.title.trim().length < 2) {
         showToast('Введите название приза', 'warning');
         return;
       }
@@ -163,18 +211,23 @@ export const CreateScreen: React.FC = () => {
       return;
     }
     if (step === 2) {
-      if (draft.channels.length === 0) {
-        showToast('Добавьте от 1 до 5 каналов', 'warning');
+      if (draft.channels.length < 1) {
+        showToast('Добавьте хотя бы 1 канал-спонсор', 'warning');
         return;
       }
       setStep(3);
     }
   };
 
-  const handlePublish = () => {
-    if (!draft.title.trim()) {
+  const handlePublish = async () => {
+    if (draft.title.trim().length < 2) {
       setStep(1);
       showToast('Введите название приза', 'warning');
+      return;
+    }
+    if (draft.channels.length < 1) {
+      setStep(2);
+      showToast('Добавьте от 1 до 5 каналов-спонсоров', 'warning');
       return;
     }
     if (!draft.ends_at || new Date(draft.ends_at).getTime() <= Date.now()) {
@@ -182,48 +235,81 @@ export const CreateScreen: React.FC = () => {
       return;
     }
 
-    createGiveaway(draft);
-    setDraft({
-      title: '',
-      description: '',
-      image_url: PRESET_COVERS[0].url,
-      channels: [
-        {
-          id: `draft-ch-${Date.now().toString(36)}`,
-          title: user.first_name,
-          username: user.username || 'my_channel',
-        },
-      ],
-      allow_referrals: true,
-      ends_at: defaultEndDateValue(),
-      winners_count: 1,
-    });
-    setStep(1);
-    setMode('manage');
+    setIsPublishing(true);
+    try {
+      const created = await createGiveaway(draft);
+      setPublishResult(created);
+      setDraft({
+        title: '',
+        description: '',
+        image_url: DEFAULT_COVER_URL,
+        channels: [],
+        allow_referrals: true,
+        ends_at: defaultEndDateValue(),
+        winners_count: 1,
+      });
+      setStep(1);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Ошибка публикации розыгрыша',
+        'warning'
+      );
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handlePublishPost = async (gw: Giveaway) => {
+    const defaultTarget =
+      gw.channels[0]?.chat_id ||
+      (gw.channels[0]?.username ? `@${gw.channels[0].username}` : '');
+    const target = (postChannelTargets[gw.id] ?? defaultTarget).trim();
+
+    if (!target) {
+      showToast('Укажите @username или ID канала для поста', 'warning');
+      return;
+    }
+
+    setPublishingPostId(gw.id);
+    try {
+      await publishGiveawayToChannel(gw.id, target);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Не удалось опубликовать пост',
+        'warning'
+      );
+    } finally {
+      setPublishingPostId(null);
+    }
   };
 
   const setQuickDuration = (hours: number) => {
     setDraft((prev) => ({
       ...prev,
-      ends_at: toLocalDateTimeInputValue(new Date(Date.now() + hours * 3_600_000)),
+      ends_at: toLocalDateTimeInputValue(
+        new Date(Date.now() + hours * 3_600_000)
+      ),
     }));
   };
 
   return (
     <div className="space-y-5 pb-28">
       <header className="pt-2">
-        <h1 className="text-xl font-extrabold tracking-tight">Панель создателя</h1>
+        <h1 className="text-xl font-bold tracking-tight">Панель создателя</h1>
         <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-          Запускайте розыгрыши за 3 шага и управляйте итогами
+          Создавайте розыгрыши за 3 шага и публикуйте посты через бота
         </p>
       </header>
 
       {/* Segmented Switcher */}
-      <div className="glass-card grid grid-cols-2 gap-1.5 rounded-2xl p-1.5">
+      <div className="glass-card grid grid-cols-2 gap-1.5 rounded-2xl border border-white/20 p-1.5 dark:border-white/10">
         <button
           type="button"
-          onClick={() => setMode('wizard')}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all ${
+          onClick={() => {
+            setPublishResult(null);
+            setMode('wizard');
+          }}
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95 ${
             mode === 'wizard'
               ? 'accent-pill shadow-sm'
               : 'text-[var(--text-secondary)]'
@@ -236,7 +322,7 @@ export const CreateScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => setMode('manage')}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all ${
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95 ${
             mode === 'manage'
               ? 'accent-pill shadow-sm'
               : 'text-[var(--text-secondary)]'
@@ -247,28 +333,78 @@ export const CreateScreen: React.FC = () => {
         </button>
       </div>
 
-      {mode === 'wizard' ? (
-        <div className="space-y-5">
-          {/* Live Preview */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-                <Eye className="h-3.5 w-3.5 text-[#7C4DFF]" />
-                Предпросмотр в реальном времени
-              </span>
-              <span className="text-[11px] font-semibold text-[#7C4DFF]">
-                Шаг {step} из 3
-              </span>
-            </div>
-            <GiveawayCard giveaway={previewGiveaway} variant="preview" />
+      {mode === 'wizard' && publishResult ? (
+        /* Success Screen after /api/giveaways/create */
+        <div className="glass-card space-y-4 rounded-3xl border border-white/20 p-5 text-center shadow-lg shadow-indigo-500/10 dark:border-white/10">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-emerald-500/15 text-emerald-500">
+            <CheckCircle2 className="h-8 w-8" />
           </div>
 
+          <div>
+            <h2 className="text-lg font-bold tracking-tight">
+              Розыгрыш опубликован!
+            </h2>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Поделитесь прямой ссылкой или отправьте пост с кнопкой участия в
+              ваш канал.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-2xl bg-[var(--bg-input)] px-3 py-2.5 text-left">
+            <span className="flex-1 truncate font-mono text-xs text-[var(--text-secondary)]">
+              {publishResult.shareUrl}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                void copyLink(
+                  publishResult.shareUrl,
+                  'Ссылка на розыгрыш скопирована'
+                )
+              }
+              aria-label="Скопировать ссылку"
+              className="rounded-xl bg-[#7C4DFF]/15 p-2 text-[#7C4DFF] active:scale-95 transition-transform"
+            >
+              <Copy className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                shareTelegramReferral(
+                  publishResult.shareUrl,
+                  'Участвуйте в новом честном розыгрыше!'
+                )
+              }
+              className="accent-pill flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold shadow-md active:scale-95 transition-transform"
+            >
+              <Share2 className="h-4 w-4" />
+              Поделиться / Скопировать ссылку
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPublishResult(null);
+                setMode('manage');
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] py-3 text-xs font-bold active:scale-95 transition-transform"
+            >
+              <Send className="h-4 w-4 text-[#7C4DFF]" />
+              Перейти в «Мои» и опубликовать пост в канал
+            </button>
+          </div>
+        </div>
+      ) : mode === 'wizard' ? (
+        <div className="space-y-5">
           {/* Stepper Bar */}
           <div className="grid grid-cols-3 gap-2">
             {[
               { id: 1 as const, label: '1. Приз' },
               { id: 2 as const, label: '2. Каналы' },
-              { id: 3 as const, label: '3. Запуск' },
+              { id: 3 as const, label: '3. Финал' },
             ].map((item) => {
               const active = step === item.id;
               const done = step > item.id;
@@ -277,7 +413,7 @@ export const CreateScreen: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setStep(item.id)}
-                  className={`flex items-center justify-center gap-1 rounded-2xl py-2.5 text-xs font-bold transition-all ${
+                  className={`flex items-center justify-center gap-1 rounded-2xl py-2.5 text-xs font-bold transition-all active:scale-95 ${
                     active
                       ? 'accent-pill shadow-sm'
                       : done
@@ -292,8 +428,24 @@ export const CreateScreen: React.FC = () => {
             })}
           </div>
 
+          {/* Step 3 Full Preview or Live Card Preview */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+                <Eye className="h-3.5 w-3.5 text-[#7C4DFF]" />
+                {step === 3
+                  ? 'Предпросмотр итоговой карточки'
+                  : 'Предпросмотр в реальном времени'}
+              </span>
+              <span className="text-[11px] font-semibold text-[#7C4DFF]">
+                Шаг {step} из 3
+              </span>
+            </div>
+            <GiveawayCard giveaway={previewGiveaway} variant="preview" />
+          </div>
+
           {/* Step Form Container */}
-          <div className="glass-card space-y-4 p-4">
+          <div className="glass-card space-y-4 rounded-3xl border border-white/20 p-4 shadow-lg shadow-indigo-500/10 dark:border-white/10">
             {step === 1 && (
               <>
                 <div>
@@ -307,14 +459,14 @@ export const CreateScreen: React.FC = () => {
                       setDraft((prev) => ({ ...prev, title: e.target.value }))
                     }
                     placeholder="Например: iPhone 16 Pro 256GB"
-                    maxLength={80}
+                    maxLength={120}
                     className="glass-input w-full rounded-2xl px-3.5 py-3 text-sm font-medium"
                   />
                 </div>
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold">
-                    Описание и правила
+                    Описание
                   </label>
                   <textarea
                     rows={3}
@@ -325,31 +477,86 @@ export const CreateScreen: React.FC = () => {
                         description: e.target.value,
                       }))
                     }
-                    placeholder="Расскажите о призе и способе вручения..."
-                    maxLength={400}
+                    placeholder="Условия вручения приза, доставка и важные детали..."
+                    maxLength={1000}
                     className="glass-input w-full resize-none rounded-2xl px-3.5 py-3 text-sm font-medium"
                   />
                 </div>
 
+                {/* Cover Upload or URL */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold">Обложка розыгрыша</span>
+                    <span className="text-xs font-bold">Обложка приза</span>
+                    <div className="flex gap-1 rounded-xl bg-[var(--bg-input)] p-0.5 text-[11px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setCoverInputMode('upload')}
+                        className={`rounded-lg px-2.5 py-1 ${
+                          coverInputMode === 'upload'
+                            ? 'accent-pill'
+                            : 'text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        Файл
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCoverInputMode('url')}
+                        className={`rounded-lg px-2.5 py-1 ${
+                          coverInputMode === 'url'
+                            ? 'accent-pill'
+                            : 'text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        URL
+                      </button>
+                    </div>
+                  </div>
+
+                  {coverInputMode === 'upload' ? (
                     <button
                       type="button"
+                      disabled={isUploadingCover}
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#7C4DFF]/15 px-3 py-1.5 text-xs font-semibold text-[#7C4DFF]"
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#7C4DFF]/45 bg-[#7C4DFF]/10 py-3 text-xs font-bold text-[#7C4DFF] active:scale-95 transition-transform disabled:opacity-60"
                     >
-                      <ImagePlus className="h-3.5 w-3.5" />
-                      Загрузить фото
+                      {isUploadingCover ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Сжатие и загрузка в Supabase Storage...
+                        </>
+                      ) : (
+                        <>
+                          <ImagePlus className="h-4 w-4" />
+                          Загрузить фото (автосжатие в WebP)
+                        </>
+                      )}
                     </button>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleCoverUpload}
-                      className="hidden"
-                    />
-                  </div>
+                  ) : (
+                    <div className="relative">
+                      <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
+                      <input
+                        type="url"
+                        value={draft.image_url}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            image_url: e.target.value,
+                          }))
+                        }
+                        placeholder="https://example.com/prize.jpg"
+                        className="glass-input w-full rounded-2xl py-2.5 pl-10 pr-3.5 text-xs font-medium"
+                      />
+                    </div>
+                  )}
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => void handleCoverUpload(e)}
+                    className="hidden"
+                  />
 
                   <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
                     {PRESET_COVERS.map((preset) => {
@@ -364,9 +571,9 @@ export const CreateScreen: React.FC = () => {
                               image_url: preset.url,
                             }))
                           }
-                          className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                          className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border-2 transition-all active:scale-95 ${
                             selected
-                              ? 'border-[#7C4DFF] scale-[1.03]'
+                              ? 'border-[#7C4DFF]'
                               : 'border-transparent opacity-75'
                           }`}
                         >
@@ -385,6 +592,14 @@ export const CreateScreen: React.FC = () => {
 
             {step === 2 && (
               <>
+                <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                  <p className="font-medium leading-snug">
+                    Бот должен быть администратором канала для проверки подписок
+                    участников и публикации постов.
+                  </p>
+                </div>
+
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-bold">Каналы-спонсоры (1–5)</h3>
@@ -394,29 +609,33 @@ export const CreateScreen: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  {draft.channels.map((ch) => (
-                    <div
-                      key={ch.id}
-                      className="flex items-center justify-between rounded-2xl bg-[var(--bg-input)] px-3.5 py-2.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{ch.title}</p>
-                        <p className="truncate text-xs text-[var(--text-secondary)]">
-                          @{ch.username}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveChannel(ch.id)}
-                        aria-label="Удалить канал"
-                        className="rounded-xl p-2 text-rose-500 transition-colors hover:bg-rose-500/10"
+                {draft.channels.length > 0 && (
+                  <div className="space-y-2">
+                    {draft.channels.map((ch) => (
+                      <div
+                        key={ch.id}
+                        className="flex items-center justify-between rounded-2xl bg-[var(--bg-input)] px-3.5 py-2.5"
                       >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">
+                            {ch.title}
+                          </p>
+                          <p className="truncate text-xs text-[var(--text-secondary)]">
+                            {ch.chat_id}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveChannel(ch.id)}
+                          aria-label="Удалить канал"
+                          className="rounded-xl p-2 text-rose-500 transition-transform hover:bg-rose-500/10 active:scale-95"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {draft.channels.length < 5 && (
                   <div className="space-y-2 rounded-2xl border border-dashed border-[var(--border-subtle)] p-3">
@@ -424,21 +643,21 @@ export const CreateScreen: React.FC = () => {
                       type="text"
                       value={newChannelTitle}
                       onChange={(e) => setNewChannelTitle(e.target.value)}
-                      placeholder="Название канала (например: Tech Hub)"
-                      className="glass-input w-full rounded-xl px-3 py-2 text-xs font-medium"
+                      placeholder="Название канала (например: SaleStore News)"
+                      className="glass-input w-full rounded-xl px-3 py-2.5 text-xs font-medium"
                     />
                     <div className="flex gap-2">
                       <input
                         type="text"
-                        value={newChannelUsername}
-                        onChange={(e) => setNewChannelUsername(e.target.value)}
-                        placeholder="@username канала"
-                        className="glass-input flex-1 rounded-xl px-3 py-2 text-xs font-medium"
+                        value={newChannelTarget}
+                        onChange={(e) => setNewChannelTarget(e.target.value)}
+                        placeholder="@username или ID (-100...)"
+                        className="glass-input flex-1 rounded-xl px-3 py-2.5 text-xs font-medium"
                       />
                       <button
                         type="button"
                         onClick={handleAddChannel}
-                        className="accent-pill shrink-0 rounded-xl px-4 py-2 text-xs font-bold"
+                        className="accent-pill shrink-0 rounded-xl px-4 py-2 text-xs font-bold active:scale-95 transition-transform"
                       >
                         Добавить
                       </button>
@@ -446,12 +665,12 @@ export const CreateScreen: React.FC = () => {
                   </div>
                 )}
 
-                {/* Referral Tickets Toggle */}
+                {/* Referral System Toggle */}
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-input)] p-3.5">
                   <div>
-                    <p className="text-sm font-bold">Реферальные билеты</p>
+                    <p className="text-sm font-bold">Реферальная система</p>
                     <p className="text-xs text-[var(--text-secondary)]">
-                      Начислять участникам «+1 за друга»
+                      +1 билет за каждого приглашённого друга
                     </p>
                   </div>
                   <button
@@ -483,7 +702,7 @@ export const CreateScreen: React.FC = () => {
                 <div className="space-y-2">
                   <label className="flex items-center gap-1.5 text-xs font-bold">
                     <CalendarClock className="h-4 w-4 text-[#7C4DFF]" />
-                    Дата и время завершения
+                    Дата и время окончания
                   </label>
                   <input
                     type="datetime-local"
@@ -503,7 +722,7 @@ export const CreateScreen: React.FC = () => {
                         key={preset.hours}
                         type="button"
                         onClick={() => setQuickDuration(preset.hours)}
-                        className="flex-1 rounded-xl bg-[var(--bg-input)] py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        className="flex-1 rounded-xl bg-[var(--bg-input)] py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                       >
                         {preset.label}
                       </button>
@@ -528,7 +747,7 @@ export const CreateScreen: React.FC = () => {
                         }))
                       }
                       aria-label="Уменьшить"
-                      className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--bg-card)] shadow-sm"
+                      className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--bg-card)] shadow-sm active:scale-95 transition-transform"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
@@ -544,7 +763,7 @@ export const CreateScreen: React.FC = () => {
                         }))
                       }
                       aria-label="Увеличить"
-                      className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--bg-card)] shadow-sm"
+                      className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--bg-card)] shadow-sm active:scale-95 transition-transform"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -559,7 +778,7 @@ export const CreateScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStep((prev) => (prev - 1) as WizardStep)}
-                  className="inline-flex items-center justify-center gap-1 rounded-2xl border border-[var(--border-subtle)] px-4 py-3.5 text-xs font-bold"
+                  className="inline-flex items-center justify-center gap-1 rounded-2xl border border-[var(--border-subtle)] px-4 py-3.5 text-xs font-bold active:scale-95 transition-transform"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Назад
@@ -570,7 +789,7 @@ export const CreateScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  className="accent-pill flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-3.5 text-sm font-bold shadow-md active:scale-[0.98]"
+                  className="accent-pill flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-3.5 text-sm font-bold shadow-md active:scale-95 transition-transform"
                 >
                   Далее
                   <ChevronRight className="h-4 w-4" />
@@ -578,11 +797,21 @@ export const CreateScreen: React.FC = () => {
               ) : (
                 <button
                   type="button"
-                  onClick={handlePublish}
-                  className="accent-pill flex flex-1 items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold shadow-md active:scale-[0.98]"
+                  disabled={isPublishing}
+                  onClick={() => void handlePublish()}
+                  className="accent-pill flex flex-1 items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold shadow-md active:scale-95 transition-transform disabled:opacity-70"
                 >
-                  <Rocket className="h-4 w-4" />
-                  Опубликовать
+                  {isPublishing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Публикация...
+                    </>
+                  ) : (
+                    <>
+                      <Rocket className="h-4 w-4" />
+                      Опубликовать
+                    </>
+                  )}
                 </button>
               )}
             </div>
@@ -591,118 +820,196 @@ export const CreateScreen: React.FC = () => {
       ) : (
         /* My Created Giveaways Management */
         <div className="space-y-4">
-          {createdGiveaways.length === 0 ? (
-            <div className="glass-card p-8 text-center">
-              <p className="text-sm font-bold">У вас пока нет созданных розыгрышей</p>
+          {isLoadingGiveaways ? (
+            <GiveawayListSkeleton count={2} />
+          ) : createdGiveaways.length === 0 ? (
+            <div className="glass-card rounded-3xl p-8 text-center">
+              <p className="text-sm font-bold tracking-tight">
+                У вас пока нет созданных розыгрышей
+              </p>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 Переключитесь на конструктор, чтобы запустить первый розыгрыш
               </p>
             </div>
           ) : (
-            createdGiveaways.map((gw) => (
-              <div key={gw.id} className="glass-card space-y-3.5 p-4">
-                <div className="flex items-start gap-3">
-                  <img
-                    src={gw.image_url}
-                    alt={gw.title}
-                    className="h-16 w-20 shrink-0 rounded-2xl object-cover"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                          gw.status === 'active'
-                            ? 'bg-emerald-500/15 text-emerald-500'
-                            : 'bg-slate-500/15 text-[var(--text-secondary)]'
-                        }`}
-                      >
-                        {gw.status === 'active' ? 'Активен' : 'Завершён'}
-                      </span>
+            createdGiveaways.map((gw) => {
+              const defaultTarget =
+                gw.channels[0]?.chat_id ||
+                (gw.channels[0]?.username ? `@${gw.channels[0].username}` : '');
+              const channelValue = postChannelTargets[gw.id] ?? defaultTarget;
+              const isPosting = publishingPostId === gw.id;
+
+              return (
+                <div
+                  key={gw.id}
+                  className="glass-card space-y-3.5 rounded-3xl border border-white/20 p-4 shadow-lg shadow-indigo-500/10 dark:border-white/10"
+                >
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={gw.image_url}
+                      alt={gw.title}
+                      className="h-16 w-20 shrink-0 rounded-2xl object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                            gw.status === 'active'
+                              ? 'bg-emerald-500/15 text-emerald-500'
+                              : 'bg-slate-500/15 text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {gw.status === 'active' ? 'Активен' : 'Завершён'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openGiveaway(gw.id)}
+                          className="text-xs font-semibold text-[#7C4DFF] active:scale-95 transition-transform"
+                        >
+                          Открыть
+                        </button>
+                      </div>
+                      <h3 className="mt-1 truncate text-sm font-bold tracking-tight">
+                        {gw.title}
+                      </h3>
+                      <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                        {gw.status === 'active' ? 'Финиш: ' : 'Завершён: '}
+                        {formatDateTimeRu(gw.ends_at)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Stats Row */}
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-2xl bg-[var(--bg-input)] p-2.5 text-center">
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        Участников
+                      </p>
+                      <p className="mt-0.5 flex items-center justify-center gap-1 text-sm font-extrabold tabular-nums">
+                        <Users className="h-3.5 w-3.5 text-[#7C4DFF]" />
+                        {gw.participantsCount}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-[var(--bg-input)] p-2.5 text-center">
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        Билетов
+                      </p>
+                      <p className="mt-0.5 text-sm font-extrabold tabular-nums">
+                        {gw.totalTickets}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-[var(--bg-input)] p-2.5 text-center">
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        Мест
+                      </p>
+                      <p className="mt-0.5 flex items-center justify-center gap-1 text-sm font-extrabold tabular-nums">
+                        <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                        {gw.winners_count}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Publish Post to Channel */}
+                  <div className="space-y-2 rounded-2xl bg-[var(--bg-input)] p-3">
+                    <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                      Канал для поста (@username или ID)
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={channelValue}
+                        onChange={(e) =>
+                          setPostChannelTargets((prev) => ({
+                            ...prev,
+                            [gw.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="@your_channel"
+                        className="glass-input flex-1 rounded-xl px-3 py-2 text-xs font-medium"
+                      />
                       <button
                         type="button"
-                        onClick={() => openGiveaway(gw.id)}
-                        className="text-xs font-semibold text-[#7C4DFF]"
+                        disabled={isPosting}
+                        onClick={() => void handlePublishPost(gw)}
+                        className="accent-pill inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm active:scale-95 transition-transform disabled:opacity-60"
                       >
-                        Открыть
+                        {isPosting ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Send className="h-3.5 w-3.5" />
+                        )}
+                        Опубликовать пост в канал
                       </button>
                     </div>
-                    <h3 className="mt-1 truncate text-sm font-bold">{gw.title}</h3>
-                    <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                      {gw.status === 'active' ? 'Финиш: ' : 'Завершён: '}
-                      {formatDateTimeRu(gw.ends_at)}
-                    </p>
                   </div>
-                </div>
 
-                {/* Stats Row */}
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-2xl bg-[var(--bg-input)] p-2.5 text-center">
-                    <p className="text-[11px] text-[var(--text-secondary)]">Участников</p>
-                    <p className="mt-0.5 flex items-center justify-center gap-1 text-sm font-extrabold tabular-nums">
-                      <Users className="h-3.5 w-3.5 text-[#7C4DFF]" />
-                      {gw.participantsCount}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl bg-[var(--bg-input)] p-2.5 text-center">
-                    <p className="text-[11px] text-[var(--text-secondary)]">Билетов</p>
-                    <p className="mt-0.5 text-sm font-extrabold tabular-nums">
-                      {gw.totalTickets}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl bg-[var(--bg-input)] p-2.5 text-center">
-                    <p className="text-[11px] text-[var(--text-secondary)]">Мест</p>
-                    <p className="mt-0.5 flex items-center justify-center gap-1 text-sm font-extrabold tabular-nums">
-                      <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                      {gw.winners_count}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Winners preview if ended */}
-                {gw.winners.length > 0 && (
-                  <div className="rounded-2xl bg-[var(--bg-input)] px-3 py-2 text-xs">
-                    <span className="font-semibold text-[var(--text-secondary)]">
-                      Победитель:{' '}
-                    </span>
-                    <span className="font-bold">
-                      {gw.winners.map((w) => w.firstName).join(', ')}
-                    </span>
-                  </div>
-                )}
-
-                {/* Management Actions */}
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => extendGiveaway(gw.id, 24)}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[var(--bg-input)] px-3 py-2.5 text-xs font-bold transition-colors hover:bg-[#7C4DFF]/15"
-                  >
-                    <Clock3 className="h-3.5 w-3.5 text-[#7C4DFF]" />
-                    Продлить +24ч
-                  </button>
-
-                  {gw.status === 'active' ? (
-                    <button
-                      type="button"
-                      onClick={() => finishGiveaway(gw.id)}
-                      className="accent-pill inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-bold shadow-sm"
-                    >
-                      <Trophy className="h-3.5 w-3.5" />
-                      Подвести итоги
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => rerollWinner(gw.id)}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#7C4DFF]/15 px-3 py-2.5 text-xs font-bold text-[#7C4DFF]"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      Перевыбрать победителя
-                    </button>
+                  {/* Winners preview if ended */}
+                  {gw.winners.length > 0 && (
+                    <div className="rounded-2xl bg-[var(--bg-input)] px-3 py-2 text-xs">
+                      <span className="font-semibold text-[var(--text-secondary)]">
+                        Победители:{' '}
+                      </span>
+                      <span className="font-bold">
+                        {gw.winners.map((w) => w.firstName).join(', ')}
+                      </span>
+                    </div>
                   )}
+
+                  {/* Management Actions */}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void extendGiveaway(gw.id, 24).catch((err) =>
+                          showToast(
+                            err instanceof Error ? err.message : 'Ошибка',
+                            'warning'
+                          )
+                        )
+                      }
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[var(--bg-input)] px-3 py-2.5 text-xs font-bold active:scale-95 transition-transform"
+                    >
+                      <Clock3 className="h-3.5 w-3.5 text-[#7C4DFF]" />
+                      Продлить +24ч
+                    </button>
+
+                    {gw.status === 'active' ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void finishGiveaway(gw.id).catch((err) =>
+                            showToast(
+                              err instanceof Error ? err.message : 'Ошибка',
+                              'warning'
+                            )
+                          )
+                        }
+                        className="accent-pill inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-bold shadow-sm active:scale-95 transition-transform"
+                      >
+                        <Trophy className="h-3.5 w-3.5" />
+                        Подвести итоги
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void rerollWinner(gw.id).catch((err) =>
+                            showToast(
+                              err instanceof Error ? err.message : 'Ошибка',
+                              'warning'
+                            )
+                          )
+                        }
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#7C4DFF]/15 px-3 py-2.5 text-xs font-bold text-[#7C4DFF] active:scale-95 transition-transform"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Перевыбрать победителя
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       )}

@@ -1,5 +1,5 @@
 -- =============================================================================
--- SaleStore Telegram Mini App — Supabase PostgreSQL Schema
+-- SaleStore Telegram Mini App — Supabase PostgreSQL Schema & Storage
 -- =============================================================================
 
 create extension if not exists "pgcrypto";
@@ -62,14 +62,21 @@ create index if not exists idx_entries_referred_by on public.entries (referred_b
 create index if not exists idx_entries_winners on public.entries (giveaway_id) where is_winner = true;
 
 -- -----------------------------------------------------------------------------
--- Row Level Security (RLS)
--- Server-side endpoints (/api/*) use SUPABASE_SERVICE_ROLE_KEY which bypasses RLS.
--- Public read access is limited to active/ended giveaways; user & entry writes
--- are enforced via verified Telegram initData in serverless functions.
+-- 4. Row Level Security (RLS)
+-- Frontend (ANON key) has read-only SELECT access to public giveaway listings,
+-- creator/winner display fields, and entries counts.
+-- All INSERT / UPDATE / DELETE mutations run exclusively in /api/* via
+-- SUPABASE_SERVICE_ROLE_KEY after verifying Telegram initData HMAC-SHA256.
 -- -----------------------------------------------------------------------------
 alter table public.users enable row level security;
 alter table public.giveaways enable row level security;
 alter table public.entries enable row level security;
+
+drop policy if exists "Public read users display profile" on public.users;
+create policy "Public read users display profile"
+  on public.users
+  for select
+  using (true);
 
 drop policy if exists "Public read active or ended giveaways" on public.giveaways;
 create policy "Public read active or ended giveaways"
@@ -78,7 +85,38 @@ create policy "Public read active or ended giveaways"
   using (status in ('active', 'ended'));
 
 drop policy if exists "Public read winner entries" on public.entries;
-create policy "Public read winner entries"
+drop policy if exists "Public read entries for public giveaways" on public.entries;
+create policy "Public read entries for public giveaways"
   on public.entries
   for select
-  using (is_winner = true);
+  using (
+    exists (
+      select 1
+      from public.giveaways g
+      where g.id = entries.giveaway_id
+        and g.status in ('active', 'ended')
+    )
+  );
+
+-- -----------------------------------------------------------------------------
+-- 5. Supabase Storage Bucket: giveaways (Public prize covers)
+-- -----------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'giveaways',
+  'giveaways',
+  true,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+)
+on conflict (id) do update
+set
+  public = true,
+  file_size_limit = 5242880,
+  allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+drop policy if exists "Public read giveaway covers" on storage.objects;
+create policy "Public read giveaway covers"
+  on storage.objects
+  for select
+  using (bucket_id = 'giveaways');

@@ -34,9 +34,11 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
             }
           : undefined
       }
-      className={`glass-card group overflow-hidden transition-transform duration-200 ${
-        onClick ? 'cursor-pointer active:scale-[0.985]' : ''
-      } ${isCarousel ? 'w-[78vw] max-w-[310px] shrink-0 snap-center' : 'w-full'}`}
+      className={`glass-card group overflow-hidden rounded-3xl border border-white/20 shadow-lg shadow-indigo-500/10 transition-transform duration-200 dark:border-white/10 ${
+        onClick ? 'cursor-pointer active:scale-[0.97]' : ''
+      } ${
+        isCarousel ? 'w-[82vw] max-w-[330px] shrink-0 snap-center' : 'w-full'
+      }`}
     >
       <div className="relative h-40 w-full overflow-hidden bg-slate-900/10">
         <img
@@ -45,7 +47,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           loading="lazy"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
 
         <div className="absolute left-3 top-3 flex items-center gap-1.5">
           <span className="rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
@@ -66,9 +68,13 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
           </span>
         )}
 
-        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-white/90">
-          <span className="truncate font-medium">@{giveaway.creatorUsername}</span>
-          <span className="inline-flex shrink-0 items-center gap-1 font-medium">
+        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-white/95">
+          <span className="truncate font-medium">
+            {giveaway.creatorUsername
+              ? `@${giveaway.creatorUsername}`
+              : giveaway.creatorName}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 font-semibold tabular-nums">
             <Users className="h-3.5 w-3.5" />
             {giveaway.participantsCount.toLocaleString('ru-RU')}
           </span>
@@ -88,7 +94,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
 
         <div className="mt-3.5 flex items-center justify-between gap-2">
           {isCarousel ? (
-            <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
               <Ticket className="h-3.5 w-3.5 text-[#7C4DFF]" />
               <span>
                 {giveaway.channels.length}{' '}
@@ -104,7 +110,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
           )}
 
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-opacity ${
+            className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-transform active:scale-95 ${
               giveaway.status === 'ended'
                 ? 'bg-[var(--bg-input)] text-[var(--text-secondary)]'
                 : 'accent-pill shadow-sm'

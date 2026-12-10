@@ -1,0 +1,208 @@
+export interface ChannelCheckResult {
+  subscribed: boolean;
+  status?: string;
+  error?: string;
+}
+
+export interface PublishPostInput {
+  chatId: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  winnersCount: number;
+  endsAt: string;
+  appUrl: string;
+}
+
+const VALID_MEMBER_STATUSES = new Set(['member', 'administrator', 'creator']);
+
+export function normalizeChatId(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^-?\d+$/.test(trimmed)) {
+    return trimmed;
+  }
+  const withoutUrl = trimmed
+    .replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '')
+    .replace(/^@/, '')
+    .split(/[/?#]/)[0];
+  return withoutUrl ? `@${withoutUrl}` : '';
+}
+
+export function extractChannelUsername(raw: string): string | null {
+  const normalized = normalizeChatId(raw);
+  if (!normalized || /^-?\d+$/.test(normalized)) {
+    return null;
+  }
+  return normalized.replace(/^@/, '');
+}
+
+export function buildChannelUrl(raw: string, fallbackUrl?: string): string {
+  const username = extractChannelUsername(raw);
+  if (username) {
+    return `https://t.me/${username}`;
+  }
+  if (fallbackUrl && /^https?:\/\//i.test(fallbackUrl)) {
+    return fallbackUrl;
+  }
+  return 'https://t.me/';
+}
+
+export function buildMiniAppStartLink(startParam: string): string {
+  const botUsername = (
+    process.env.BOT_USERNAME ||
+    process.env.VITE_BOT_USERNAME ||
+    'salestore_giveaway_bot'
+  ).replace(/^@/, '');
+  const shortName = (
+    process.env.MINI_APP_SHORT_NAME ||
+    process.env.VITE_MINI_APP_SHORT_NAME ||
+    'app'
+  ).replace(/^\/+|\/+$/g, '');
+
+  return `https://t.me/${botUsername}/${shortName}?startapp=${encodeURIComponent(
+    startParam
+  )}`;
+}
+
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+export async function checkChannelMembership(
+  botToken: string,
+  channelTarget: string,
+  telegramUserId: number
+): Promise<ChannelCheckResult> {
+  const chatId = normalizeChatId(channelTarget);
+  if (!chatId) {
+    return { subscribed: false, error: 'Не указан адрес канала' };
+  }
+
+  try {
+    const response = await fetch(
+      `https://api.telegram.org/bot${botToken}/getChatMember`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          user_id: telegramUserId,
+        }),
+      }
+    );
+
+    const payload = (await response.json()) as {
+      ok: boolean;
+      result?: { status?: string };
+      description?: string;
+    };
+
+    if (!payload.ok || !payload.result) {
+      return {
+        subscribed: false,
+        error:
+          payload.description ||
+          'Бот не может проверить подписку (проверьте права администратора)',
+      };
+    }
+
+    const status = payload.result.status || 'left';
+    return {
+      subscribed: VALID_MEMBER_STATUSES.has(status),
+      status,
+    };
+  } catch (err) {
+    return {
+      subscribed: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Ошибка соединения с Telegram Bot API',
+    };
+  }
+}
+
+export async function sendGiveawayChannelPost(
+  botToken: string,
+  input: PublishPostInput
+): Promise<{ messageId: number; chatId: string }> {
+  const chatId = normalizeChatId(input.chatId);
+  if (!chatId) {
+    throw new Error('Укажите @username или ID канала для публикации');
+  }
+
+  const endFormatted = new Date(input.endsAt).toLocaleString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Moscow',
+  });
+
+  const descriptionSnippet = input.description.trim()
+    ? `\n\n${escapeHtml(input.description.trim().slice(0, 480))}`
+    : '';
+
+  const text =
+    `🎁 <b>Розыгрыш: ${escapeHtml(input.title)}</b>` +
+    descriptionSnippet +
+    `\n\n🏆 Победителей: <b>${input.winnersCount}</b>` +
+    `\n⏰ Итоги: <b>${escapeHtml(endFormatted)} МСК</b>` +
+    `\n\nНажмите кнопку ниже, чтобы подтвердить подписку и получить билет!`;
+
+  const replyMarkup = {
+    inline_keyboard: [[{ text: '🎁 Участвовать', url: input.appUrl }]],
+  };
+
+  const hasRemotePhoto = Boolean(
+    input.imageUrl && /^https?:\/\//i.test(input.imageUrl)
+  );
+
+  const method = hasRemotePhoto ? 'sendPhoto' : 'sendMessage';
+  const body = hasRemotePhoto
+    ? {
+        chat_id: chatId,
+        photo: input.imageUrl,
+        caption: text,
+        parse_mode: 'HTML',
+        reply_markup: replyMarkup,
+      }
+    : {
+        chat_id: chatId,
+        text,
+        parse_mode: 'HTML',
+        disable_web_page_preview: false,
+        reply_markup: replyMarkup,
+      };
+
+  const response = await fetch(
+    `https://api.telegram.org/bot${botToken}/${method}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }
+  );
+
+  const payload = (await response.json()) as {
+    ok: boolean;
+    result?: { message_id: number };
+    description?: string;
+  };
+
+  if (!payload.ok || !payload.result) {
+    throw new Error(
+      payload.description ||
+        'Telegram отклонил публикацию. Убедитесь, что бот добавлен в администраторы канала.'
+    );
+  }
+
+  return {
+    messageId: payload.result.message_id,
+    chatId,
+  };
+}

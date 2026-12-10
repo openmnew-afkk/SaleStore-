@@ -1,19 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Copy,
   ExternalLink,
   Loader2,
+  RefreshCw,
   Share2,
-  ShieldCheck,
   Ticket,
   Trophy,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { CountdownTimer } from '../components/CountdownTimer';
 import { useApp } from '../context/AppContext';
-import { setupTelegramBackButton } from '../lib/telegram';
+import { openTelegramLinkSafe, setupTelegramBackButton } from '../lib/telegram';
 import { formatDateTimeRu } from '../lib/time';
 import type { Giveaway } from '../types';
 
@@ -26,28 +28,43 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
 }) => {
   const {
     closeGiveaway,
-    markChannelSubscribed,
-    verifyAllSubscriptions,
     joinGiveaway,
     getReferralLink,
     copyReferralLink,
     shareGiveawayReferral,
+    showToast,
   } = useApp();
 
-  const [checkingAll, setCheckingAll] = useState(false);
+  const [isJoining, setIsJoining] = useState(false);
+  const [hasMissingAttempt, setHasMissingAttempt] = useState(false);
 
   useEffect(() => {
     return setupTelegramBackButton(true, closeGiveaway);
   }, [closeGiveaway]);
 
-  const allSubscribed = giveaway.channels.every((ch) => ch.subscribed);
-  const referralUrl = getReferralLink(giveaway.id);
-  const isActive = giveaway.status === 'active';
+  useEffect(() => {
+    setHasMissingAttempt(giveaway.channels.some((c) => c.missing));
+  }, [giveaway.channels]);
 
-  const handleVerifyAll = async () => {
-    setCheckingAll(true);
-    await verifyAllSubscriptions(giveaway.id);
-    setCheckingAll(false);
+  const referralUrl = getReferralLink(giveaway.id);
+  const isActive =
+    giveaway.status === 'active' &&
+    new Date(giveaway.ends_at).getTime() > Date.now();
+
+  const handleJoinClick = async () => {
+    if (isJoining || giveaway.userJoined) return;
+    setIsJoining(true);
+    try {
+      const result = await joinGiveaway(giveaway.id);
+      setHasMissingAttempt(!result.joined);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Не удалось проверить участие',
+        'warning'
+      );
+    } finally {
+      setIsJoining(false);
+    }
   };
 
   return (
@@ -57,32 +74,34 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
         <button
           type="button"
           onClick={closeGiveaway}
-          className="glass-card inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold active:scale-95"
+          className="glass-card inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 text-xs font-semibold active:scale-95 transition-transform dark:border-white/10"
         >
           <ArrowLeft className="h-4 w-4" />
           Назад
         </button>
 
-        <span className="glass-card rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-          @{giveaway.creatorUsername}
+        <span className="glass-card rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] dark:border-white/10">
+          {giveaway.creatorUsername
+            ? `@${giveaway.creatorUsername}`
+            : giveaway.creatorName}
         </span>
       </div>
 
       {/* Hero Photo & Meta */}
-      <div className="glass-card overflow-hidden">
+      <div className="glass-card overflow-hidden rounded-3xl border border-white/20 shadow-lg shadow-indigo-500/10 dark:border-white/10">
         <div className="relative h-56 w-full">
           <img
             src={giveaway.image_url}
             alt={giveaway.title}
             className="h-full w-full object-cover"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
           <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-white">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1 font-semibold backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 font-semibold backdrop-blur-md">
               <Users className="h-3.5 w-3.5" />
               {giveaway.participantsCount.toLocaleString('ru-RU')} участников
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1 font-semibold backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 font-semibold backdrop-blur-md">
               <Trophy className="h-3.5 w-3.5 text-amber-300" />
               {giveaway.winners_count}{' '}
               {giveaway.winners_count === 1 ? 'победитель' : 'победителей'}
@@ -91,12 +110,14 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
         </div>
 
         <div className="p-5">
-          <h1 className="text-xl font-extrabold leading-snug tracking-tight">
+          <h1 className="text-xl font-bold leading-snug tracking-tight">
             {giveaway.title}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-            {giveaway.description}
-          </p>
+          {giveaway.description && (
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              {giveaway.description}
+            </p>
+          )}
           <p className="mt-3 text-xs font-medium text-[var(--text-secondary)]">
             Итоги: {formatDateTimeRu(giveaway.ends_at)}
           </p>
@@ -112,18 +133,11 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
 
       {/* Winners Podium if Ended */}
       {giveaway.status === 'ended' && giveaway.winners.length > 0 && (
-        <section className="glass-card space-y-3 p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-bold">
-              <Trophy className="h-4 w-4 text-amber-500" />
-              Победители розыгрыша
-            </h2>
-            {giveaway.drawHash && (
-              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-500">
-                Fair Hash
-              </span>
-            )}
-          </div>
+        <section className="glass-card space-y-3 rounded-3xl p-4">
+          <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight">
+            <Trophy className="h-4 w-4 text-amber-500" />
+            Победители розыгрыша
+          </h2>
 
           <div className="space-y-2">
             {giveaway.winners.map((winner, index) => (
@@ -149,105 +163,132 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
               </div>
             ))}
           </div>
-
-          {giveaway.drawHash && (
-            <p className="flex items-center gap-1.5 break-all rounded-xl bg-[var(--bg-input)] px-3 py-2 font-mono text-[10px] text-[var(--text-secondary)]">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-              Протокол: {giveaway.drawHash}
-            </p>
-          )}
         </section>
       )}
 
-      {/* Live Sponsor Channels Checklist */}
-      <section className="glass-card space-y-3 p-4">
+      {/* Live Sponsor Channels Checklist via Telegram getChatMember */}
+      <section className="glass-card space-y-3 rounded-3xl p-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-bold">Условия участия</h2>
+            <h2 className="text-sm font-bold tracking-tight">Условия участия</h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Подпишитесь на каналы-спонсоры
+              Подпишитесь на каналы и нажмите кнопку проверки
             </p>
           </div>
-          {!allSubscribed && isActive && (
-            <button
-              type="button"
-              disabled={checkingAll}
-              onClick={() => void handleVerifyAll()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#7C4DFF]/15 px-3 py-1.5 text-xs font-semibold text-[#7C4DFF] transition-colors hover:bg-[#7C4DFF]/25 disabled:opacity-60"
-            >
-              {checkingAll && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Проверить
-            </button>
+          {hasMissingAttempt && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-500">
+              <AlertTriangle className="h-3 w-3" />
+              Нужна подписка
+            </span>
           )}
         </div>
 
         <div className="space-y-2.5">
-          {giveaway.channels.map((channel) => (
-            <div
-              key={channel.id}
-              className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-input)] p-3"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                    channel.subscribed
-                      ? 'bg-emerald-500/15 text-emerald-500'
-                      : 'bg-[#7C4DFF]/15 text-[#7C4DFF]'
-                  }`}
-                >
-                  {channel.subscribed ? (
-                    <CheckCircle2 className="h-4 w-4" />
-                  ) : (
-                    <ExternalLink className="h-4 w-4" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{channel.title}</p>
-                  <p className="truncate text-xs text-[var(--text-secondary)]">
-                    @{channel.username}
-                  </p>
-                </div>
-              </div>
+          {giveaway.channels.map((channel) => {
+            const isMissing = Boolean(channel.missing);
+            const isSubscribed = Boolean(channel.subscribed);
 
-              {channel.subscribed ? (
-                <span className="shrink-0 rounded-full bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-500">
-                  Подписан
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => markChannelSubscribed(giveaway.id, channel.id)}
-                  className="accent-pill shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-sm active:scale-95"
-                >
-                  Перейти
-                </button>
-              )}
-            </div>
-          ))}
+            return (
+              <div
+                key={channel.id}
+                className={`flex items-center justify-between gap-3 rounded-2xl border p-3 transition-colors ${
+                  isMissing
+                    ? 'border-rose-500/45 bg-rose-500/10'
+                    : isSubscribed
+                    ? 'border-emerald-500/35 bg-emerald-500/10'
+                    : 'border-transparent bg-[var(--bg-input)]'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                      isMissing
+                        ? 'bg-rose-500/20 text-rose-500'
+                        : isSubscribed
+                        ? 'bg-emerald-500/20 text-emerald-500'
+                        : 'bg-[#7C4DFF]/15 text-[#7C4DFF]'
+                    }`}
+                  >
+                    {isSubscribed ? (
+                      <CheckCircle2 className="h-4 w-4" />
+                    ) : isMissing ? (
+                      <AlertTriangle className="h-4 w-4" />
+                    ) : (
+                      <ExternalLink className="h-4 w-4" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">
+                      {channel.title}
+                    </p>
+                    <p
+                      className={`truncate text-xs ${
+                        isMissing
+                          ? 'font-medium text-rose-500'
+                          : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {isMissing
+                        ? channel.checkError || 'Не подписан — подпишитесь'
+                        : channel.username
+                        ? `@${channel.username}`
+                        : channel.chat_id}
+                    </p>
+                  </div>
+                </div>
+
+                {isSubscribed ? (
+                  <span className="shrink-0 rounded-full bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-500">
+                    Подписан
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openTelegramLinkSafe(channel.url)}
+                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-sm active:scale-95 transition-transform ${
+                      isMissing
+                        ? 'bg-rose-500 text-white'
+                        : 'accent-pill text-white'
+                    }`}
+                  >
+                    Подписаться
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         {isActive && (
           <button
             type="button"
-            onClick={() => joinGiveaway(giveaway.id)}
-            disabled={giveaway.userJoined}
-            className={`mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold transition-all ${
+            onClick={() => void handleJoinClick()}
+            disabled={isJoining || giveaway.userJoined}
+            className={`mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold transition-all active:scale-95 ${
               giveaway.userJoined
                 ? 'bg-emerald-500/15 text-emerald-500'
-                : allSubscribed
-                ? 'accent-pill shadow-lg active:scale-[0.98]'
-                : 'bg-[var(--bg-input)] text-[var(--text-secondary)]'
+                : 'accent-pill shadow-lg disabled:opacity-70'
             }`}
           >
-            {giveaway.userJoined ? (
+            {isJoining ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin" />
+                Проверяем подписки...
+              </>
+            ) : giveaway.userJoined ? (
               <>
                 <CheckCircle2 className="h-5 w-5" />
                 Вы участвуете · Билетов: {giveaway.userTickets}
               </>
+            ) : hasMissingAttempt ? (
+              <>
+                <RefreshCw className="h-5 w-5" />
+                Проверить снова
+              </>
             ) : (
               <>
                 <Ticket className="h-5 w-5" />
-                {allSubscribed ? 'Участвовать' : 'Выполните подписки, чтобы участвовать'}
+                Участвовать
               </>
             )}
           </button>
@@ -256,12 +297,14 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
 
       {/* Referral Block */}
       {giveaway.allow_referrals && (
-        <section className="glass-card space-y-3 p-4">
+        <section className="glass-card space-y-3 rounded-3xl p-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-bold">Приглашайте друзей</h2>
+              <h2 className="text-sm font-bold tracking-tight">
+                Пригласить друга (+1 билет)
+              </h2>
               <p className="text-xs text-[var(--text-secondary)]">
-                +1 дополнительный билет за каждого приглашённого друга
+                Делитесь ссылкой — друг участвует, вам начисляется билет
               </p>
             </div>
             <span className="rounded-full bg-[#7C4DFF]/15 px-2.5 py-1 text-xs font-bold text-[#7C4DFF]">
@@ -277,7 +320,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
               type="button"
               onClick={() => void copyReferralLink(giveaway.id)}
               aria-label="Скопировать реферальную ссылку"
-              className="rounded-xl bg-[#7C4DFF]/15 p-2 text-[#7C4DFF] active:scale-95"
+              className="rounded-xl bg-[#7C4DFF]/15 p-2 text-[#7C4DFF] active:scale-95 transition-transform"
             >
               <Copy className="h-4 w-4" />
             </button>
@@ -286,10 +329,11 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
           <button
             type="button"
             onClick={() => shareGiveawayReferral(giveaway.id)}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] py-3 text-xs font-bold transition-colors hover:bg-[var(--bg-input)] active:scale-[0.98]"
+            className="accent-pill flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-bold shadow-md active:scale-95 transition-transform"
           >
-            <Share2 className="h-4 w-4 text-[#7C4DFF]" />
-            Поделиться в Telegram
+            <UserPlus className="h-4 w-4" />
+            Пригласить друга (+1 билет)
+            <Share2 className="h-3.5 w-3.5 opacity-80" />
           </button>
         </section>
       )}

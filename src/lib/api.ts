@@ -1,0 +1,114 @@
+import type {
+  GiveawayDraft,
+  JoinGiveawayResult,
+  UserProfile,
+} from '../types';
+
+async function postJson<T>(url: string, body: Record<string, unknown>): Promise<T> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  const payload = (await response.json()) as T & { ok?: boolean; error?: string };
+
+  if (!response.ok || payload.ok === false) {
+    throw new Error(payload.error || `Ошибка сервера (${response.status})`);
+  }
+
+  return payload;
+}
+
+export async function authenticateWithBackend(
+  initData: string
+): Promise<UserProfile | null> {
+  if (!initData) return null;
+  try {
+    const res = await postJson<{ ok: boolean; user?: UserProfile }>('/api/auth', {
+      initData,
+    });
+    return res.user ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function uploadCoverImageApi(
+  initData: string,
+  imageBase64: string,
+  mimeType: string
+): Promise<string> {
+  const res = await postJson<{ ok: boolean; publicUrl: string }>(
+    '/api/giveaways/upload',
+    { initData, imageBase64, mimeType }
+  );
+  return res.publicUrl;
+}
+
+export async function createGiveawayApi(
+  initData: string,
+  draft: GiveawayDraft
+): Promise<{ giveawayId: string; shareUrl: string }> {
+  const res = await postJson<{
+    ok: boolean;
+    giveaway: { id: string };
+    shareUrl: string;
+  }>('/api/giveaways/create', {
+    initData,
+    title: draft.title,
+    description: draft.description,
+    image_url: draft.image_url,
+    channels: draft.channels,
+    ends_at: new Date(draft.ends_at).toISOString(),
+    winners_count: draft.winners_count,
+    allow_referrals: draft.allow_referrals,
+  });
+
+  return {
+    giveawayId: res.giveaway.id,
+    shareUrl: res.shareUrl,
+  };
+}
+
+export async function joinGiveawayApi(
+  initData: string,
+  giveawayId: string,
+  referrerTelegramId?: number | null
+): Promise<JoinGiveawayResult> {
+  return postJson<JoinGiveawayResult>('/api/giveaways/join', {
+    initData,
+    giveawayId,
+    referrerTelegramId: referrerTelegramId ?? null,
+  });
+}
+
+export async function publishGiveawayPostApi(
+  initData: string,
+  giveawayId: string,
+  channelTarget: string
+): Promise<{ messageId: number; channelTarget: string }> {
+  return postJson<{
+    ok: boolean;
+    messageId: number;
+    channelTarget: string;
+  }>('/api/giveaways/publish', {
+    initData,
+    giveawayId,
+    channelTarget,
+  });
+}
+
+export async function manageGiveawayApi(
+  initData: string,
+  giveawayId: string,
+  action: 'extend' | 'finish' | 'reroll',
+  hours?: number
+): Promise<{ ok: boolean }> {
+  return postJson<{ ok: boolean }>('/api/giveaways/manage', {
+    initData,
+    giveawayId,
+    action,
+    hours,
+  });
+}

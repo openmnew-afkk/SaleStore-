@@ -24,11 +24,19 @@ const THEME_OPTIONS: Array<{
 ];
 
 export const ProfileScreen: React.FC = () => {
-  const { user, totalTickets, totalWins, joinedCount, isTelegram, isBackendSynced } =
-    useApp();
+  const {
+    user,
+    totalTickets,
+    totalWins,
+    joinedCount,
+    isTelegram,
+    isBackendSynced,
+    supabaseConfigured,
+  } = useApp();
   const { mode, setMode, autoDetectedTheme } = useTheme();
 
-  const initials = user.first_name
+  const displayName = user?.first_name || 'Гость';
+  const initials = displayName
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
@@ -38,18 +46,18 @@ export const ProfileScreen: React.FC = () => {
   return (
     <div className="space-y-5 pb-28">
       <header className="pt-2">
-        <h1 className="text-xl font-extrabold tracking-tight">Профиль</h1>
+        <h1 className="text-xl font-bold tracking-tight">Профиль</h1>
         <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
           Аккаунт Telegram, статистика и настройки оформления
         </p>
       </header>
 
       {/* User Card */}
-      <section className="glass-card flex items-center gap-4 p-5">
-        {user.photo_url ? (
+      <section className="glass-card flex items-center gap-4 rounded-3xl border border-white/20 p-5 shadow-lg shadow-indigo-500/10 dark:border-white/10">
+        {user?.photo_url ? (
           <img
             src={user.photo_url}
-            alt={user.first_name}
+            alt={displayName}
             className="h-16 w-16 shrink-0 rounded-[20px] object-cover shadow-md"
           />
         ) : (
@@ -59,23 +67,29 @@ export const ProfileScreen: React.FC = () => {
         )}
 
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-extrabold tracking-tight">
-            {user.first_name}
+          <h2 className="truncate text-lg font-bold tracking-tight">
+            {displayName}
           </h2>
           <p className="truncate text-xs font-medium text-[var(--text-secondary)]">
-            {user.username ? `@${user.username}` : `ID ${user.telegram_id}`}
+            {user?.username
+              ? `@${user.username}`
+              : user?.telegram_id
+              ? `ID ${user.telegram_id}`
+              : 'Откройте Mini App через Telegram-бота'}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <span className="rounded-full bg-[#7C4DFF]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#7C4DFF]">
-              {user.role === 'creator'
-                ? 'Организатор'
-                : user.role === 'admin'
-                ? 'Администратор'
-                : 'Участник'}
-            </span>
+            {user && (
+              <span className="rounded-full bg-[#7C4DFF]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#7C4DFF]">
+                {user.role === 'creator'
+                  ? 'Организатор'
+                  : user.role === 'admin'
+                  ? 'Администратор'
+                  : 'Участник'}
+              </span>
+            )}
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-500">
               <CheckCircle2 className="h-3 w-3" />
-              {isTelegram ? 'Telegram WebApp' : 'Демо-режим браузера'}
+              {isTelegram ? 'Telegram WebApp' : 'Браузер'}
             </span>
           </div>
         </div>
@@ -83,7 +97,7 @@ export const ProfileScreen: React.FC = () => {
 
       {/* Statistics */}
       <section className="grid grid-cols-3 gap-2.5">
-        <div className="glass-card p-3.5 text-center">
+        <div className="glass-card rounded-3xl border border-white/20 p-3.5 text-center shadow-lg shadow-indigo-500/10 dark:border-white/10">
           <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
             <Trophy className="h-4 w-4" />
           </div>
@@ -93,7 +107,7 @@ export const ProfileScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="glass-card p-3.5 text-center">
+        <div className="glass-card rounded-3xl border border-white/20 p-3.5 text-center shadow-lg shadow-indigo-500/10 dark:border-white/10">
           <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
             <Ticket className="h-4 w-4" />
           </div>
@@ -105,11 +119,13 @@ export const ProfileScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="glass-card p-3.5 text-center">
+        <div className="glass-card rounded-3xl border border-white/20 p-3.5 text-center shadow-lg shadow-indigo-500/10 dark:border-white/10">
           <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-500/15 text-blue-500">
             <Gift className="h-4 w-4" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold tabular-nums">{joinedCount}</p>
+          <p className="mt-2 text-2xl font-extrabold tabular-nums">
+            {joinedCount}
+          </p>
           <p className="text-[11px] font-medium text-[var(--text-secondary)]">
             Участий
           </p>
@@ -117,20 +133,18 @@ export const ProfileScreen: React.FC = () => {
       </section>
 
       {/* Theme Switcher */}
-      <section className="glass-card space-y-3 p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-bold">Тема оформления</h3>
-            <p className="text-xs text-[var(--text-secondary)]">
-              {mode === 'auto'
-                ? `Автоматически из Telegram (${
-                    autoDetectedTheme === 'dark' ? 'Тёмная' : 'Светлая'
-                  })`
-                : mode === 'dark'
-                ? 'Выбрана тёмная тема'
-                : 'Выбрана светлая тема'}
-            </p>
-          </div>
+      <section className="glass-card space-y-3 rounded-3xl border border-white/20 p-4 shadow-lg shadow-indigo-500/10 dark:border-white/10">
+        <div>
+          <h3 className="text-sm font-bold tracking-tight">Тема оформления</h3>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {mode === 'auto'
+              ? `Автоматически из Telegram (${
+                  autoDetectedTheme === 'dark' ? 'Тёмная' : 'Светлая'
+                })`
+              : mode === 'dark'
+              ? 'Выбрана тёмная тема'
+              : 'Выбрана светлая тема'}
+          </p>
         </div>
 
         <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[var(--bg-input)] p-1.5">
@@ -141,7 +155,7 @@ export const ProfileScreen: React.FC = () => {
                 key={id}
                 type="button"
                 onClick={() => setMode(id)}
-                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all ${
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95 ${
                   active
                     ? 'accent-pill shadow-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -155,25 +169,22 @@ export const ProfileScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* Verification & Security Info */}
-      <section className="glass-card space-y-2 p-4">
-        <div className="flex items-center gap-2 text-sm font-bold">
+      {/* Verification & Connection Status */}
+      <section className="glass-card space-y-2 rounded-3xl border border-white/20 p-4 shadow-lg shadow-indigo-500/10 dark:border-white/10">
+        <div className="flex items-center gap-2 text-sm font-bold tracking-tight">
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
-          Авторизация и честность
+          Состояние подключения
         </div>
         <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-          Сессия проверяется криптографической подписью Telegram{' '}
-          <code className="rounded bg-[var(--bg-input)] px-1.5 py-0.5 text-[11px]">
-            HMAC-SHA256
-          </code>{' '}
-          через{' '}
-          <code className="rounded bg-[var(--bg-input)] px-1.5 py-0.5 text-[11px]">
-            /api/auth
-          </code>
-          .{' '}
-          {isBackendSynced
-            ? 'Профиль синхронизирован с сервером.'
-            : 'Сейчас активен локальный режим с тестовыми розыгрышами.'}
+          Авторизация Telegram:{' '}
+          <strong className="text-[var(--text-primary)]">
+            {isBackendSynced ? 'подтверждена (HMAC-SHA256)' : 'ожидает вход из Telegram'}
+          </strong>
+          . База Supabase:{' '}
+          <strong className="text-[var(--text-primary)]">
+            {supabaseConfigured ? 'подключена' : 'не настроена'}
+          </strong>
+          .
         </p>
       </section>
     </div>
