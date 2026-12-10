@@ -91,7 +91,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     body.action !== 'extend' &&
     body.action !== 'finish' &&
     body.action !== 'reroll' &&
-    body.action !== 'delete'
+    body.action !== 'delete' &&
+    body.action !== 'participants'
   ) {
     return res.status(400).json({ ok: false, error: 'Unsupported action' });
   }
@@ -127,19 +128,125 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (body.action === 'delete') {
-    const { error: deleteError } = await supabase
+    const { data: deletedRows, error: deleteError } = await supabase
       .from('giveaways')
       .delete()
-      .eq('id', giveaway.id);
+      .eq('id', giveaway.id)
+      .select('id');
 
-    if (deleteError) {
-      return res.status(500).json({ ok: false, error: deleteError.message });
+    if (deleteError || !deletedRows || deletedRows.length === 0) {
+      return res.status(500).json({
+        ok: false,
+        error: deleteError?.message || 'Не удалось удалить розыгрыш из базы данных',
+      });
     }
 
     return res.status(200).json({
       ok: true,
       action: 'delete',
       deletedId: giveaway.id,
+    });
+  }
+
+  if (body.action === 'participants') {
+    interface RawParticipantRow {
+      id: string;
+      user_id: string;
+      tickets_count: number;
+      referred_by: string | null;
+      is_winner: boolean;
+      is_human_verified?: boolean | null;
+      trust_score?: number | null;
+      created_at: string;
+      users?:
+        | {
+            id: string;
+            telegram_id: number;
+            first_name: string;
+            username: string | null;
+            photo_url: string | null;
+          }
+        | Array<{
+            id: string;
+            telegram_id: number;
+            first_name: string;
+            username: string | null;
+            photo_url: string | null;
+          }>
+        | null;
+    }
+
+    const { data: rawEntries, error: partError } = await supabase
+      .from('entries')
+      .select(
+        `
+        id,
+        user_id,
+        tickets_count,
+        referred_by,
+        is_winner,
+        is_human_verified,
+        trust_score,
+        created_at,
+        users!entries_user_id_fkey (
+          id,
+          telegram_id,
+          first_name,
+          username,
+          photo_url
+        )
+      `
+      )
+      .eq('giveaway_id', giveaway.id)
+      .order('tickets_count', { ascending: false })
+      .order('created_at', { ascending: true });
+
+    if (partError) {
+      return res.status(500).json({ ok: false, error: partError.message });
+    }
+
+    const rows = (rawEntries || []) as unknown as RawParticipantRow[];
+    const referralsMap = new Map<string, number>();
+    for (const r of rows) {
+      if (r.referred_by) {
+        referralsMap.set(r.referred_by, (referralsMap.get(r.referred_by) ?? 0) + 1);
+      }
+    }
+
+    let totalTickets = 0;
+    let verifiedCount = 0;
+
+    const participants = rows.map((row) => {
+      const u = Array.isArray(row.users) ? row.users[0] : row.users;
+      const tickets = Number(row.tickets_count) || 1;
+      const isHuman = row.is_human_verified !== false;
+      totalTickets += tickets;
+      if (isHuman) verifiedCount += 1;
+
+      return {
+        id: row.id,
+        userId: row.user_id,
+        telegramId: u?.telegram_id ?? 0,
+        firstName: u?.first_name || 'Участник',
+        username: u?.username ?? null,
+        photoUrl: u?.photo_url ?? null,
+        ticketsCount: tickets,
+        referralsBrought: referralsMap.get(row.user_id) ?? 0,
+        isWinner: Boolean(row.is_winner),
+        isHumanVerified: isHuman,
+        trustScore:
+          typeof row.trust_score === 'number' ? row.trust_score : 100,
+        createdAt: row.created_at,
+      };
+    });
+
+    return res.status(200).json({
+      ok: true,
+      action: 'participants',
+      totalParticipants: participants.length,
+      totalTickets,
+      verifiedCount,
+      participants,
     });
   }
 

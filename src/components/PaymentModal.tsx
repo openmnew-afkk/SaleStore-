@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Crown,
@@ -26,35 +26,35 @@ const PRODUCT_CARDS: Record<
 > = {
   pro_monthly: {
     title: 'PRIZMA PRO (30 дней)',
-    subtitle: 'Полный доступ ко всем закрытым розыгрышам',
-    stars: 199,
-    rub: 299,
+    subtitle: 'Полный список всех розыгрышей без ограничений',
+    stars: 149,
+    rub: 200,
     features: [
-      'Участие во всех закрытых PRO-розыгрышах',
-      'Приоритетный доступ к крупным мега-сетам',
-      'Премиум-бейдж PRO в профиле',
+      'Открывает всю сетку розыгрышей (вместо первых 3)',
+      'Доступ ко всем закрытым PRO-розыгрышам',
+      'Премиум-бейдж PRIZMA PRO в профиле',
     ],
   },
   creator_standard: {
     title: '+1 запуск розыгрыша',
-    subtitle: 'Для блогеров, каналов и брендов',
+    subtitle: 'После 2 бесплатных запусков — для авторов и брендов',
     stars: 99,
     rub: 149,
     features: [
       '1 публикация розыгрыша с 2.5D-обложкой',
-      'Проверка до 5 каналов-спонсоров',
+      'Проверка до 5 каналов-спонсоров и антибот',
       'Пост в канал с кнопкой участия',
     ],
   },
   creator_pro_pack: {
     title: 'Пакет создателя (3 запуска)',
-    subtitle: 'Выгода для регулярных розыгрышей',
+    subtitle: 'Выгода для регулярных розыгрышей в канале',
     stars: 249,
     rub: 399,
     features: [
       '3 слота для создания розыгрышей',
       'Возможность закрытых PRO-розыгрышей',
-      'Реферальная система и честный рандом',
+      'Детальный список участников и честный выбор',
     ],
   },
   featured_boost: {
@@ -85,10 +85,28 @@ export const PaymentModal: React.FC = () => {
   );
   const [loadingProvider, setLoadingProvider] =
     useState<PaymentProvider | null>(null);
+  const [flashSuccess, setFlashSuccess] = useState(false);
+
+  const flashRays = useMemo(
+    () =>
+      Array.from({ length: 16 }, (_, i) => {
+        const angle = (i / 16) * Math.PI * 2;
+        const dist = 85 + (i % 2) * 35;
+        return {
+          id: i,
+          tx: `${Math.round(Math.cos(angle) * dist)}px`,
+          ty: `${Math.round(Math.sin(angle) * dist)}px`,
+          color:
+            i % 3 === 0 ? '#38BDF8' : i % 3 === 1 ? '#A855F7' : '#FDE68A',
+        };
+      }),
+    []
+  );
 
   React.useEffect(() => {
     if (paymentModal.open) {
       setSelectedProduct(paymentModal.productType);
+      setFlashSuccess(false);
     }
   }, [paymentModal.open, paymentModal.productType]);
 
@@ -96,8 +114,18 @@ export const PaymentModal: React.FC = () => {
 
   const currentSpec = PRODUCT_CARDS[selectedProduct];
 
+  const triggerSuccessFlash = () => {
+    setFlashSuccess(true);
+    void refreshUserProfile();
+    void refreshGiveaways();
+    window.setTimeout(() => {
+      setFlashSuccess(false);
+      closePaymentModal();
+    }, 1500);
+  };
+
   const handlePay = async (provider: PaymentProvider) => {
-    if (loadingProvider) return;
+    if (loadingProvider || flashSuccess) return;
     if (!initData) {
       showToast('Откройте Mini App внутри Telegram для оплаты', 'warning');
       return;
@@ -116,9 +144,7 @@ export const PaymentModal: React.FC = () => {
         openTelegramInvoice(checkout.invoiceUrl, (status) => {
           if (status === 'paid') {
             showToast('Оплата Telegram Stars прошла успешно!', 'success');
-            void refreshUserProfile();
-            void refreshGiveaways();
-            closePaymentModal();
+            triggerSuccessFlash();
           } else if (status === 'cancelled') {
             showToast('Оплата отменена', 'info');
           } else if (status === 'failed') {
@@ -150,109 +176,152 @@ export const PaymentModal: React.FC = () => {
       aria-label="Оплата тарифа"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center"
     >
-      <div className="prism-card w-full max-w-[430px] rounded-3xl p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="gold-chip flex h-10 w-10 items-center justify-center rounded-2xl text-[#B45309] dark:text-[#E8C4A2]">
-              {selectedProduct === 'pro_monthly' ? (
-                <Crown className="h-5 w-5" />
-              ) : (
-                <Rocket className="h-5 w-5" />
-              )}
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold tracking-tight">
-                {currentSpec.title}
-              </h2>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                {currentSpec.subtitle}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={closePaymentModal}
-            aria-label="Закрыть оплату"
-            className="rounded-full bg-[var(--bg-input)] p-2 text-[var(--text-secondary)] active:scale-95 transition-transform"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {showCreatorTabs && (
-          <div className="mt-3.5 grid grid-cols-2 gap-1.5 rounded-2xl bg-[var(--bg-input)] p-1">
-            {(['creator_standard', 'creator_pro_pack'] as const).map((id) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setSelectedProduct(id)}
-                className={`rounded-xl py-2 text-xs font-bold transition-all ${
-                  selectedProduct === id
-                    ? 'glow-cta'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                {id === 'creator_standard' ? '1 запуск · 99 ★' : '3 запуска · 249 ★'}
-              </button>
+      <div className="prism-card relative w-full max-w-[430px] overflow-hidden rounded-3xl p-5">
+        {flashSuccess ? (
+          <div className="relative flex flex-col items-center justify-center py-10 text-center">
+            {/* Prism Flash & Shockwave Ring */}
+            <div
+              aria-hidden="true"
+              className="payment-flash-burst pointer-events-none absolute h-44 w-44 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.55),rgba(168,85,247,0.45),rgba(253,230,138,0.3),transparent_70%)] blur-xl"
+            />
+            <div
+              aria-hidden="true"
+              className="payment-shockwave pointer-events-none absolute h-24 w-24 rounded-full border-2 border-[#38BDF8]"
+            />
+            {flashRays.map((ray) => (
+              <span
+                key={ray.id}
+                className="confetti-shard pointer-events-none absolute h-2.5 w-2.5 rounded-full"
+                style={
+                  {
+                    backgroundColor: ray.color,
+                    '--tx': ray.tx,
+                    '--ty': ray.ty,
+                  } as React.CSSProperties
+                }
+              />
             ))}
+            <div className="glow-cta relative z-10 flex h-16 w-16 items-center justify-center rounded-3xl shadow-xl">
+              <CheckCircle2 className="h-9 w-9 text-white" />
+            </div>
+            <h3 className="relative z-10 mt-4 text-lg font-extrabold tracking-tight">
+              Оплата подтверждена!
+            </h3>
+            <p className="relative z-10 mt-1 text-xs text-[var(--text-secondary)]">
+              {currentSpec.title} уже активирован в вашем аккаунте
+            </p>
           </div>
+        ) : (
+          <>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="gold-chip flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[#B45309] dark:text-[#E8C4A2]">
+                  {selectedProduct === 'pro_monthly' ? (
+                    <Crown className="h-5 w-5" />
+                  ) : (
+                    <Rocket className="h-5 w-5" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h2 className="truncate text-base font-extrabold tracking-tight">
+                    {currentSpec.title}
+                  </h2>
+                  <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                    {currentSpec.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={closePaymentModal}
+                aria-label="Закрыть оплату"
+                className="shrink-0 rounded-full bg-[var(--bg-input)] p-2 text-[var(--text-secondary)] active:scale-95 transition-transform"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {showCreatorTabs && (
+              <div className="mt-3.5 grid grid-cols-2 gap-1.5 rounded-2xl bg-[var(--bg-input)] p-1">
+                {(['creator_standard', 'creator_pro_pack'] as const).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setSelectedProduct(id)}
+                    className={`rounded-xl py-2 text-xs font-bold transition-all ${
+                      selectedProduct === id
+                        ? 'glow-cta'
+                        : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {id === 'creator_standard'
+                      ? '1 запуск · 99 ★'
+                      : '3 запуска · 249 ★'}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <ul className="mt-4 space-y-2 rounded-2xl bg-[var(--bg-input)] p-3.5">
+              {currentSpec.features.map((feat) => (
+                <li
+                  key={feat}
+                  className="flex items-center gap-2 text-xs font-medium"
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Payment Methods */}
+            <div className="mt-4 space-y-2.5">
+              <button
+                type="button"
+                disabled={loadingProvider !== null}
+                onClick={() => void handlePay('telegram_stars')}
+                className="glow-cta group relative flex w-full items-center justify-between overflow-hidden rounded-2xl px-4 py-3.5 text-sm font-bold active:scale-95 transition-transform disabled:opacity-60"
+              >
+                <span className="inline-flex items-center gap-2">
+                  {loadingProvider === 'telegram_stars' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Star className="h-4 w-4 fill-amber-300 text-amber-300" />
+                  )}
+                  Оплатить Telegram Stars
+                </span>
+                <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-extrabold">
+                  {currentSpec.stars} ★
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={loadingProvider !== null}
+                onClick={() => void handlePay('sbp')}
+                className="flex w-full items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 py-3.5 text-sm font-bold active:scale-95 transition-transform disabled:opacity-60"
+              >
+                <span className="inline-flex items-center gap-2">
+                  {loadingProvider === 'sbp' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Landmark className="h-4 w-4 text-emerald-500" />
+                  )}
+                  Оплатить по СБП (QR)
+                </span>
+                <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-extrabold text-emerald-500">
+                  {currentSpec.rub} ₽
+                </span>
+              </button>
+            </div>
+
+            <p className="mt-3 flex items-center justify-center gap-1 text-center text-[10px] text-[var(--text-secondary)]">
+              <Sparkles className="h-3 w-3 text-[#7C4DFF]" />
+              Мгновенная активация сразу после подтверждения платежа
+            </p>
+          </>
         )}
-
-        <ul className="mt-4 space-y-2 rounded-2xl bg-[var(--bg-input)] p-3.5">
-          {currentSpec.features.map((feat) => (
-            <li key={feat} className="flex items-center gap-2 text-xs font-medium">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-              <span>{feat}</span>
-            </li>
-          ))}
-        </ul>
-
-        {/* Payment Methods */}
-        <div className="mt-4 space-y-2.5">
-          <button
-            type="button"
-            disabled={loadingProvider !== null}
-            onClick={() => void handlePay('telegram_stars')}
-            className="glow-cta flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-sm font-bold active:scale-95 transition-transform disabled:opacity-60"
-          >
-            <span className="inline-flex items-center gap-2">
-              {loadingProvider === 'telegram_stars' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Star className="h-4 w-4 fill-amber-300 text-amber-300" />
-              )}
-              Оплатить Telegram Stars
-            </span>
-            <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-extrabold">
-              {currentSpec.stars} ★
-            </span>
-          </button>
-
-          <button
-            type="button"
-            disabled={loadingProvider !== null}
-            onClick={() => void handlePay('sbp')}
-            className="flex w-full items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 py-3.5 text-sm font-bold active:scale-95 transition-transform disabled:opacity-60"
-          >
-            <span className="inline-flex items-center gap-2">
-              {loadingProvider === 'sbp' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Landmark className="h-4 w-4 text-emerald-500" />
-              )}
-              Оплатить по СБП (QR)
-            </span>
-            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-extrabold text-emerald-500">
-              {currentSpec.rub} ₽
-            </span>
-          </button>
-        </div>
-
-        <p className="mt-3 flex items-center justify-center gap-1 text-center text-[10px] text-[var(--text-secondary)]">
-          <Sparkles className="h-3 w-3 text-[#7C4DFF]" />
-          Мгновенная активация сразу после подтверждения платежа
-        </p>
       </div>
     </div>
   );

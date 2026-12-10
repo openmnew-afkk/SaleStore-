@@ -11,34 +11,19 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useTheme } from '../context/ThemeContext';
 import { fetchWheelStatusApi, spinWheelApi } from '../lib/api';
 import { hapticImpact, hapticNotification } from '../lib/telegram';
 import type { WheelStatusResponse } from '../types';
 
 const SECTORS = [
-  { index: 0, label: '0', sub: 'Мимо', chance: '45%', badge: 'bg-slate-600/80' },
-  { index: 1, label: '+1', sub: 'билет', chance: '34%', badge: 'bg-blue-600/85' },
-  { index: 2, label: '+2', sub: 'билета', chance: '12.5%', badge: 'bg-violet-600/85' },
-  { index: 3, label: '+3', sub: 'билета', chance: '5.5%', badge: 'bg-sky-600/85' },
-  { index: 4, label: '+4', sub: 'билета', chance: '2.2%', badge: 'bg-fuchsia-600/85' },
-  { index: 5, label: '+5 👑', sub: 'билетов', chance: '0.8%', badge: 'bg-amber-600/90' },
+  { index: 0, label: '0', chance: '45%', isLightSectorInWhiteTheme: true },
+  { index: 1, label: '+1', chance: '34%', isLightSectorInWhiteTheme: true },
+  { index: 2, label: '+2', chance: '12.5%', isLightSectorInWhiteTheme: false },
+  { index: 3, label: '+3', chance: '5.5%', isLightSectorInWhiteTheme: true },
+  { index: 4, label: '+4', chance: '2.2%', isLightSectorInWhiteTheme: false },
+  { index: 5, label: '+5 👑', chance: '0.8%', isLightSectorInWhiteTheme: true },
 ] as const;
-
-const CONFETTI_SHARDS = Array.from({ length: 18 }, (_, i) => {
-  const angle = (i / 18) * Math.PI * 2;
-  const dist = 75 + (i % 3) * 38;
-  return {
-    id: i,
-    tx: `${Math.round(Math.cos(angle) * dist)}px`,
-    ty: `${Math.round(Math.sin(angle) * dist - 20)}px`,
-    color:
-      i % 3 === 0
-        ? '#FDE68A'
-        : i % 3 === 1
-        ? '#38BDF8'
-        : '#C084FC',
-  };
-});
 
 export const LuckyWheelModal: React.FC = () => {
   const {
@@ -53,6 +38,9 @@ export const LuckyWheelModal: React.FC = () => {
     showToast,
   } = useApp();
 
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === 'light';
+
   const [status, setStatus] = useState<WheelStatusResponse | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
@@ -61,6 +49,31 @@ export const LuckyWheelModal: React.FC = () => {
   const [showConfetti, setShowConfetti] = useState(false);
   const [pointerKick, setPointerKick] = useState(false);
   const timersRef = useRef<number[]>([]);
+
+  const confettiShards = useMemo(
+    () =>
+      Array.from({ length: 18 }, (_, i) => {
+        const angle = (i / 18) * Math.PI * 2;
+        const dist = 75 + (i % 3) * 38;
+        return {
+          id: i,
+          tx: `${Math.round(Math.cos(angle) * dist)}px`,
+          ty: `${Math.round(Math.sin(angle) * dist - 20)}px`,
+          color: isLight
+            ? i % 3 === 0
+              ? '#7C3AED'
+              : i % 3 === 1
+              ? '#A855F7'
+              : '#F59E0B'
+            : i % 3 === 0
+            ? '#FDE68A'
+            : i % 3 === 1
+            ? '#38BDF8'
+            : '#C084FC',
+        };
+      }),
+    [isLight]
+  );
 
   const clearScheduledTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -204,30 +217,56 @@ export const LuckyWheelModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Рулетка удачи PRIZMA"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3 backdrop-blur-md sm:items-center"
+      className={`fixed inset-0 z-50 flex items-end justify-center p-3 backdrop-blur-md sm:items-center ${
+        isLight ? 'bg-slate-900/45' : 'bg-black/75'
+      }`}
     >
-      <div className="relative max-h-[93dvh] w-full max-w-[430px] overflow-y-auto overflow-x-hidden rounded-3xl border border-[#E8C4A2]/35 bg-[#090D1F] p-5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.85)] no-scrollbar">
-        {/* Luxury Stage Background */}
+      <div
+        className={`relative max-h-[93dvh] w-full max-w-[430px] overflow-y-auto overflow-x-hidden rounded-3xl border p-5 no-scrollbar ${
+          isLight
+            ? 'border-violet-200 bg-white/95 text-[#1E1B4B] shadow-[0_24px_60px_rgba(109,40,217,0.22)]'
+            : 'border-[#E8C4A2]/35 bg-[#090D1F] text-white shadow-[0_24px_60px_rgba(0,0,0,0.85)]'
+        }`}
+      >
+        {/* Theme-Adaptive Stage Background */}
         <img
-          src="/wheel/stage-bg.jpg"
+          src={isLight ? '/wheel/stage-bg-light.jpg' : '/wheel/stage-bg.jpg'}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
+          className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
+            isLight ? 'opacity-85' : 'opacity-55'
+          }`}
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#090D1F]/55 via-transparent to-[#090D1F]/95" />
+        <div
+          className={`pointer-events-none absolute inset-0 ${
+            isLight
+              ? 'bg-gradient-to-b from-white/55 via-transparent to-violet-50/90'
+              : 'bg-gradient-to-b from-[#090D1F]/55 via-transparent to-[#090D1F]/95'
+          }`}
+        />
 
         <div className="relative z-10">
           {/* Header */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="gold-chip flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[#E8C4A2]">
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border ${
+                  isLight
+                    ? 'border-violet-200 bg-violet-100 text-violet-700'
+                    : 'gold-chip text-[#E8C4A2]'
+                }`}
+              >
                 <Disc3 className="h-5 w-5" />
               </div>
               <div className="min-w-0">
                 <h2 className="truncate text-base font-extrabold tracking-tight">
                   Рулетка удачи PRIZMA
                 </h2>
-                <p className="truncate text-[11px] text-sky-200/80">
+                <p
+                  className={`truncate text-[11px] font-medium ${
+                    isLight ? 'text-violet-700/80' : 'text-sky-200/80'
+                  }`}
+                >
                   1 друг по ссылке = 1 спин (от +1 до +5 билетов)
                 </p>
               </div>
@@ -237,24 +276,40 @@ export const LuckyWheelModal: React.FC = () => {
               type="button"
               onClick={closeWheelModal}
               aria-label="Закрыть рулетку"
-              className="shrink-0 rounded-full bg-white/10 p-2 text-white/80 backdrop-blur-md active:scale-95 transition-transform"
+              className={`shrink-0 rounded-full p-2 backdrop-blur-md active:scale-95 transition-transform ${
+                isLight
+                  ? 'bg-violet-100/80 text-violet-800'
+                  : 'bg-white/10 text-white/80'
+              }`}
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          {/* 3D Crystal Roulette Stage */}
+          {/* 3D Roulette Stage */}
           <div className="relative mx-auto my-5 flex h-72 w-72 items-center justify-center">
-            {/* Ambient Pulsing Aura */}
-            <div className="wheel-aura-pulse pointer-events-none absolute -inset-4 rounded-full bg-[radial-gradient(circle,rgba(232,196,162,0.34),rgba(124,58,237,0.28),transparent_70%)] blur-xl" />
+            <div
+              className="wheel-aura-pulse pointer-events-none absolute -inset-4 rounded-full blur-xl"
+              style={{
+                background: isLight
+                  ? 'radial-gradient(circle, rgba(139,92,246,0.34), rgba(196,181,253,0.42), transparent 70%)'
+                  : 'radial-gradient(circle, rgba(232,196,162,0.34), rgba(124,58,237,0.28), transparent 70%)',
+              }}
+            />
 
-            {/* Top Ornate Diamond Pointer */}
+            {/* Top Pointer */}
             <div
               className={`absolute -top-3 left-1/2 z-30 -translate-x-1/2 transition-transform duration-100 ${
                 pointerKick ? '-rotate-12 scale-110' : 'rotate-0 scale-100'
               }`}
             >
-              <div className="h-0 w-0 border-x-[12px] border-t-[22px] border-x-transparent border-t-[#FDE68A] drop-shadow-[0_4px_10px_rgba(253,230,138,0.9)]" />
+              <div
+                className={`h-0 w-0 border-x-[12px] border-t-[22px] border-x-transparent ${
+                  isLight
+                    ? 'border-t-violet-700 drop-shadow-[0_4px_10px_rgba(109,40,217,0.55)]'
+                    : 'border-t-[#FDE68A] drop-shadow-[0_4px_10px_rgba(253,230,138,0.9)]'
+                }`}
+              />
             </div>
 
             {/* 24 Animated Rim Chase Bulbs */}
@@ -262,7 +317,11 @@ export const LuckyWheelModal: React.FC = () => {
               {bulbs.map((b) => (
                 <span
                   key={b.idx}
-                  className="bulb-chase-dot absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FDE68A] shadow-[0_0_8px_rgba(253,230,138,0.95)]"
+                  className={`bulb-chase-dot absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ${
+                    isLight
+                      ? 'bg-violet-500 shadow-[0_0_8px_rgba(124,58,237,0.85)]'
+                      : 'bg-[#FDE68A] shadow-[0_0_8px_rgba(253,230,138,0.95)]'
+                  }`}
                   style={{
                     left: b.left,
                     top: b.top,
@@ -272,7 +331,7 @@ export const LuckyWheelModal: React.FC = () => {
               ))}
             </div>
 
-            {/* Rotating Studio 3D Disc + Synchronized Sector Labels */}
+            {/* Rotating Studio Disc + Labels */}
             <div
               className="relative z-10 h-[272px] w-[272px] rounded-full"
               style={{
@@ -283,15 +342,24 @@ export const LuckyWheelModal: React.FC = () => {
               }}
             >
               <img
-                src="/wheel/roulette-disc.png"
+                src={
+                  isLight
+                    ? '/wheel/roulette-disc-light.png'
+                    : '/wheel/roulette-disc.png'
+                }
                 alt="Барабан рулетки"
-                className="h-full w-full select-none object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.85)]"
+                className={`h-full w-full select-none object-contain ${
+                  isLight
+                    ? 'drop-shadow-[0_14px_26px_rgba(109,40,217,0.28)]'
+                    : 'drop-shadow-[0_14px_28px_rgba(0,0,0,0.85)]'
+                }`}
                 draggable={false}
               />
 
-              {/* Razor-Sharp Luminous Value Labels Centered in Each 60-Deg Sector */}
               {SECTORS.map((sec) => {
                 const midAngle = sec.index * 60 + 30;
+                const darkTextOnLight =
+                  isLight && sec.isLightSectorInWhiteTheme && sec.index !== 5;
                 return (
                   <div
                     key={sec.index}
@@ -300,10 +368,14 @@ export const LuckyWheelModal: React.FC = () => {
                   >
                     <div className="mt-[34px] flex flex-col items-center">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-sm font-black tracking-tight text-white shadow-[0_2px_10px_rgba(0,0,0,0.65)] ${
+                        className={`rounded-full px-2 py-0.5 text-sm font-black tracking-tight ${
                           sec.index === 5
-                            ? 'bg-amber-400/30 text-[#FEF3C7] ring-1 ring-[#FDE68A]/70'
-                            : ''
+                            ? isLight
+                              ? 'bg-amber-600 text-white shadow-sm'
+                              : 'bg-amber-400/30 text-[#FEF3C7] ring-1 ring-[#FDE68A]/70'
+                            : darkTextOnLight
+                            ? 'text-[#312E81]'
+                            : 'text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]'
                         }`}
                       >
                         {sec.label}
@@ -314,16 +386,14 @@ export const LuckyWheelModal: React.FC = () => {
               })}
             </div>
 
-            {/* Static 3D Dome Specular Highlight */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-3 z-20 rounded-full bg-[radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.22),transparent_55%)]"
+              className="pointer-events-none absolute inset-3 z-20 rounded-full bg-[radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.24),transparent_55%)]"
             />
 
-            {/* Confetti Burst on Win */}
             {showConfetti && (
               <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
-                {CONFETTI_SHARDS.map((shard) => (
+                {confettiShards.map((shard) => (
                   <span
                     key={shard.id}
                     className="confetti-shard absolute h-2.5 w-2.5 rounded-sm"
@@ -339,12 +409,16 @@ export const LuckyWheelModal: React.FC = () => {
               </div>
             )}
 
-            {/* Center Gold Medallion Spin Trigger */}
+            {/* Center Spin Trigger */}
             <button
               type="button"
               disabled={isSpinning || loadingStatus}
               onClick={() => void handleSpin()}
-              className="glow-cta absolute z-30 flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#FDE68A] text-[11px] font-extrabold uppercase tracking-wider shadow-[0_0_24px_rgba(232,196,162,0.55)] active:scale-95 transition-transform disabled:opacity-65"
+              className={`glow-cta absolute z-30 flex h-16 w-16 items-center justify-center rounded-full border-2 text-[11px] font-extrabold uppercase tracking-wider active:scale-95 transition-transform disabled:opacity-65 ${
+                isLight
+                  ? 'border-white shadow-[0_6px_20px_rgba(124,58,237,0.5)]'
+                  : 'border-[#FDE68A] shadow-[0_0_24px_rgba(232,196,162,0.55)]'
+              }`}
             >
               {isSpinning ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
@@ -354,12 +428,13 @@ export const LuckyWheelModal: React.FC = () => {
             </button>
           </div>
 
-          {/* Last Spin Result */}
           {lastReward !== null && (
             <div
               className={`mb-3 rounded-2xl border px-4 py-2.5 text-center text-xs font-bold ${
                 lastReward > 0
-                  ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
+                  : isLight
+                  ? 'border-violet-200 bg-violet-50 text-violet-800'
                   : 'border-white/15 bg-white/10 text-slate-200'
               }`}
             >
@@ -369,52 +444,86 @@ export const LuckyWheelModal: React.FC = () => {
             </div>
           )}
 
-          {/* Strict 1-Friend = 1-Spin Rule Card */}
-          <div className="space-y-2.5 rounded-2xl border border-white/15 bg-white/5 p-3.5 backdrop-blur-md">
+          {/* Rule Card */}
+          <div
+            className={`space-y-2.5 rounded-2xl border p-3.5 backdrop-blur-md ${
+              isLight
+                ? 'border-violet-200/80 bg-white/80'
+                : 'border-white/15 bg-white/5'
+            }`}
+          >
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-300">
+              <span
+                className={`font-semibold ${
+                  isLight ? 'text-violet-800' : 'text-slate-300'
+                }`}
+              >
                 Доступно вращений
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-extrabold text-[#FDE68A]">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-extrabold ${
+                  isLight
+                    ? 'bg-violet-600 text-white'
+                    : 'bg-amber-400/20 text-[#FDE68A]'
+                }`}
+              >
                 <Sparkles className="h-3.5 w-3.5" />
                 {loadingStatus ? '...' : availableSpins}
               </span>
             </div>
 
-            <div className="flex items-start gap-2 rounded-xl bg-black/30 p-2.5 text-[11px] leading-snug text-slate-200">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+            <div
+              className={`flex items-start gap-2 rounded-xl p-2.5 text-[11px] leading-snug ${
+                isLight
+                  ? 'bg-violet-100/70 text-violet-950'
+                  : 'bg-black/30 text-slate-200'
+              }`}
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
               <p>
-                <strong>Как открыть спин:</strong> отправьте свою реферальную ссылку
+                <strong>Как открыть спин:</strong> отправьте реферальную ссылку
                 другу. Когда он подпишется на каналы и пройдёт проверку — вы сразу
                 получите <strong>+1 попытку</strong> ({referralsCount} приглашено).
               </p>
             </div>
           </div>
 
-          {/* Rare Drop Chances */}
+          {/* Chances */}
           <div className="mt-3 grid grid-cols-3 gap-1.5">
             {SECTORS.map((s) => (
               <div
                 key={s.index}
-                className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px]"
+                className={`flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-[11px] ${
+                  isLight
+                    ? 'border-violet-200/80 bg-white/80 text-violet-950'
+                    : 'border-white/10 bg-white/5 text-white'
+                }`}
               >
-                <span className="inline-flex items-center gap-1 font-bold text-white">
-                  <Ticket className="h-3 w-3 text-[#38BDF8]" />
+                <span className="inline-flex items-center gap-1 font-bold">
+                  <Ticket className="h-3 w-3 text-[#7C4DFF]" />
                   {s.label}
                 </span>
-                <span className="text-slate-300">{s.chance}</span>
+                <span
+                  className={isLight ? 'text-violet-600/80' : 'text-slate-300'}
+                >
+                  {s.chance}
+                </span>
               </div>
             ))}
           </div>
 
-          {/* Referral Share & Spin CTAs */}
+          {/* CTAs */}
           <div className="mt-4 grid grid-cols-[1fr_auto_1fr] gap-2">
             <button
               type="button"
               onClick={() => shareGiveawayReferral(selectedGiveawayId ?? undefined)}
-              className="flex items-center justify-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-2.5 py-3 text-xs font-bold text-white active:scale-95 transition-transform"
+              className={`flex items-center justify-center gap-1.5 rounded-2xl border px-2.5 py-3 text-xs font-bold active:scale-95 transition-transform ${
+                isLight
+                  ? 'border-violet-200 bg-white text-violet-900'
+                  : 'border-white/20 bg-white/10 text-white'
+              }`}
             >
-              <Share2 className="h-3.5 w-3.5 text-[#38BDF8]" />
+              <Share2 className="h-3.5 w-3.5 text-[#7C4DFF]" />
               <span>Другу</span>
             </button>
 
@@ -422,9 +531,13 @@ export const LuckyWheelModal: React.FC = () => {
               type="button"
               onClick={() => void copyReferralLink(selectedGiveawayId ?? undefined)}
               aria-label="Скопировать реферальную ссылку"
-              className="flex items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-3 py-3 text-white active:scale-95 transition-transform"
+              className={`flex items-center justify-center rounded-2xl border px-3 py-3 active:scale-95 transition-transform ${
+                isLight
+                  ? 'border-violet-200 bg-white text-violet-700'
+                  : 'border-white/20 bg-white/10 text-white'
+              }`}
             >
-              <Copy className="h-4 w-4 text-[#E8C4A2]" />
+              <Copy className="h-4 w-4" />
             </button>
 
             <button

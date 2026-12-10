@@ -9,16 +9,22 @@ import React, {
 import {
   authenticateWithBackend,
   createGiveawayApi,
+  fetchGiveawayParticipantsApi,
   joinGiveawayApi,
   manageGiveawayApi,
   publishGiveawayPostApi,
   requestJoinChallengeApi,
   uploadCoverImageApi,
 } from '../lib/api';
-import { buildGiveawayLink, buildReferralLink } from '../lib/constants';
+import {
+  FREE_CREATOR_LAUNCHES,
+  buildGiveawayLink,
+  buildReferralLink,
+} from '../lib/constants';
 import {
   fetchPublicGiveawayById,
   fetchPublicGiveaways,
+  fetchUserByTelegramId,
   isSupabaseConfigured,
 } from '../lib/supabase';
 import {
@@ -39,6 +45,7 @@ import type {
   GiveawayDraft,
   GiveawayFilter,
   JoinGiveawayResult,
+  ParticipantsListResponse,
   ProductType,
   TabId,
   ToastMessage,
@@ -110,6 +117,8 @@ interface AppContextValue {
   finishGiveaway: (giveawayId: string) => Promise<void>;
   rerollWinner: (giveawayId: string) => Promise<void>;
   deleteGiveaway: (giveawayId: string) => Promise<void>;
+  fetchParticipants: (giveawayId: string) => Promise<ParticipantsListResponse>;
+  isOwnerOf: (giveaway: Giveaway) => boolean;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -131,7 +140,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       bonus_tickets: 0,
       is_pro: false,
       pro_until: null,
-      creator_credits: 3,
+      creator_credits: FREE_CREATOR_LAUNCHES,
       created_at: new Date().toISOString(),
     };
   });
@@ -258,13 +267,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
     async function bootstrap() {
       let resolvedUserId: string | null = null;
+      const unsafe = getTelegramUnsafeUser();
 
       if (rawInitData) {
-        const verifiedUser = await authenticateWithBackend(rawInitData);
+        let verifiedUser = await authenticateWithBackend(rawInitData);
+        if (!verifiedUser) {
+          verifiedUser = await authenticateWithBackend(rawInitData);
+        }
         if (!cancelled && verifiedUser) {
           setUser(verifiedUser);
           setIsBackendSynced(true);
           resolvedUserId = verifiedUser.id;
+        }
+      }
+
+      if (!resolvedUserId && unsafe?.telegram_id) {
+        const dbUser = await fetchUserByTelegramId(unsafe.telegram_id);
+        if (!cancelled && dbUser) {
+          setUser(dbUser);
+          resolvedUserId = dbUser.id;
         }
       }
 
@@ -582,6 +603,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     [loadGiveaways, requireTelegramInitData, selectedGiveawayId, showToast, user?.id]
   );
 
+  const fetchParticipants = useCallback(
+    async (giveawayId: string): Promise<ParticipantsListResponse> => {
+      const activeInitData = requireTelegramInitData();
+      return fetchGiveawayParticipantsApi(activeInitData, giveawayId);
+    },
+    [requireTelegramInitData]
+  );
+
+  const isOwnerOf = useCallback(
+    (giveaway: Giveaway): boolean => {
+      if (user?.role === 'admin') return true;
+      if (user?.id && giveaway.creator_id === user.id) return true;
+      if (
+        user?.telegram_id &&
+        giveaway.creatorTelegramId &&
+        giveaway.creatorTelegramId === user.telegram_id
+      ) {
+        return true;
+      }
+      return false;
+    },
+    [user?.id, user?.role, user?.telegram_id]
+  );
+
   const selectedGiveaway = useMemo(
     () => giveaways.find((g) => g.id === selectedGiveawayId) ?? null,
     [giveaways, selectedGiveawayId]
@@ -595,7 +640,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     return new Date(user.pro_until).getTime() > Date.now();
   }, [user?.is_pro, user?.pro_until]);
 
-  const creatorCredits = user?.creator_credits ?? 3;
+  const creatorCredits = user?.creator_credits ?? FREE_CREATOR_LAUNCHES;
 
   const totalTickets = useMemo(
     () =>
@@ -615,10 +660,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     ).length;
   }, [giveaways, user?.id]);
 
-  const createdGiveaways = useMemo(() => {
-    if (!user?.id) return [];
-    return giveaways.filter((g) => g.creator_id === user.id);
-  }, [giveaways, user?.id]);
+  const createdGiveaways = useMemo(
+    () => giveaways.filter((g) => isOwnerOf(g)),
+    [giveaways, isOwnerOf]
+  );
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -671,6 +716,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       finishGiveaway,
       rerollWinner,
       deleteGiveaway,
+      fetchParticipants,
+      isOwnerOf,
     }),
     [
       user,
@@ -720,6 +767,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       finishGiveaway,
       rerollWinner,
       deleteGiveaway,
+      fetchParticipants,
+      isOwnerOf,
     ]
   );
 

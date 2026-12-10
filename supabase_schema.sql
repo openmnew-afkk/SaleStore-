@@ -1,5 +1,5 @@
 -- =============================================================================
--- PRIZMA Telegram Mini App — Supabase PostgreSQL Schema & Storage (Stage 4)
+-- PRIZMA Telegram Mini App — Supabase PostgreSQL Schema & Storage (Stage 5)
 -- =============================================================================
 
 create extension if not exists "pgcrypto";
@@ -18,7 +18,7 @@ create table if not exists public.users (
   bonus_tickets integer not null default 0 check (bonus_tickets >= 0),
   is_pro boolean not null default false,
   pro_until timestamptz,
-  creator_credits integer not null default 3 check (creator_credits >= 0),
+  creator_credits integer not null default 2 check (creator_credits >= 0),
   created_at timestamptz not null default now()
 );
 
@@ -29,7 +29,7 @@ alter table public.users
 alter table public.users
   add column if not exists pro_until timestamptz;
 alter table public.users
-  add column if not exists creator_credits integer not null default 3 check (creator_credits >= 0);
+  add column if not exists creator_credits integer not null default 2 check (creator_credits >= 0);
 
 create index if not exists idx_users_telegram_id on public.users (telegram_id);
 

@@ -3,6 +3,7 @@ import type {
   CheckoutResult,
   GiveawayDraft,
   JoinGiveawayResult,
+  ParticipantsListResponse,
   PaymentProvider,
   ProductType,
   UserProfile,
@@ -150,6 +151,17 @@ export async function manageGiveawayApi(
     giveawayId,
     action,
     hours,
+  });
+}
+
+export async function fetchGiveawayParticipantsApi(
+  initData: string,
+  giveawayId: string
+): Promise<ParticipantsListResponse> {
+  return postJson<ParticipantsListResponse>('/api/giveaways/manage', {
+    initData,
+    giveawayId,
+    action: 'participants',
   });
 }
 

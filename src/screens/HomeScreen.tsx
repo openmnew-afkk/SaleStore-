@@ -4,7 +4,6 @@ import {
   Crown,
   Database,
   Disc3,
-  Gem,
   Gift,
   PlusCircle,
   RefreshCw,
@@ -14,9 +13,14 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { GiveawayCard } from '../components/GiveawayCard';
+import { PrizmaLogo } from '../components/PrizmaLogo';
 import { BalanceCardSkeleton, CarouselSkeleton } from '../components/Skeletons';
 import { useApp } from '../context/AppContext';
-import { APP_NAME, APP_TAGLINE } from '../lib/constants';
+import {
+  APP_NAME,
+  APP_TAGLINE,
+  FREE_VISIBLE_GIVEAWAYS,
+} from '../lib/constants';
 
 export const HomeScreen: React.FC = () => {
   const {
@@ -38,6 +42,7 @@ export const HomeScreen: React.FC = () => {
     supabaseConfigured,
     loadError,
     refreshGiveaways,
+    isOwnerOf,
   } = useApp();
 
   const activeGiveaways = giveaways.filter((g) => g.status === 'active');
@@ -52,9 +57,7 @@ export const HomeScreen: React.FC = () => {
       {/* Clean Minimalist Header (No repeated image) */}
       <header className="flex items-center justify-between pt-2">
         <div className="flex items-center gap-2.5">
-          <div className="glow-cta flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl">
-            <Gem className="h-5 w-5 text-white" />
-          </div>
+          <PrizmaLogo size={42} />
           <div>
             <div className="flex items-center gap-1.5">
               <h1 className="text-[19px] font-extrabold tracking-tight">
@@ -170,7 +173,7 @@ export const HomeScreen: React.FC = () => {
               {isProActive ? 'PRO активен' : 'PRIZMA PRO'}
             </p>
             <p className="truncate text-[11px] font-medium text-[var(--text-secondary)]">
-              {isProActive ? 'Все призы открыты' : 'Stars и СБП · от 199 ★'}
+              {isProActive ? 'Вся сетка открыта' : '149 ★ / 200 ₽ · вся сетка'}
             </p>
           </div>
         </button>
@@ -306,14 +309,28 @@ export const HomeScreen: React.FC = () => {
           </div>
         ) : (
           <div className="-mx-4 flex touch-pan-x snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2 no-scrollbar">
-            {activeGiveaways.map((giveaway) => (
-              <GiveawayCard
-                key={giveaway.id}
-                giveaway={giveaway}
-                variant="carousel"
-                onClick={() => openGiveaway(giveaway.id)}
-              />
-            ))}
+            {activeGiveaways.map((giveaway, idx) => {
+              const owner = isOwnerOf(giveaway);
+              const locked =
+                !isProActive &&
+                idx >= FREE_VISIBLE_GIVEAWAYS &&
+                !owner &&
+                !giveaway.userJoined;
+              return (
+                <GiveawayCard
+                  key={giveaway.id}
+                  giveaway={giveaway}
+                  variant="carousel"
+                  locked={locked}
+                  isOwner={owner}
+                  onClick={() =>
+                    locked
+                      ? openPaymentModal('pro_monthly')
+                      : openGiveaway(giveaway.id)
+                  }
+                />
+              );
+            })}
           </div>
         )}
       </section>

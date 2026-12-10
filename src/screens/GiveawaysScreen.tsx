@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Gift, RefreshCw, Search } from 'lucide-react';
+import { Crown, Gift, Lock, RefreshCw, Search } from 'lucide-react';
 import { GiveawayCard } from '../components/GiveawayCard';
 import { GiveawayListSkeleton } from '../components/Skeletons';
 import { useApp } from '../context/AppContext';
+import { FREE_VISIBLE_GIVEAWAYS } from '../lib/constants';
 import type { GiveawayFilter } from '../types';
 
 const FILTERS: Array<{ id: GiveawayFilter; label: string }> = [
@@ -20,6 +21,9 @@ export const GiveawaysScreen: React.FC = () => {
     openGiveaway,
     isLoadingGiveaways,
     refreshGiveaways,
+    isProActive,
+    openPaymentModal,
+    isOwnerOf,
   } = useApp();
   const [query, setQuery] = useState('');
 
@@ -28,7 +32,9 @@ export const GiveawaysScreen: React.FC = () => {
     return giveaways.filter((g) => {
       if (giveawayFilter === 'active' && g.status !== 'active') return false;
       if (giveawayFilter === 'ended' && g.status !== 'ended') return false;
-      if (giveawayFilter === 'mine' && !g.userJoined) return false;
+      if (giveawayFilter === 'mine' && !g.userJoined && !isOwnerOf(g)) {
+        return false;
+      }
 
       if (!q) return true;
       return (
@@ -38,7 +44,12 @@ export const GiveawaysScreen: React.FC = () => {
         (g.creatorUsername || '').toLowerCase().includes(q)
       );
     });
-  }, [giveaways, giveawayFilter, query]);
+  }, [giveaways, giveawayFilter, isOwnerOf, query]);
+
+  const showFreeLimitBanner =
+    !isProActive &&
+    giveawayFilter !== 'mine' &&
+    filtered.length > FREE_VISIBLE_GIVEAWAYS;
 
   return (
     <div className="space-y-4 pb-28">
@@ -94,6 +105,33 @@ export const GiveawaysScreen: React.FC = () => {
         })}
       </div>
 
+      {/* Clear Participant Access Banner (3 free vs full PRO list) */}
+      {showFreeLimitBanner && (
+        <section className="prism-card flex items-center justify-between gap-3 rounded-2xl border border-violet-500/25 bg-violet-500/10 p-3.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="gold-chip flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-amber-500">
+              <Lock className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold">
+                Бесплатно открыты {FREE_VISIBLE_GIVEAWAYS} из {filtered.length}
+              </p>
+              <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                Откройте весь список и PRO-призы за 200 ₽ / 149 ★
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => openPaymentModal('pro_monthly')}
+            className="glow-cta inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-[11px] font-bold active:scale-95 transition-transform"
+          >
+            <Crown className="h-3.5 w-3.5" />
+            Открыть
+          </button>
+        </section>
+      )}
+
       {/* Giveaways List */}
       {isLoadingGiveaways ? (
         <GiveawayListSkeleton count={3} />
@@ -113,14 +151,30 @@ export const GiveawaysScreen: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-4">
-          {filtered.map((giveaway) => (
-            <GiveawayCard
-              key={giveaway.id}
-              giveaway={giveaway}
-              variant="list"
-              onClick={() => openGiveaway(giveaway.id)}
-            />
-          ))}
+          {filtered.map((giveaway, idx) => {
+            const owner = isOwnerOf(giveaway);
+            const locked =
+              !isProActive &&
+              giveawayFilter !== 'mine' &&
+              idx >= FREE_VISIBLE_GIVEAWAYS &&
+              !owner &&
+              !giveaway.userJoined;
+
+            return (
+              <GiveawayCard
+                key={giveaway.id}
+                giveaway={giveaway}
+                variant="list"
+                locked={locked}
+                isOwner={owner}
+                onClick={() =>
+                  locked
+                    ? openPaymentModal('pro_monthly')
+                    : openGiveaway(giveaway.id)
+                }
+              />
+            );
+          })}
         </div>
       )}
     </div>

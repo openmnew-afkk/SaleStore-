@@ -5,6 +5,7 @@ import type {
   GiveawayStatus,
   GiveawayWinner,
   SponsorChannel,
+  UserProfile,
 } from '../types';
 
 const supabaseUrl =
@@ -30,6 +31,7 @@ interface RawChannelJson {
 
 interface RawUserJoin {
   id?: string;
+  telegram_id?: number;
   first_name?: string;
   username?: string | null;
 }
@@ -128,6 +130,7 @@ function mapGiveawayRow(
   return {
     id: row.id,
     creator_id: row.creator_id,
+    creatorTelegramId: creator?.telegram_id ?? null,
     creatorName: creator?.first_name || 'Организатор',
     creatorUsername: creator?.username ?? null,
     title: row.title,
@@ -166,6 +169,7 @@ const GIVEAWAY_SELECT_QUERY = `
   created_at,
   creator:users!giveaways_creator_id_fkey (
     id,
+    telegram_id,
     first_name,
     username
   ),
@@ -223,4 +227,21 @@ export async function fetchPublicGiveawayById(
 
   if (!data) return null;
   return mapGiveawayRow(data as unknown as RawGiveawayRow, currentUserId);
+}
+
+export async function fetchUserByTelegramId(
+  telegramId: number
+): Promise<UserProfile | null> {
+  if (!supabaseClient || !telegramId) return null;
+
+  const { data, error } = await supabaseClient
+    .from('users')
+    .select(
+      'id, telegram_id, username, first_name, photo_url, role, bonus_tickets, is_pro, pro_until, creator_credits, created_at'
+    )
+    .eq('telegram_id', telegramId)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data as UserProfile;
 }

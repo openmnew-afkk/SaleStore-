@@ -27,10 +27,13 @@ import {
 } from 'lucide-react';
 import { ChannelPostPreview } from '../components/ChannelPostPreview';
 import { GiveawayCard } from '../components/GiveawayCard';
+import { KineticGlowInput } from '../components/KineticGlowInput';
+import { ParticipantsModal } from '../components/ParticipantsModal';
 import { GiveawayListSkeleton } from '../components/Skeletons';
 import { useApp } from '../context/AppContext';
 import {
   DEFAULT_COVER_URL,
+  FREE_CREATOR_LAUNCHES,
   PARALLAX_PRESETS,
   PRESET_CATEGORIES,
   type PresetCategory,
@@ -83,6 +86,7 @@ export const CreateScreen: React.FC = () => {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [openPostPreviewIds, setOpenPostPreviewIds] = useState<Record<string, boolean>>({});
+  const [participantsTarget, setParticipantsTarget] = useState<Giveaway | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -367,7 +371,7 @@ export const CreateScreen: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold tracking-tight">Панель создателя</h1>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Запускайте розыгрыши за 3 шага и привлекайте подписчиков
+            {FREE_CREATOR_LAUNCHES} первых запуска бесплатно · далее от 99 ★
           </p>
         </div>
         <button
@@ -413,8 +417,12 @@ export const CreateScreen: React.FC = () => {
 
       {mode === 'wizard' && publishResult ? (
         /* Success Screen after /api/giveaways/create */
-        <div className="prism-card space-y-4 rounded-3xl p-5 text-center">
-          <div className="gold-chip mx-auto flex h-16 w-16 items-center justify-center rounded-3xl text-emerald-500">
+        <div className="prism-card relative space-y-4 overflow-hidden rounded-3xl p-5 text-center">
+          <div
+            aria-hidden="true"
+            className="payment-flash-burst pointer-events-none absolute left-1/2 top-8 h-40 w-40 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.45),rgba(139,92,246,0.35),transparent_70%)] blur-xl"
+          />
+          <div className="gold-chip relative mx-auto flex h-16 w-16 items-center justify-center rounded-3xl text-emerald-500">
             <CheckCircle2 className="h-8 w-8" />
           </div>
 
@@ -477,8 +485,59 @@ export const CreateScreen: React.FC = () => {
         </div>
       ) : mode === 'wizard' ? (
         <div className="space-y-5">
-          {/* Stepper Bar */}
-          <div className="grid grid-cols-3 gap-2">
+          {/* Creator Free Launches / Paywall Card */}
+          {creatorCredits <= 0 && user?.role !== 'admin' ? (
+            <div className="prism-card space-y-3 rounded-3xl border border-amber-500/35 bg-amber-500/10 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-extrabold tracking-tight">
+                    Бесплатные запуски закончились (2 из 2)
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                    Выберите пакет запусков, чтобы опубликовать новый розыгрыш:
+                  </p>
+                </div>
+                <span className="gold-chip shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#E8C4A2]">
+                  0 слотов
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => openPaymentModal('creator_standard')}
+                  className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] py-2.5 text-xs font-bold active:scale-95 transition-transform"
+                >
+                  1 запуск · 99 ★ / 149 ₽
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openPaymentModal('creator_pro_pack')}
+                  className="glow-cta rounded-2xl py-2.5 text-xs font-bold active:scale-95 transition-transform"
+                >
+                  3 запуска · 249 ★ / 399 ₽
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="prism-card flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                Первые {FREE_CREATOR_LAUNCHES} запуска бесплатно · доступно:
+              </span>
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-extrabold text-emerald-500">
+                {user?.role === 'admin' ? 'Безлимит' : `${creatorCredits} слот(а)`}
+              </span>
+            </div>
+          )}
+
+          {/* Animated Stepper Bar */}
+          <div className="space-y-1.5">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-500/15">
+              <div
+                className="accent-pill h-full rounded-full transition-all duration-300"
+                style={{ width: `${(step / 3) * 100}%` }}
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2">
             {[
               { id: 1 as const, label: '1. Приз' },
               { id: 2 as const, label: '2. Каналы' },
@@ -504,6 +563,7 @@ export const CreateScreen: React.FC = () => {
                 </button>
               );
             })}
+            </div>
           </div>
 
           {/* Step 3 Full Preview or Live Card Preview */}
@@ -570,15 +630,14 @@ export const CreateScreen: React.FC = () => {
                   <label className="mb-1.5 block text-xs font-bold">
                     Название приза *
                   </label>
-                  <input
-                    type="text"
+                  <KineticGlowInput
                     value={draft.title}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, title: e.target.value }))
+                    onChange={(title) =>
+                      setDraft((prev) => ({ ...prev, title }))
                     }
-                    placeholder="Например: iPhone 18 Pro 512GB"
+                    placeholder="Например: iPhone Pro Max + AirPods Max"
                     maxLength={120}
-                    className="glass-input w-full rounded-2xl px-3.5 py-3 text-sm font-medium"
+                    glowHint="Название светится в ритме ввода"
                   />
                 </div>
 
@@ -586,18 +645,16 @@ export const CreateScreen: React.FC = () => {
                   <label className="mb-1.5 block text-xs font-bold">
                     Описание
                   </label>
-                  <textarea
+                  <KineticGlowInput
+                    multiline
                     rows={3}
                     value={draft.description}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        description: e.target.value,
-                      }))
+                    onChange={(description) =>
+                      setDraft((prev) => ({ ...prev, description }))
                     }
                     placeholder="Условия вручения приза, доставка и важные детали..."
                     maxLength={1000}
-                    className="glass-input w-full resize-none rounded-2xl px-3.5 py-3 text-sm font-medium"
+                    glowHint="Опишите приз — участники увидят это в посте и карточке"
                   />
                 </div>
 
@@ -646,7 +703,7 @@ export const CreateScreen: React.FC = () => {
                       ) : (
                         <>
                           <ImagePlus className="h-4 w-4" />
-                          Загрузить фото (автосжатие в WebP)
+                          Загрузить оригинальное фото (с 2.5D-параллаксом)
                         </>
                       )}
                     </button>
@@ -679,7 +736,7 @@ export const CreateScreen: React.FC = () => {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                        Галерея 2.5D-обложек ({PARALLAX_PRESETS.length})
+                        Оригинальные 3D-обложки ({PARALLAX_PRESETS.length})
                       </span>
                       <span className="gold-chip inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#E8C4A2]">
                         <Layers className="h-2.5 w-2.5 text-sky-400" />
@@ -794,12 +851,11 @@ export const CreateScreen: React.FC = () => {
 
                 {draft.channels.length < 5 && (
                   <div className="space-y-2 rounded-2xl border border-dashed border-[var(--border-subtle)] p-3">
-                    <input
-                      type="text"
+                    <KineticGlowInput
                       value={newChannelTitle}
-                      onChange={(e) => setNewChannelTitle(e.target.value)}
+                      onChange={setNewChannelTitle}
                       placeholder="Название канала (например: PRIZMA News)"
-                      className="glass-input w-full rounded-xl px-3 py-2.5 text-xs font-medium"
+                      className="rounded-xl px-3 py-2 text-xs"
                     />
                     <div className="flex items-center gap-2">
                       <input
@@ -1075,17 +1131,21 @@ export const CreateScreen: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Stats Row */}
+                  {/* Stats Row + Participant Viewer Trigger */}
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="rounded-2xl bg-[var(--bg-input)] p-2.5 text-center">
-                      <p className="text-[11px] text-[var(--text-secondary)]">
-                        Участников
+                    <button
+                      type="button"
+                      onClick={() => setParticipantsTarget(gw)}
+                      className="rounded-2xl bg-[var(--bg-input)] p-2.5 text-center ring-1 ring-[#7C4DFF]/25 active:scale-95 transition-transform"
+                    >
+                      <p className="text-[11px] font-semibold text-[#7C4DFF]">
+                        Участники →
                       </p>
                       <p className="mt-0.5 flex items-center justify-center gap-1 text-sm font-extrabold tabular-nums">
                         <Users className="h-3.5 w-3.5 text-[#7C4DFF]" />
                         {gw.participantsCount}
                       </p>
-                    </div>
+                    </button>
                     <div className="rounded-2xl bg-[var(--bg-input)] p-2.5 text-center">
                       <p className="text-[11px] text-[var(--text-secondary)]">
                         Билетов
@@ -1287,6 +1347,11 @@ export const CreateScreen: React.FC = () => {
           )}
         </div>
       )}
+
+      <ParticipantsModal
+        giveaway={participantsTarget}
+        onClose={() => setParticipantsTarget(null)}
+      />
     </div>
   );
 };

@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   ChevronDown,
+  Clock3,
   Copy,
   Crown,
   ExternalLink,
@@ -13,6 +14,7 @@ import {
   Share2,
   ShieldCheck,
   Ticket,
+  Trash2,
   Trophy,
   UserPlus,
   Users,
@@ -20,6 +22,7 @@ import {
 import { CountdownTimer } from '../components/CountdownTimer';
 import { HumanCheckModal } from '../components/HumanCheckModal';
 import { ParallaxCover } from '../components/ParallaxCover';
+import { ParticipantsModal } from '../components/ParticipantsModal';
 import { useApp } from '../context/AppContext';
 import { openTelegramLinkSafe, setupTelegramBackButton } from '../lib/telegram';
 import { formatDateTimeRu } from '../lib/time';
@@ -37,12 +40,18 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
     requestJoinChallenge,
     joinGiveaway,
     isProActive,
+    isOwnerOf,
+    extendGiveaway,
+    finishGiveaway,
+    deleteGiveaway,
     openPaymentModal,
     getReferralLink,
     copyReferralLink,
     shareGiveawayReferral,
     showToast,
   } = useApp();
+
+  const isOwner = isOwnerOf(giveaway);
 
   const [isJoining, setIsJoining] = useState(false);
   const [hasMissingAttempt, setHasMissingAttempt] = useState(false);
@@ -51,6 +60,9 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
   const [isVerifyingHuman, setIsVerifyingHuman] = useState(false);
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [showAntiBotInfo, setShowAntiBotInfo] = useState(false);
+  const [showParticipants, setShowParticipants] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     return setupTelegramBackButton(true, closeGiveaway);
@@ -212,6 +224,116 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
         status={giveaway.status}
         variant="full"
       />
+
+      {/* Owner Control Panel directly on Detail Page */}
+      {isOwner && (
+        <section className="prism-card space-y-3 rounded-3xl border border-amber-500/30 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="gold-chip flex h-8 w-8 items-center justify-center rounded-xl text-amber-500">
+                <Crown className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-xs font-extrabold tracking-tight">
+                  Ваш розыгрыш · Управление
+                </h2>
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  Список людей, досрочный финал и удаление
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setShowParticipants(true)}
+              className="accent-pill flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold active:scale-95 transition-transform"
+            >
+              <Users className="h-3.5 w-3.5" />
+              Участники ({giveaway.participantsCount})
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                void extendGiveaway(giveaway.id, 24).catch((err) =>
+                  showToast(
+                    err instanceof Error ? err.message : 'Ошибка',
+                    'warning'
+                  )
+                )
+              }
+              className="flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--bg-input)] py-2.5 text-xs font-bold active:scale-95 transition-transform"
+            >
+              <Clock3 className="h-3.5 w-3.5 text-[#7C4DFF]" />
+              Продлить +24ч
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {isActive && (
+              <button
+                type="button"
+                onClick={() =>
+                  void finishGiveaway(giveaway.id).catch((err) =>
+                    showToast(
+                      err instanceof Error ? err.message : 'Ошибка',
+                      'warning'
+                    )
+                  )
+                }
+                className="flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-500/15 py-2.5 text-xs font-bold text-emerald-500 active:scale-95 transition-transform"
+              >
+                <Trophy className="h-3.5 w-3.5" />
+                Подвести итоги
+              </button>
+            )}
+
+            {confirmDelete ? (
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={async () => {
+                  setIsDeleting(true);
+                  try {
+                    await deleteGiveaway(giveaway.id);
+                  } catch (err) {
+                    showToast(
+                      err instanceof Error ? err.message : 'Ошибка удаления',
+                      'warning'
+                    );
+                  } finally {
+                    setIsDeleting(false);
+                    setConfirmDelete(false);
+                  }
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-2xl bg-rose-500 py-2.5 text-xs font-bold text-white active:scale-95 ${
+                  !isActive ? 'col-span-2' : ''
+                }`}
+              >
+                {isDeleting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                Точно удалить?
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className={`flex items-center justify-center gap-1.5 rounded-2xl bg-rose-500/15 py-2.5 text-xs font-bold text-rose-500 active:scale-95 transition-transform ${
+                  !isActive ? 'col-span-2' : ''
+                }`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Удалить
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Winners Podium if Ended */}
       {giveaway.status === 'ended' && giveaway.winners.length > 0 && (
@@ -495,6 +617,11 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
           setActiveChallenge(null);
           setChallengeError(null);
         }}
+      />
+
+      <ParticipantsModal
+        giveaway={showParticipants ? giveaway : null}
+        onClose={() => setShowParticipants(false)}
       />
     </div>
   );

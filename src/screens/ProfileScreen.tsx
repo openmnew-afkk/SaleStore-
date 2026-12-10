@@ -4,6 +4,8 @@ import {
   Crown,
   Disc3,
   Gift,
+  Layers,
+  Lock,
   MonitorSmartphone,
   Moon,
   Rocket,
@@ -15,6 +17,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTheme } from '../context/ThemeContext';
+import {
+  FREE_CREATOR_LAUNCHES,
+  FREE_VISIBLE_GIVEAWAYS,
+} from '../lib/constants';
 import type { ThemeMode } from '../types';
 
 const THEME_OPTIONS: Array<{
@@ -30,6 +36,8 @@ const THEME_OPTIONS: Array<{
 export const ProfileScreen: React.FC = () => {
   const {
     user,
+    giveaways,
+    createdGiveaways,
     totalTickets,
     totalWins,
     joinedCount,
@@ -40,6 +48,8 @@ export const ProfileScreen: React.FC = () => {
     supabaseConfigured,
     openWheelModal,
     openPaymentModal,
+    setActiveTab,
+    setGiveawayFilter,
   } = useApp();
   const { mode, setMode, autoDetectedTheme, snowEnabled, toggleSnow } =
     useTheme();
@@ -57,11 +67,11 @@ export const ProfileScreen: React.FC = () => {
       <header className="pt-2">
         <h1 className="text-xl font-bold tracking-tight">Профиль</h1>
         <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-          Аккаунт Telegram, статус PRO и настройки оформления
+          Аккаунт, понятные тарифы и настройки оформления PRIZMA
         </p>
       </header>
 
-      {/* User Card (Clean frosted initials fallback — no repeated D20 icon) */}
+      {/* Account Identity Card */}
       <section className="prism-card flex items-center gap-4 rounded-3xl p-5">
         {user?.photo_url ? (
           <div className="orbital-ring-frame h-16 w-16 shrink-0 rounded-[22px]">
@@ -97,18 +107,16 @@ export const ProfileScreen: React.FC = () => {
               : 'Откройте Mini App через Telegram-бота'}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {user && (
-              <span className="rounded-full bg-[#7C4DFF]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#7C4DFF]">
-                {user.role === 'creator'
-                  ? 'Организатор'
-                  : user.role === 'admin'
-                  ? 'Администратор'
-                  : 'Участник'}
-              </span>
-            )}
+            <span className="rounded-full bg-[#7C4DFF]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#7C4DFF]">
+              {createdGiveaways.length > 0 || user?.role === 'creator'
+                ? 'Организатор'
+                : user?.role === 'admin'
+                ? 'Администратор'
+                : 'Участник'}
+            </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-500">
               <CheckCircle2 className="h-3 w-3" />
-              {isTelegram ? 'Внутри Telegram' : 'Браузер'}
+              {isTelegram ? 'Telegram Mini App' : 'Браузер'}
             </span>
           </div>
         </div>
@@ -151,50 +159,103 @@ export const ProfileScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* PRO & Wheel Quick Actions */}
+      {/* Crystal-Clear Tier & Limits Overview */}
       <section className="prism-card space-y-3 rounded-3xl p-4">
         <div className="flex items-center justify-between">
-          <div>
-            <h3 className="flex items-center gap-1.5 text-sm font-bold tracking-tight">
-              <Crown className="h-4 w-4 text-amber-500" />
-              {isProActive ? 'Подписка PRIZMA PRO активна' : 'PRIZMA PRO и бонусы'}
-            </h3>
-            <p className="text-xs text-[var(--text-secondary)]">
-              {isProActive && user?.pro_until
-                ? `Действует до ${new Date(user.pro_until).toLocaleDateString('ru-RU')}`
-                : `Доступно запусков создателя: ${creatorCredits}`}
-            </p>
-          </div>
+          <h3 className="flex items-center gap-1.5 text-sm font-bold tracking-tight">
+            <Crown className="h-4 w-4 text-amber-500" />
+            Тариф и возможности
+          </h3>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+              isProActive
+                ? 'bg-emerald-500/15 text-emerald-500'
+                : 'bg-[var(--bg-input)] text-[var(--text-secondary)]'
+            }`}
+          >
+            {isProActive ? 'PRIZMA PRO' : 'Базовый'}
+          </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        {/* Participant Limit Block */}
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-input)] p-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-[#7C4DFF]">
+              <Lock className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold">
+                Сетка розыгрышей для участия
+              </p>
+              <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                {isProActive
+                  ? `Открыты все ${giveaways.length} призов и PRO-сеты`
+                  : `Бесплатно видны ${Math.min(
+                      FREE_VISIBLE_GIVEAWAYS,
+                      giveaways.length
+                    )} из ${giveaways.length} · PRO открывает все`}
+              </p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => openPaymentModal('pro_monthly')}
-            className="glow-cta flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold active:scale-95 transition-transform"
+            className="glow-cta shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold active:scale-95 transition-transform"
           >
-            <Crown className="h-3.5 w-3.5" />
-            {isProActive ? 'Продлить PRO' : 'Подключить PRO'}
+            {isProActive ? 'Продлить' : '200 ₽ / 149 ★'}
           </button>
+        </div>
 
+        {/* Creator Launch Credits Block */}
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-input)] p-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
+              <Rocket className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold">
+                Запуски для создателей
+              </p>
+              <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                Первые {FREE_CREATOR_LAUNCHES} бесплатно · осталось:{' '}
+                <strong className="text-[var(--text-primary)]">
+                  {user?.role === 'admin' ? '∞' : creatorCredits}
+                </strong>
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => openPaymentModal('creator_pro_pack')}
+            className="shrink-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-[11px] font-bold active:scale-95 transition-transform"
+          >
+            + Пакет
+          </button>
+        </div>
+
+        {/* Quick Actions Row */}
+        <div className="grid grid-cols-2 gap-2 pt-0.5">
           <button
             type="button"
             onClick={openWheelModal}
             className="flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--bg-input)] py-2.5 text-xs font-bold active:scale-95 transition-transform"
           >
             <Disc3 className="h-3.5 w-3.5 text-[#7C4DFF]" />
-            Рулетка удачи
+            Рулетка (1 друг = 1 спин)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setGiveawayFilter('mine');
+              setActiveTab('giveaways');
+            }}
+            className="flex items-center justify-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] py-2.5 text-xs font-bold active:scale-95 transition-transform"
+          >
+            <Layers className="h-3.5 w-3.5 text-[#7C4DFF]" />
+            Мои ({createdGiveaways.length})
           </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => openPaymentModal('creator_pro_pack')}
-          className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] py-2.5 text-xs font-bold active:scale-95 transition-transform"
-        >
-          <Rocket className="h-3.5 w-3.5 text-[#7C4DFF]" />
-          Пакеты запусков для создателей (Stars / СБП)
-        </button>
       </section>
 
       {/* Theme Switcher */}
@@ -239,9 +300,9 @@ export const ProfileScreen: React.FC = () => {
               <Snowflake className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-xs font-bold">Новогодний снег</p>
+              <p className="text-xs font-bold">Зимний снег</p>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Зимний эффект падающих снежинок
+                Атмосферный эффект падающих снежинок
               </p>
             </div>
           </div>
@@ -267,12 +328,14 @@ export const ProfileScreen: React.FC = () => {
       <section className="prism-card space-y-2 rounded-3xl p-4">
         <div className="flex items-center gap-2 text-sm font-bold tracking-tight">
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
-          Состояние подключения
+          Безопасность и подключение
         </div>
         <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
           Авторизация Telegram:{' '}
           <strong className="text-[var(--text-primary)]">
-            {isBackendSynced ? 'подтверждена (HMAC-SHA256)' : 'ожидает вход из Telegram'}
+            {isBackendSynced
+              ? 'подтверждена (HMAC-SHA256)'
+              : 'ожидает вход из Telegram'}
           </strong>
           . База Supabase:{' '}
           <strong className="text-[var(--text-primary)]">

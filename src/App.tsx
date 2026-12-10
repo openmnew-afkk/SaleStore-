@@ -5,6 +5,7 @@ import { LuckyWheelModal } from './components/LuckyWheelModal';
 import { PaymentModal } from './components/PaymentModal';
 import { DetailSkeleton } from './components/Skeletons';
 import { Snowfall } from './components/Snowfall';
+import { SplashLoader } from './components/SplashLoader';
 import { ToastContainer } from './components/Toast';
 import { AppProvider, useApp } from './context/AppContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
@@ -22,6 +23,7 @@ const AppShell: React.FC = () => {
     selectedGiveawayId,
     selectedGiveaway,
     closeGiveaway,
+    isAuthLoading,
     isLoadingGiveaways,
     toasts,
     dismissToast,
@@ -77,6 +79,7 @@ const AppShell: React.FC = () => {
 
   return (
     <div className="app-ambient-bg relative w-full">
+      <SplashLoader isReady={!isAuthLoading} />
       {snowEnabled && <Snowfall />}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 

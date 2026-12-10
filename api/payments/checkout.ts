@@ -25,9 +25,9 @@ const PRODUCTS: Record<ProductType, ProductSpec> = {
   pro_monthly: {
     title: 'PRIZMA PRO (30 дней)',
     description:
-      'Безлимитный доступ к закрытым PRO-розыгрышам, приоритетный бейдж и эксклюзивные призы',
-    starsAmount: 199,
-    rubAmount: 299,
+      'Открывает полный список всех розыгрышей без лимита (вместо 3), закрытые PRO-призы и бейдж PRIZMA PRO на 30 дней',
+    starsAmount: 149,
+    rubAmount: 200,
   },
   creator_standard: {
     title: '+1 запуск розыгрыша',

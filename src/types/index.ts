@@ -51,6 +51,7 @@ export interface GiveawayWinner {
 export interface Giveaway {
   id: string;
   creator_id: string;
+  creatorTelegramId: number | null;
   creatorName: string;
   creatorUsername: string | null;
   title: string;
@@ -159,6 +160,29 @@ export interface CheckoutResult {
   paymentId: string;
   invoiceUrl?: string;
   confirmationUrl?: string;
+}
+
+export interface GiveawayParticipant {
+  id: string;
+  userId: string;
+  telegramId: number;
+  firstName: string;
+  username: string | null;
+  photoUrl: string | null;
+  ticketsCount: number;
+  referralsBrought: number;
+  isWinner: boolean;
+  isHumanVerified: boolean;
+  trustScore: number;
+  createdAt: string;
+}
+
+export interface ParticipantsListResponse {
+  ok: boolean;
+  totalParticipants: number;
+  totalTickets: number;
+  verifiedCount: number;
+  participants: GiveawayParticipant[];
 }
 
 export interface StartAppPayload {
