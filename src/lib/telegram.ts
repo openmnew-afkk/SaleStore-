@@ -15,6 +15,10 @@ export function initTelegramApp(): void {
   try {
     WebApp.ready();
     WebApp.expand();
+    const tgApp = WebApp as unknown as {
+      disableVerticalSwipes?: () => void;
+    };
+    tgApp.disableVerticalSwipes?.();
   } catch {
     // Running outside Telegram
   }
@@ -56,7 +60,7 @@ export function subscribeTelegramThemeChange(
 }
 
 export function syncTelegramChromeColors(theme: ResolvedTheme): void {
-  const bg = theme === 'dark' ? '#0B0F19' : '#F4F6FC';
+  const bg = theme === 'dark' ? '#070B14' : '#F2F5FD';
   try {
     if (WebApp.isVersionAtLeast?.('6.1')) {
       WebApp.setHeaderColor(bg);

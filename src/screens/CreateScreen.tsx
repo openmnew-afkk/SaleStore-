@@ -328,7 +328,7 @@ export const CreateScreen: React.FC = () => {
       </header>
 
       {/* Segmented Switcher */}
-      <div className="glass-card grid grid-cols-2 gap-1.5 rounded-2xl border border-white/20 p-1.5 dark:border-white/10">
+      <div className="prism-card grid grid-cols-2 gap-1.5 rounded-2xl p-1.5">
         <button
           type="button"
           onClick={() => {
@@ -337,7 +337,7 @@ export const CreateScreen: React.FC = () => {
           }}
           className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95 ${
             mode === 'wizard'
-              ? 'accent-pill shadow-sm'
+              ? 'glow-cta'
               : 'text-[var(--text-secondary)]'
           }`}
         >
@@ -350,7 +350,7 @@ export const CreateScreen: React.FC = () => {
           onClick={() => setMode('manage')}
           className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95 ${
             mode === 'manage'
-              ? 'accent-pill shadow-sm'
+              ? 'glow-cta'
               : 'text-[var(--text-secondary)]'
           }`}
         >
@@ -361,8 +361,8 @@ export const CreateScreen: React.FC = () => {
 
       {mode === 'wizard' && publishResult ? (
         /* Success Screen after /api/giveaways/create */
-        <div className="glass-card space-y-4 rounded-3xl border border-white/20 p-5 text-center shadow-lg shadow-indigo-500/10 dark:border-white/10">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-emerald-500/15 text-emerald-500">
+        <div className="prism-card space-y-4 rounded-3xl p-5 text-center">
+          <div className="gold-chip mx-auto flex h-16 w-16 items-center justify-center rounded-3xl text-emerald-500">
             <CheckCircle2 className="h-8 w-8" />
           </div>
 
@@ -471,7 +471,7 @@ export const CreateScreen: React.FC = () => {
           </div>
 
           {/* Step Form Container */}
-          <div className="glass-card space-y-4 rounded-3xl border border-white/20 p-4 shadow-lg shadow-indigo-500/10 dark:border-white/10">
+          <div className="prism-card space-y-4 rounded-3xl p-4">
             {step === 1 && (
               <>
                 <div>
@@ -534,7 +534,7 @@ export const CreateScreen: React.FC = () => {
                             : 'text-[var(--text-secondary)]'
                         }`}
                       >
-                        URL
+                        Ссылка
                       </button>
                     </div>
                   </div>
@@ -831,7 +831,7 @@ export const CreateScreen: React.FC = () => {
                   type="button"
                   disabled={isPublishing}
                   onClick={() => void handlePublish()}
-                  className="accent-pill flex flex-1 items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold shadow-md active:scale-95 transition-transform disabled:opacity-70"
+                  className="glow-cta flex flex-1 items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold active:scale-95 transition-transform disabled:opacity-70"
                 >
                   {isPublishing ? (
                     <>
@@ -874,7 +874,7 @@ export const CreateScreen: React.FC = () => {
               return (
                 <div
                   key={gw.id}
-                  className="glass-card space-y-3.5 rounded-3xl border border-white/20 p-4 shadow-lg shadow-indigo-500/10 dark:border-white/10"
+                  className="prism-card space-y-3.5 rounded-3xl p-4"
                 >
                   <div className="flex items-start gap-3">
                     <img

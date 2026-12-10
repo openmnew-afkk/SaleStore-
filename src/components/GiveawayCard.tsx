@@ -35,7 +35,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
             }
           : undefined
       }
-      className={`glass-card frost-sheen group overflow-hidden rounded-3xl border border-white/25 shadow-lg shadow-indigo-500/10 transition-transform duration-200 dark:border-white/10 ${
+      className={`prism-card group overflow-hidden rounded-3xl transition-transform duration-200 ${
         onClick ? 'cursor-pointer active:scale-[0.97]' : ''
       } ${
         isCarousel ? 'w-[82vw] max-w-[330px] shrink-0 snap-center' : 'w-full'
@@ -60,8 +60,8 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
             {endBadge}
           </span>
           {giveaway.winners_count > 1 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-              <Trophy className="h-3 w-3" />
+            <span className="gold-chip inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-amber-100 backdrop-blur-md">
+              <Trophy className="h-3 w-3 text-amber-300" />
               {giveaway.winners_count}
             </span>
           )}
@@ -119,7 +119,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
             className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-transform active:scale-95 ${
               giveaway.status === 'ended'
                 ? 'bg-[var(--bg-input)] text-[var(--text-secondary)]'
-                : 'accent-pill shadow-sm'
+                : 'glow-cta'
             }`}
           >
             {giveaway.status === 'ended'

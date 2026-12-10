@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Gift } from 'lucide-react';
 import { FloatingDock } from './components/FloatingDock';
 import { DetailSkeleton } from './components/Skeletons';
@@ -25,6 +25,12 @@ const AppShell: React.FC = () => {
     dismissToast,
   } = useApp();
 
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeTab, selectedGiveawayId]);
+
   const renderMainContent = () => {
     if (selectedGiveaway) {
       return <GiveawayDetailScreen giveaway={selectedGiveaway} />;
@@ -36,7 +42,7 @@ const AppShell: React.FC = () => {
 
     if (selectedGiveawayId && !isLoadingGiveaways) {
       return (
-        <div className="glass-card mt-6 flex flex-col items-center rounded-3xl p-8 text-center">
+        <div className="prism-card mt-6 flex flex-col items-center rounded-3xl p-8 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
             <Gift className="h-6 w-6" />
           </div>
@@ -49,7 +55,7 @@ const AppShell: React.FC = () => {
           <button
             type="button"
             onClick={closeGiveaway}
-            className="accent-pill mt-4 rounded-2xl px-5 py-2.5 text-xs font-bold active:scale-95 transition-transform"
+            className="glow-cta mt-4 rounded-2xl px-5 py-2.5 text-xs font-bold active:scale-95 transition-transform"
           >
             На главную
           </button>
@@ -68,13 +74,15 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="app-ambient-bg relative min-h-[100dvh] w-full">
+    <div className="app-ambient-bg relative w-full">
       {snowEnabled && <Snowfall />}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-      <main className="relative z-20 mx-auto min-h-[100dvh] w-full max-w-[460px] px-4 pt-[max(12px,env(safe-area-inset-top))]">
-        {renderMainContent()}
-      </main>
+      <div ref={scrollRef} className="app-scroll-container relative z-20">
+        <main className="mx-auto min-h-full w-full max-w-[460px] px-4 pt-[max(12px,env(safe-area-inset-top))]">
+          {renderMainContent()}
+        </main>
+      </div>
 
       <FloatingDock activeTab={activeTab} onSelect={setActiveTab} />
     </div>

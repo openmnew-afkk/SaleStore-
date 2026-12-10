@@ -10,9 +10,10 @@ export const MINI_APP_SHORT_NAME = (
   (import.meta.env.VITE_MINI_APP_SHORT_NAME as string | undefined) || 'app'
 ).replace(/^\/+|\/+$/g, '');
 
-export const DEFAULT_COVER_URL = '/prizes/iphone-16-pro.svg';
+export const DEFAULT_COVER_URL = '/prizes/festive-crystal-gift.jpg';
 
 export const PRESET_COVERS: Array<{ label: string; url: string }> = [
+  { label: 'Новогодний кристалл', url: '/prizes/festive-crystal-gift.jpg' },
   { label: 'iPhone 16 Pro', url: '/prizes/iphone-16-pro.svg' },
   { label: 'MacBook Air', url: '/prizes/macbook-air.svg' },
   { label: 'AirPods Max', url: '/prizes/airpods-max.svg' },

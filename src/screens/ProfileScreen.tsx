@@ -55,16 +55,27 @@ export const ProfileScreen: React.FC = () => {
       </header>
 
       {/* User Card */}
-      <section className="glass-card flex items-center gap-4 rounded-3xl border border-white/20 p-5 shadow-lg shadow-indigo-500/10 dark:border-white/10">
+      <section className="prism-card flex items-center gap-4 rounded-3xl p-5">
         {user?.photo_url ? (
-          <img
-            src={user.photo_url}
-            alt={displayName}
-            className="h-16 w-16 shrink-0 rounded-[20px] object-cover shadow-md"
-          />
+          <div className="orbital-ring-frame h-16 w-16 shrink-0 rounded-[22px]">
+            <img
+              src={user.photo_url}
+              alt={displayName}
+              className="h-full w-full rounded-[20px] object-cover"
+            />
+          </div>
         ) : (
-          <div className="accent-pill flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] text-lg font-extrabold shadow-md">
-            {initials || 'GD'}
+          <div className="orbital-ring-frame h-16 w-16 shrink-0 rounded-[22px]">
+            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[20px] bg-[#070B14]">
+              <img
+                src="/brand-icon.jpg"
+                alt={displayName}
+                className="h-full w-full scale-[1.14] object-cover opacity-85"
+              />
+              <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-sm font-extrabold text-white">
+                {initials || 'GD'}
+              </span>
+            </div>
           </div>
         )}
 
@@ -91,7 +102,7 @@ export const ProfileScreen: React.FC = () => {
             )}
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-500">
               <CheckCircle2 className="h-3 w-3" />
-              {isTelegram ? 'Telegram WebApp' : 'Браузер'}
+              {isTelegram ? 'Внутри Telegram' : 'Браузер'}
             </span>
           </div>
         </div>
@@ -99,8 +110,8 @@ export const ProfileScreen: React.FC = () => {
 
       {/* Statistics */}
       <section className="grid grid-cols-3 gap-2.5">
-        <div className="glass-card rounded-3xl border border-white/20 p-3.5 text-center shadow-lg shadow-indigo-500/10 dark:border-white/10">
-          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
+        <div className="prism-card rounded-3xl p-3.5 text-center">
+          <div className="gold-chip mx-auto flex h-9 w-9 items-center justify-center rounded-2xl text-[#B45309] dark:text-[#E8C4A2]">
             <Trophy className="h-4 w-4" />
           </div>
           <p className="mt-2 text-2xl font-extrabold tabular-nums">{totalWins}</p>
@@ -109,7 +120,7 @@ export const ProfileScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="glass-card rounded-3xl border border-white/20 p-3.5 text-center shadow-lg shadow-indigo-500/10 dark:border-white/10">
+        <div className="prism-card rounded-3xl p-3.5 text-center">
           <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
             <Ticket className="h-4 w-4" />
           </div>
@@ -121,8 +132,8 @@ export const ProfileScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="glass-card rounded-3xl border border-white/20 p-3.5 text-center shadow-lg shadow-indigo-500/10 dark:border-white/10">
-          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-500/15 text-blue-500">
+        <div className="prism-card rounded-3xl p-3.5 text-center">
+          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-400">
             <Gift className="h-4 w-4" />
           </div>
           <p className="mt-2 text-2xl font-extrabold tabular-nums">
@@ -135,7 +146,7 @@ export const ProfileScreen: React.FC = () => {
       </section>
 
       {/* Theme Switcher */}
-      <section className="glass-card space-y-3 rounded-3xl border border-white/20 p-4 shadow-lg shadow-indigo-500/10 dark:border-white/10">
+      <section className="prism-card space-y-3 rounded-3xl p-4">
         <div>
           <h3 className="text-sm font-bold tracking-tight">Тема оформления</h3>
           <p className="text-xs text-[var(--text-secondary)]">
@@ -159,7 +170,7 @@ export const ProfileScreen: React.FC = () => {
                 onClick={() => setMode(id)}
                 className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all active:scale-95 ${
                   active
-                    ? 'accent-pill shadow-sm'
+                    ? 'glow-cta'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -201,7 +212,7 @@ export const ProfileScreen: React.FC = () => {
       </section>
 
       {/* Verification & Connection Status */}
-      <section className="glass-card space-y-2 rounded-3xl border border-white/20 p-4 shadow-lg shadow-indigo-500/10 dark:border-white/10">
+      <section className="prism-card space-y-2 rounded-3xl p-4">
         <div className="flex items-center gap-2 text-sm font-bold tracking-tight">
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
           Состояние подключения

@@ -84,8 +84,8 @@ export const GiveawaysScreen: React.FC = () => {
               onClick={() => setGiveawayFilter(f.id)}
               className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all active:scale-95 ${
                 active
-                  ? 'accent-pill shadow-sm'
-                  : 'glass-card text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'glow-cta'
+                  : 'prism-card text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {f.label}
@@ -98,7 +98,7 @@ export const GiveawaysScreen: React.FC = () => {
       {isLoadingGiveaways ? (
         <GiveawayListSkeleton count={3} />
       ) : filtered.length === 0 ? (
-        <div className="glass-card flex flex-col items-center justify-center rounded-3xl px-6 py-12 text-center">
+        <div className="prism-card flex flex-col items-center justify-center rounded-3xl px-6 py-12 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
             <Gift className="h-6 w-6" />
           </div>

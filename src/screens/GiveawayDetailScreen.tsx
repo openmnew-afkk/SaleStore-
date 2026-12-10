@@ -88,7 +88,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
       </div>
 
       {/* Hero Photo & Meta */}
-      <div className="glass-card overflow-hidden rounded-3xl border border-white/20 shadow-lg shadow-indigo-500/10 dark:border-white/10">
+      <div className="prism-card overflow-hidden rounded-3xl">
         <div className="relative h-56 w-full">
           <img
             src={giveaway.image_url}
@@ -101,7 +101,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
               <Users className="h-3.5 w-3.5" />
               {giveaway.participantsCount.toLocaleString('ru-RU')} участников
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 font-semibold backdrop-blur-md">
+            <span className="gold-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold text-amber-100 backdrop-blur-md">
               <Trophy className="h-3.5 w-3.5 text-amber-300" />
               {giveaway.winners_count}{' '}
               {giveaway.winners_count === 1 ? 'победитель' : 'победителей'}
@@ -133,11 +133,16 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
 
       {/* Winners Podium if Ended */}
       {giveaway.status === 'ended' && giveaway.winners.length > 0 && (
-        <section className="glass-card space-y-3 rounded-3xl p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight">
-            <Trophy className="h-4 w-4 text-amber-500" />
-            Победители розыгрыша
-          </h2>
+        <section className="prism-card space-y-3 rounded-3xl p-4">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight">
+              <Trophy className="h-4 w-4 text-amber-500" />
+              Победители розыгрыша
+            </h2>
+            <span className="gold-chip rounded-full px-2.5 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#E8C4A2]">
+              Честный выбор
+            </span>
+          </div>
 
           <div className="space-y-2">
             {giveaway.winners.map((winner, index) => (
@@ -167,7 +172,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
       )}
 
       {/* Live Sponsor Channels Checklist via Telegram getChatMember */}
-      <section className="glass-card space-y-3 rounded-3xl p-4">
+      <section className="prism-card space-y-3 rounded-3xl p-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold tracking-tight">Условия участия</h2>
@@ -267,7 +272,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
             className={`mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold transition-all active:scale-95 ${
               giveaway.userJoined
                 ? 'bg-emerald-500/15 text-emerald-500'
-                : 'accent-pill shadow-lg disabled:opacity-70'
+                : 'glow-cta disabled:opacity-70'
             }`}
           >
             {isJoining ? (
@@ -297,7 +302,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
 
       {/* Referral Block */}
       {giveaway.allow_referrals && (
-        <section className="glass-card space-y-3 rounded-3xl p-4">
+        <section className="prism-card space-y-3 rounded-3xl p-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-bold tracking-tight">
@@ -329,7 +334,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
           <button
             type="button"
             onClick={() => shareGiveawayReferral(giveaway.id)}
-            className="accent-pill flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-bold shadow-md active:scale-95 transition-transform"
+            className="glow-cta flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-bold active:scale-95 transition-transform"
           >
             <UserPlus className="h-4 w-4" />
             Пригласить друга (+1 билет)
