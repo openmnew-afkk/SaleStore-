@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomInt } from 'node:crypto';
-import { getSupabaseAdmin } from '../_lib/supabaseAdmin';
+import { getSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 import {
   parseJsonBody,
   setCorsHeaders,
   upsertTelegramUser,
   verifyTelegramInitData,
-} from '../_lib/telegramAuth';
+} from '../_lib/telegramAuth.js';
 
 interface ManageBody {
   initData?: unknown;

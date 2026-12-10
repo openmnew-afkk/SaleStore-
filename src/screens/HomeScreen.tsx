@@ -6,6 +6,7 @@ import {
   PlusCircle,
   RefreshCw,
   ShieldCheck,
+  Snowflake,
   Sparkles,
   Ticket,
   UserPlus,
@@ -13,6 +14,7 @@ import {
 import { GiveawayCard } from '../components/GiveawayCard';
 import { BalanceCardSkeleton, CarouselSkeleton } from '../components/Skeletons';
 import { useApp } from '../context/AppContext';
+import { APP_NAME, APP_TAGLINE } from '../lib/constants';
 
 export const HomeScreen: React.FC = () => {
   const {
@@ -43,26 +45,29 @@ export const HomeScreen: React.FC = () => {
       {/* Header */}
       <header className="flex items-center justify-between pt-2">
         <div className="flex items-center gap-2.5">
-          <div className="accent-pill flex h-10 w-10 items-center justify-center rounded-2xl shadow-md">
-            <Sparkles className="h-5 w-5 text-white" />
+          <div className="accent-pill relative flex h-10 w-10 items-center justify-center rounded-2xl shadow-md">
+            <Gift className="h-5 w-5 text-white" />
+            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-[9px] font-extrabold text-slate-900 shadow">
+              ❄
+            </span>
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight">SaleStore</h1>
+            <h1 className="text-lg font-bold tracking-tight">{APP_NAME}</h1>
             <p className="text-[11px] font-medium text-[var(--text-secondary)]">
-              Платформа честных розыгрышей
+              {APP_TAGLINE}
             </p>
           </div>
         </div>
 
-        <span className="glass-card inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-semibold shadow-sm dark:border-white/10">
+        <span className="glass-card festive-badge inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold shadow-sm">
           <span
             className={`h-2 w-2 rounded-full ${
               isBackendSynced
                 ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]'
-                : 'bg-indigo-500'
+                : 'bg-sky-400'
             }`}
           />
-          {isBackendSynced ? 'TG Verified' : 'Честный рандом'}
+          {isBackendSynced ? 'TG Verified' : 'Новый год 2027'}
         </span>
       </header>
 
@@ -72,7 +77,8 @@ export const HomeScreen: React.FC = () => {
       ) : (
         <section className="accent-card relative overflow-hidden rounded-3xl p-5">
           <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/15 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-12 left-8 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-12 left-8 h-32 w-32 rounded-full bg-sky-300/20 blur-2xl" />
+          <Snowflake className="pointer-events-none absolute right-4 bottom-16 h-24 w-24 rotate-12 text-white/[0.08]" />
 
           <div className="relative flex items-start justify-between">
             <div>
@@ -90,12 +96,13 @@ export const HomeScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white/15 px-3 py-1.5 text-right backdrop-blur-md">
-              <p className="text-[10px] font-medium uppercase tracking-wider text-white/80">
-                Шанс x{Math.max(1, totalTickets)}
+            <div className="rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-right backdrop-blur-md">
+              <p className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200">
+                <Sparkles className="h-2.5 w-2.5" />
+                Зимний сезон
               </p>
               <p className="text-xs font-bold text-white">
-                {joinedCount > 0 ? 'Активен' : 'Готов'}
+                Шанс x{Math.max(1, totalTickets)}
               </p>
             </div>
           </div>
@@ -161,10 +168,10 @@ export const HomeScreen: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-[17px] font-bold tracking-tight">
-              Активные розыгрыши
+              Праздничные розыгрыши
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Свайпайте, чтобы выбрать приз
+              Свайпайте, чтобы выбрать новогодний приз
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -195,15 +202,16 @@ export const HomeScreen: React.FC = () => {
         {isLoadingGiveaways ? (
           <CarouselSkeleton />
         ) : activeGiveaways.length === 0 ? (
-          <div className="glass-card flex flex-col items-center rounded-3xl p-7 text-center">
+          <div className="glass-card frost-sheen flex flex-col items-center rounded-3xl p-7 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
               <Gift className="h-6 w-6" />
             </div>
             <p className="mt-3 text-sm font-bold tracking-tight">
-              Активных розыгрышей пока нет
+              Новогодних розыгрышей пока нет
             </p>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Создайте первый розыгрыш во вкладке «Создать» и опубликуйте его в канал
+              Запустите первый праздничный розыгрыш во вкладке «Создать» и
+              опубликуйте его в свой канал
             </p>
             <button
               type="button"
@@ -229,17 +237,17 @@ export const HomeScreen: React.FC = () => {
       </section>
 
       {/* Trust & Blogger CTA */}
-      <section className="glass-card flex items-center justify-between gap-3 rounded-3xl border border-white/20 p-4 shadow-lg shadow-indigo-500/10 dark:border-white/10">
+      <section className="glass-card frost-sheen flex items-center justify-between gap-3 rounded-3xl border border-white/25 p-4 shadow-lg shadow-indigo-500/10 dark:border-white/10">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
             <h3 className="text-sm font-bold tracking-tight">
-              Живая проверка подписок
+              Честный выбор без накруток
             </h3>
             <p className="text-xs text-[var(--text-secondary)]">
-              Telegram Bot API проверяет каналы и защищает от накрутки
+              Telegram Bot API проверяет подписки в реальном времени
             </p>
           </div>
         </div>

@@ -1,6 +1,9 @@
+export const APP_NAME = 'GiftDrop';
+export const APP_TAGLINE = 'Новогодний сезон · Честные розыгрыши';
+
 export const BOT_USERNAME = (
   (import.meta.env.VITE_BOT_USERNAME as string | undefined) ||
-  'salestore_giveaway_bot'
+  'SpoonRadomiserbot'
 ).replace(/^@/, '');
 
 export const MINI_APP_SHORT_NAME = (

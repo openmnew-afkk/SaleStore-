@@ -6,20 +6,25 @@ import {
 } from '../lib/telegram';
 import type { ResolvedTheme, ThemeMode } from '../types';
 
-const STORAGE_KEY = 'salestore_theme_mode';
+const THEME_STORAGE_KEY = 'giftdrop_theme_mode';
+const SNOW_STORAGE_KEY = 'giftdrop_snow_enabled';
 
 interface ThemeContextValue {
   mode: ThemeMode;
   resolvedTheme: ResolvedTheme;
   autoDetectedTheme: ResolvedTheme;
   setMode: (mode: ThemeMode) => void;
+  snowEnabled: boolean;
+  toggleSnow: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function readStoredMode(): ThemeMode {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw =
+      localStorage.getItem(THEME_STORAGE_KEY) ||
+      localStorage.getItem('salestore_theme_mode');
     if (raw === 'light' || raw === 'dark' || raw === 'auto') {
       return raw;
     }
@@ -29,8 +34,19 @@ function readStoredMode(): ThemeMode {
   return 'auto';
 }
 
+function readStoredSnow(): boolean {
+  try {
+    const raw = localStorage.getItem(SNOW_STORAGE_KEY);
+    if (raw === 'false') return false;
+  } catch {
+    // Ignore storage access errors
+  }
+  return true;
+}
+
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [mode, setModeState] = useState<ThemeMode>(readStoredMode);
+  const [snowEnabled, setSnowEnabled] = useState<boolean>(readStoredSnow);
   const [autoDetectedTheme, setAutoDetectedTheme] = useState<ResolvedTheme>(() =>
     getTelegramColorScheme()
   );
@@ -68,10 +84,22 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setMode = (nextMode: ThemeMode) => {
     setModeState(nextMode);
     try {
-      localStorage.setItem(STORAGE_KEY, nextMode);
+      localStorage.setItem(THEME_STORAGE_KEY, nextMode);
     } catch {
       // Ignore storage access errors
     }
+  };
+
+  const toggleSnow = () => {
+    setSnowEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SNOW_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage access errors
+      }
+      return next;
+    });
   };
 
   const value = useMemo(
@@ -80,8 +108,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       resolvedTheme,
       autoDetectedTheme,
       setMode,
+      snowEnabled,
+      toggleSnow,
     }),
-    [mode, resolvedTheme, autoDetectedTheme]
+    [mode, resolvedTheme, autoDetectedTheme, snowEnabled]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

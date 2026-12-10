@@ -1,3 +1,4 @@
+import { parseLocalDateTimeToIso } from './time';
 import type {
   GiveawayDraft,
   JoinGiveawayResult,
@@ -11,7 +12,22 @@ async function postJson<T>(url: string, body: Record<string, unknown>): Promise<
     body: JSON.stringify(body),
   });
 
-  const payload = (await response.json()) as T & { ok?: boolean; error?: string };
+  const rawText = await response.text();
+  let payload: (T & { ok?: boolean; error?: string }) | null = null;
+
+  if (rawText) {
+    try {
+      payload = JSON.parse(rawText) as T & { ok?: boolean; error?: string };
+    } catch {
+      payload = null;
+    }
+  }
+
+  if (!payload) {
+    throw new Error(
+      `Сервер временно недоступен (HTTP ${response.status}). Попробуйте ещё раз.`
+    );
+  }
 
   if (!response.ok || payload.ok === false) {
     throw new Error(payload.error || `Ошибка сервера (${response.status})`);
@@ -60,7 +76,9 @@ export async function createGiveawayApi(
     description: draft.description,
     image_url: draft.image_url,
     channels: draft.channels,
-    ends_at: new Date(draft.ends_at).toISOString(),
+    ends_at:
+      parseLocalDateTimeToIso(draft.ends_at) ??
+      new Date(Date.now() + 72 * 3_600_000).toISOString(),
     winners_count: draft.winners_count,
     allow_referrals: draft.allow_referrals,
   });

@@ -1,17 +1,17 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getSupabaseAdmin } from '../_lib/supabaseAdmin';
+import { getSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 import {
   parseJsonBody,
   setCorsHeaders,
   upsertTelegramUser,
   verifyTelegramInitData,
-} from '../_lib/telegramAuth';
+} from '../_lib/telegramAuth.js';
 import {
   buildChannelUrl,
   buildMiniAppStartLink,
   extractChannelUsername,
   normalizeChatId,
-} from '../_lib/telegramBot';
+} from '../_lib/telegramBot.js';
 
 interface ChannelInput {
   id?: unknown;

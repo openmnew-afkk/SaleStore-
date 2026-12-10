@@ -74,3 +74,24 @@ export function toLocalDateTimeInputValue(date: Date): string {
   const tzOffsetMs = date.getTimezoneOffset() * 60_000;
   return new Date(date.getTime() - tzOffsetMs).toISOString().slice(0, 16);
 }
+
+export function parseLocalDateTimeToIso(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  const localMatch =
+    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(trimmed);
+  if (localMatch) {
+    const year = Number(localMatch[1]);
+    const month = Number(localMatch[2]) - 1;
+    const day = Number(localMatch[3]);
+    const hour = Number(localMatch[4]);
+    const minute = Number(localMatch[5]);
+    const second = localMatch[6] ? Number(localMatch[6]) : 0;
+    const d = new Date(year, month, day, hour, minute, second, 0);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  }
+
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}

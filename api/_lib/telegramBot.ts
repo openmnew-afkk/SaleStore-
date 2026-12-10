@@ -52,7 +52,7 @@ export function buildMiniAppStartLink(startParam: string): string {
   const botUsername = (
     process.env.BOT_USERNAME ||
     process.env.VITE_BOT_USERNAME ||
-    'salestore_giveaway_bot'
+    'SpoonRadomiserbot'
   ).replace(/^@/, '');
   const shortName = (
     process.env.MINI_APP_SHORT_NAME ||
@@ -159,7 +159,9 @@ export async function sendGiveawayChannelPost(
   };
 
   const hasRemotePhoto = Boolean(
-    input.imageUrl && /^https?:\/\//i.test(input.imageUrl)
+    input.imageUrl &&
+      /^https?:\/\//i.test(input.imageUrl) &&
+      !/\.svg(\?|$)/i.test(input.imageUrl)
   );
 
   const method = hasRemotePhoto ? 'sendPhoto' : 'sendMessage';

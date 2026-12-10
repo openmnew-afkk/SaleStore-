@@ -5,6 +5,7 @@ import {
   MonitorSmartphone,
   Moon,
   ShieldCheck,
+  Snowflake,
   Sun,
   Ticket,
   Trophy,
@@ -33,7 +34,8 @@ export const ProfileScreen: React.FC = () => {
     isBackendSynced,
     supabaseConfigured,
   } = useApp();
-  const { mode, setMode, autoDetectedTheme } = useTheme();
+  const { mode, setMode, autoDetectedTheme, snowEnabled, toggleSnow } =
+    useTheme();
 
   const displayName = user?.first_name || 'Гость';
   const initials = displayName
@@ -62,7 +64,7 @@ export const ProfileScreen: React.FC = () => {
           />
         ) : (
           <div className="accent-pill flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] text-lg font-extrabold shadow-md">
-            {initials || 'SS'}
+            {initials || 'GD'}
           </div>
         )}
 
@@ -166,6 +168,35 @@ export const ProfileScreen: React.FC = () => {
               </button>
             );
           })}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-input)] px-3.5 py-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
+              <Snowflake className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-xs font-bold">Новогодний снег</p>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                Зимний эффект падающих снежинок
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={snowEnabled}
+            onClick={toggleSnow}
+            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+              snowEnabled ? 'bg-[#7C4DFF]' : 'bg-slate-400/40'
+            }`}
+          >
+            <span
+              className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                snowEnabled ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
         </div>
       </section>
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, ChevronRight, Ticket, Trophy, Users } from 'lucide-react';
+import { DEFAULT_COVER_URL } from '../lib/constants';
 import { formatShortEndBadge } from '../lib/time';
 import { CountdownTimer } from './CountdownTimer';
 import type { Giveaway } from '../types';
@@ -34,7 +35,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
             }
           : undefined
       }
-      className={`glass-card group overflow-hidden rounded-3xl border border-white/20 shadow-lg shadow-indigo-500/10 transition-transform duration-200 dark:border-white/10 ${
+      className={`glass-card frost-sheen group overflow-hidden rounded-3xl border border-white/25 shadow-lg shadow-indigo-500/10 transition-transform duration-200 dark:border-white/10 ${
         onClick ? 'cursor-pointer active:scale-[0.97]' : ''
       } ${
         isCarousel ? 'w-[82vw] max-w-[330px] shrink-0 snap-center' : 'w-full'
@@ -44,6 +45,11 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
         <img
           src={giveaway.image_url}
           alt={giveaway.title}
+          onError={(e) => {
+            if (e.currentTarget.src !== window.location.origin + DEFAULT_COVER_URL) {
+              e.currentTarget.src = DEFAULT_COVER_URL;
+            }
+          }}
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           loading="lazy"
         />

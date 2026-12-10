@@ -372,8 +372,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         ? giveaways.find((g) => g.id === giveawayId)
         : undefined;
       const text = giveaway
-        ? `Участвуй в честном розыгрыше «${giveaway.title}»!`
-        : 'Участвуй в честных розыгрышах призов в SaleStore!';
+        ? `Участвуй в новогоднем розыгрыше «${giveaway.title}» на GiftDrop!`
+        : 'Участвуй в честных новогодних розыгрышах призов на GiftDrop!';
       hapticImpact('medium');
       shareTelegramReferral(url, text);
     },

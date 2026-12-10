@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomBytes } from 'node:crypto';
-import { getSupabaseAdmin } from '../_lib/supabaseAdmin';
+import { getSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 import {
   parseJsonBody,
   setCorsHeaders,
   upsertTelegramUser,
   verifyTelegramInitData,
-} from '../_lib/telegramAuth';
+} from '../_lib/telegramAuth.js';
 
 const ALLOWED_MIME_TO_EXT: Record<string, string> = {
   'image/jpeg': 'jpg',

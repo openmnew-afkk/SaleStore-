@@ -2,9 +2,10 @@ import React from 'react';
 import { Gift } from 'lucide-react';
 import { FloatingDock } from './components/FloatingDock';
 import { DetailSkeleton } from './components/Skeletons';
+import { Snowfall } from './components/Snowfall';
 import { ToastContainer } from './components/Toast';
 import { AppProvider, useApp } from './context/AppContext';
-import { ThemeProvider } from './context/ThemeContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { CreateScreen } from './screens/CreateScreen';
 import { GiveawayDetailScreen } from './screens/GiveawayDetailScreen';
 import { GiveawaysScreen } from './screens/GiveawaysScreen';
@@ -12,6 +13,7 @@ import { HomeScreen } from './screens/HomeScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 
 const AppShell: React.FC = () => {
+  const { snowEnabled } = useTheme();
   const {
     activeTab,
     setActiveTab,
@@ -66,10 +68,11 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="app-ambient-bg min-h-[100dvh] w-full">
+    <div className="app-ambient-bg relative min-h-[100dvh] w-full">
+      {snowEnabled && <Snowfall />}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-      <main className="mx-auto min-h-[100dvh] w-full max-w-[460px] px-4 pt-[max(12px,env(safe-area-inset-top))]">
+      <main className="relative z-20 mx-auto min-h-[100dvh] w-full max-w-[460px] px-4 pt-[max(12px,env(safe-area-inset-top))]">
         {renderMainContent()}
       </main>
 

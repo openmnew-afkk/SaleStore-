@@ -29,7 +29,7 @@ import { useApp } from '../context/AppContext';
 import { DEFAULT_COVER_URL, PRESET_COVERS } from '../lib/constants';
 import { compressImageToBase64 } from '../lib/image';
 import { shareTelegramReferral } from '../lib/telegram';
-import { formatDateTimeRu, toLocalDateTimeInputValue } from '../lib/time';
+import { formatDateTimeRu, parseLocalDateTimeToIso, toLocalDateTimeInputValue } from '../lib/time';
 import type { CreateGiveawayResult, Giveaway, GiveawayDraft } from '../types';
 
 type CreatorMode = 'wizard' | 'manage';
@@ -104,9 +104,9 @@ export const CreateScreen: React.FC = () => {
           url: `https://t.me/${clean}`,
         };
       }),
-      ends_at: draft.ends_at
-        ? new Date(draft.ends_at).toISOString()
-        : new Date(Date.now() + 72 * 3_600_000).toISOString(),
+      ends_at:
+        parseLocalDateTimeToIso(draft.ends_at) ??
+        new Date(Date.now() + 72 * 3_600_000).toISOString(),
       winners_count: draft.winners_count,
       allow_referrals: draft.allow_referrals,
       status: 'active',
@@ -155,40 +155,46 @@ export const CreateScreen: React.FC = () => {
     }
   };
 
-  const handleAddChannel = () => {
-    if (draft.channels.length >= 5) {
-      showToast('Максимум 5 каналов-спонсоров', 'warning');
-      return;
-    }
-    const rawTarget = newChannelTarget.trim();
-    if (!rawTarget) {
-      showToast('Укажите @username или ID канала (например -100...)', 'warning');
-      return;
-    }
-
-    const normalized = /^-?\d+$/.test(rawTarget)
-      ? rawTarget
-      : `@${rawTarget
+  const buildChannelEntry = (rawTarget: string, rawTitle: string) => {
+    const trimmed = rawTarget.trim();
+    if (!trimmed) return null;
+    const normalized = /^-?\d+$/.test(trimmed)
+      ? trimmed
+      : `@${trimmed
           .replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '')
           .replace(/^@/, '')
           .split(/[/?#]/)[0]}`;
 
     if (!normalized || normalized === '@') {
+      return null;
+    }
+
+    return {
+      id: `ch-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      title: rawTitle.trim() || normalized,
+      chat_id: normalized,
+    };
+  };
+
+  const handleAddChannel = () => {
+    if (draft.channels.length >= 5) {
+      showToast('Максимум 5 каналов-спонсоров', 'warning');
+      return;
+    }
+    if (!newChannelTarget.trim()) {
+      showToast('Укажите @username или ID канала (например -100...)', 'warning');
+      return;
+    }
+
+    const entry = buildChannelEntry(newChannelTarget, newChannelTitle);
+    if (!entry) {
       showToast('Некорректный адрес канала', 'warning');
       return;
     }
 
-    const title = newChannelTitle.trim() || normalized;
     setDraft((prev) => ({
       ...prev,
-      channels: [
-        ...prev.channels,
-        {
-          id: `ch-${Date.now().toString(36)}`,
-          title,
-          chat_id: normalized,
-        },
-      ],
+      channels: [...prev.channels, entry],
     }));
     setNewChannelTitle('');
     setNewChannelTarget('');
@@ -201,6 +207,23 @@ export const CreateScreen: React.FC = () => {
     }));
   };
 
+  const commitPendingChannelIfAny = (): GiveawayDraft => {
+    if (newChannelTarget.trim() && draft.channels.length < 5) {
+      const pending = buildChannelEntry(newChannelTarget, newChannelTitle);
+      if (pending) {
+        const nextDraft: GiveawayDraft = {
+          ...draft,
+          channels: [...draft.channels, pending],
+        };
+        setDraft(nextDraft);
+        setNewChannelTitle('');
+        setNewChannelTarget('');
+        return nextDraft;
+      }
+    }
+    return draft;
+  };
+
   const handleNextStep = () => {
     if (step === 1) {
       if (draft.title.trim().length < 2) {
@@ -211,7 +234,8 @@ export const CreateScreen: React.FC = () => {
       return;
     }
     if (step === 2) {
-      if (draft.channels.length < 1) {
+      const nextDraft = commitPendingChannelIfAny();
+      if (nextDraft.channels.length < 1) {
         showToast('Добавьте хотя бы 1 канал-спонсор', 'warning');
         return;
       }
@@ -220,24 +244,26 @@ export const CreateScreen: React.FC = () => {
   };
 
   const handlePublish = async () => {
-    if (draft.title.trim().length < 2) {
+    const activeDraft = commitPendingChannelIfAny();
+    if (activeDraft.title.trim().length < 2) {
       setStep(1);
       showToast('Введите название приза', 'warning');
       return;
     }
-    if (draft.channels.length < 1) {
+    if (activeDraft.channels.length < 1) {
       setStep(2);
       showToast('Добавьте от 1 до 5 каналов-спонсоров', 'warning');
       return;
     }
-    if (!draft.ends_at || new Date(draft.ends_at).getTime() <= Date.now()) {
+    const endsAtIso = parseLocalDateTimeToIso(activeDraft.ends_at);
+    if (!endsAtIso || new Date(endsAtIso).getTime() <= Date.now()) {
       showToast('Дата завершения должна быть в будущем', 'warning');
       return;
     }
 
     setIsPublishing(true);
     try {
-      const created = await createGiveaway(draft);
+      const created = await createGiveaway({ ...activeDraft, ends_at: endsAtIso });
       setPublishResult(created);
       setDraft({
         title: '',
@@ -643,7 +669,7 @@ export const CreateScreen: React.FC = () => {
                       type="text"
                       value={newChannelTitle}
                       onChange={(e) => setNewChannelTitle(e.target.value)}
-                      placeholder="Название канала (например: SaleStore News)"
+                      placeholder="Название канала (например: GiftDrop News)"
                       className="glass-input w-full rounded-xl px-3 py-2.5 text-xs font-medium"
                     />
                     <div className="flex gap-2">
@@ -651,6 +677,12 @@ export const CreateScreen: React.FC = () => {
                         type="text"
                         value={newChannelTarget}
                         onChange={(e) => setNewChannelTarget(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddChannel();
+                          }
+                        }}
                         placeholder="@username или ID (-100...)"
                         className="glass-input flex-1 rounded-xl px-3 py-2.5 text-xs font-medium"
                       />
