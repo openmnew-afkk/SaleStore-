@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="55%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="star" x1="290" y1="115" x2="510" y2="355" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E0E7FF"/>
+      <stop offset="100%" stop-color="#FBCFE8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="400" cy="235" r="180" fill="#FFFFFF" fill-opacity="0.12"/>
+  <circle cx="400" cy="235" r="130" fill="#FFFFFF" fill-opacity="0.1"/>
+  <path d="M400 112 L434 186 L515 196 L455 252 L471 332 L400 293 L329 332 L345 252 L285 196 L366 186 Z" fill="url(#star)"/>
+  <circle cx="570" cy="130" r="10" fill="#FFFFFF" fill-opacity="0.6"/>
+  <circle cx="220" cy="340" r="14" fill="#FFFFFF" fill-opacity="0.4"/>
+  <circle cx="595" cy="325" r="7" fill="#FFFFFF" fill-opacity="0.5"/>
+  <text x="400" y="438" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.92" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="600" letter-spacing="2">TELEGRAM PREMIUM 12M</text>
+</svg>

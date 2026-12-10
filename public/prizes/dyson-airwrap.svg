@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4C1D95"/>
+      <stop offset="50%" stop-color="#7E22CE"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </linearGradient>
+    <linearGradient id="body" x1="360" y1="90" x2="440" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="45%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="400" cy="240" r="185" fill="#FFFFFF" fill-opacity="0.1"/>
+  <rect x="372" y="165" width="56" height="215" rx="26" fill="#334155"/>
+  <rect x="376" y="88" width="48" height="92" rx="16" fill="url(#body)"/>
+  <rect x="366" y="218" width="68" height="16" rx="8" fill="#F43F5E"/>
+  <circle cx="400" cy="264" r="10" fill="#94A3B8"/>
+  <circle cx="400" cy="296" r="10" fill="#94A3B8"/>
+  <circle cx="300" cy="180" r="24" fill="#FFFFFF" fill-opacity="0.14"/>
+  <circle cx="510" cy="285" r="32" fill="#FFFFFF" fill-opacity="0.12"/>
+  <text x="400" y="442" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.9" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="600" letter-spacing="2">DYSON AIRWRAP COMPLETE</text>
+</svg>

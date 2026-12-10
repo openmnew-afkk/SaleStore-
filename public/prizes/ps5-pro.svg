@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090D16"/>
+      <stop offset="50%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="400" cy="245" r="190" fill="#3B82F6" fill-opacity="0.18"/>
+  <path d="M325 104 C345 96 368 94 378 94 L378 376 L325 376 C312 376 306 364 309 348 L325 104 Z" fill="#F8FAFC"/>
+  <path d="M475 104 C455 96 432 94 422 94 L422 376 L475 376 C488 376 494 364 491 348 L475 104 Z" fill="#E2E8F0"/>
+  <rect x="374" y="96" width="52" height="280" rx="10" fill="#0F172A"/>
+  <rect x="366" y="122" width="6" height="190" rx="3" fill="#38BDF8"/>
+  <rect x="428" y="122" width="6" height="190" rx="3" fill="#38BDF8"/>
+  <rect x="315" y="232" width="170" height="10" rx="5" fill="#0F172A"/>
+  <ellipse cx="400" cy="382" rx="115" ry="12" fill="#020617" fill-opacity="0.6"/>
+  <text x="400" y="446" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.9" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="600" letter-spacing="2">PLAYSTATION 5 PRO</text>
+</svg>
