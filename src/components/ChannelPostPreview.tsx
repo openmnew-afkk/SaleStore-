@@ -1,5 +1,7 @@
 import React from 'react';
-import { ExternalLink, Eye, Send, ShieldCheck } from 'lucide-react';
+import { ExternalLink, Eye } from 'lucide-react';
+import { DEFAULT_COVER_URL } from '../lib/constants';
+import { SendChannelIcon, ShieldGlassIcon } from './AppIcons';
 import { ParallaxCover } from './ParallaxCover';
 
 interface ChannelPostPreviewProps {
@@ -10,6 +12,7 @@ interface ChannelPostPreviewProps {
   winnersCount: number;
   endsAt: string;
   allowReferrals: boolean;
+  useParallax?: boolean;
   channelHandle?: string;
 }
 
@@ -21,6 +24,7 @@ export const ChannelPostPreview: React.FC<ChannelPostPreviewProps> = ({
   winnersCount,
   endsAt,
   allowReferrals,
+  useParallax = true,
   channelHandle,
 }) => {
   const formattedEnd = (() => {
@@ -55,7 +59,7 @@ export const ChannelPostPreview: React.FC<ChannelPostPreviewProps> = ({
     <div className="prism-card overflow-hidden rounded-3xl p-3.5">
       <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#38BDF8]">
-          <Send className="h-3.5 w-3.5" />
+          <SendChannelIcon className="h-3.5 w-3.5" />
           Предпросмотр поста в Telegram
         </span>
         <span className="max-w-[48%] truncate rounded-full bg-[var(--bg-input)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
@@ -78,12 +82,20 @@ export const ChannelPostPreview: React.FC<ChannelPostPreviewProps> = ({
         </div>
 
         <div className="relative h-40 w-full overflow-hidden bg-slate-950">
-          <ParallaxCover
-            src={imageUrl}
-            alt={title}
-            className="h-full w-full"
-            interactive={false}
-          />
+          {useParallax ? (
+            <ParallaxCover
+              src={imageUrl}
+              alt={title}
+              className="h-full w-full"
+              interactive={false}
+            />
+          ) : (
+            <img
+              src={imageUrl || DEFAULT_COVER_URL}
+              alt={title}
+              className="h-full w-full object-cover"
+            />
+          )}
         </div>
 
         <div className="space-y-2 p-3.5 text-[12px] leading-relaxed text-slate-100">
@@ -116,7 +128,7 @@ export const ChannelPostPreview: React.FC<ChannelPostPreviewProps> = ({
               ⏰ Итоги: <strong className="text-white">{formattedEnd} МСК</strong>
             </p>
             <p className="inline-flex items-center gap-1 text-emerald-300">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              <ShieldGlassIcon className="h-3.5 w-3.5 shrink-0" />
               Автопроверка подписок и защита от ботов
             </p>
             {allowReferrals && (

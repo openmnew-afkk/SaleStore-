@@ -6,27 +6,30 @@ import {
   ChevronDown,
   Clock3,
   Copy,
-  Crown,
   ExternalLink,
   Eye,
   Flame,
   Loader2,
   RefreshCw,
-  Send,
   Share2,
-  ShieldCheck,
-  Ticket,
   Trash2,
-  Trophy,
   UserPlus,
   Users,
 } from 'lucide-react';
+import {
+  CrownGlassIcon,
+  SendChannelIcon,
+  ShieldGlassIcon,
+  TicketGlossIcon,
+  TrophyGlossIcon,
+} from '../components/AppIcons';
 import { ChannelPostPreview } from '../components/ChannelPostPreview';
 import { CountdownTimer } from '../components/CountdownTimer';
 import { HumanCheckModal } from '../components/HumanCheckModal';
 import { ParallaxCover } from '../components/ParallaxCover';
 import { ParticipantsModal } from '../components/ParticipantsModal';
 import { useApp } from '../context/AppContext';
+import { DEFAULT_COVER_URL } from '../lib/constants';
 import { openTelegramLinkSafe, setupTelegramBackButton } from '../lib/telegram';
 import { formatDateTimeRu } from '../lib/time';
 import type { Giveaway, HumanChallengePayload } from '../types';
@@ -182,13 +185,21 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
       {/* Hero Photo & Meta */}
       <div className="prism-card overflow-hidden rounded-3xl">
         <div className="relative h-60 w-full">
-          <ParallaxCover
-            src={giveaway.image_url}
-            alt={giveaway.title}
-            className="h-full w-full"
-            showBadge
-            interactive
-          />
+          {giveaway.use_parallax !== false ? (
+            <ParallaxCover
+              src={giveaway.image_url}
+              alt={giveaway.title}
+              className="h-full w-full"
+              showBadge
+              interactive
+            />
+          ) : (
+            <img
+              src={giveaway.image_url || DEFAULT_COVER_URL}
+              alt={giveaway.title}
+              className="h-full w-full object-cover"
+            />
+          )}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
           <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-white">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 font-semibold backdrop-blur-md">
@@ -196,7 +207,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
               {giveaway.participantsCount.toLocaleString('ru-RU')} участников
             </span>
             <span className="gold-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold text-amber-100 backdrop-blur-md">
-              <Trophy className="h-3.5 w-3.5 text-amber-300" />
+              <TrophyGlossIcon className="h-3.5 w-3.5 text-amber-300" />
               {giveaway.winners_count}{' '}
               {giveaway.winners_count === 1 ? 'победитель' : 'победителей'}
             </span>
@@ -213,7 +224,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
             )}
             {giveaway.is_pro_only && (
               <span className="inline-flex items-center gap-1 rounded-full bg-violet-600/20 px-2.5 py-0.5 text-[10px] font-bold text-violet-400">
-                <Crown className="h-3 w-3" />
+                <CrownGlassIcon className="h-3 w-3" />
                 Только для PRIZMA PRO
               </span>
             )}
@@ -245,7 +256,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="gold-chip flex h-8 w-8 items-center justify-center rounded-xl text-amber-500">
-                <Crown className="h-4 w-4" />
+                <CrownGlassIcon className="h-4 w-4" />
               </div>
               <div>
                 <h2 className="text-xs font-extrabold tracking-tight">
@@ -299,7 +310,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
                 }
                 className="flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-500/15 py-2.5 text-xs font-bold text-emerald-500 active:scale-95 transition-transform"
               >
-                <Trophy className="h-3.5 w-3.5" />
+                <TrophyGlossIcon className="h-3.5 w-3.5" />
                 Подвести итоги
               </button>
             )}
@@ -397,7 +408,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
                 {isPublishingPost ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Send className="h-3.5 w-3.5" />
+                  <SendChannelIcon className="h-3.5 w-3.5" />
                 )}
                 Отправить пост в канал
               </button>
@@ -413,6 +424,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
                   winnersCount={giveaway.winners_count}
                   endsAt={giveaway.ends_at}
                   allowReferrals={giveaway.allow_referrals}
+                  useParallax={giveaway.use_parallax !== false}
                   channelHandle={channelTarget}
                 />
               </div>
@@ -426,7 +438,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
         <section className="prism-card space-y-3 rounded-3xl p-4">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight">
-              <Trophy className="h-4 w-4 text-amber-500" />
+              <TrophyGlossIcon className="h-4 w-4 text-amber-500" />
               Победители розыгрыша
             </h2>
             <span className="gold-chip rounded-full px-2.5 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#E8C4A2]">
@@ -452,7 +464,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#7C4DFF]">
-                  <Ticket className="h-3.5 w-3.5" />
+                  <TicketGlossIcon className="h-3.5 w-3.5" />
                   {winner.tickets}
                 </span>
               </div>
@@ -560,7 +572,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
             onClick={() => openPaymentModal('pro_monthly')}
             className="glow-cta mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold active:scale-95 transition-transform"
           >
-            <Crown className="h-5 w-5 text-amber-200" />
+            <CrownGlassIcon className="h-5 w-5 text-amber-200" />
             Открыть доступ с PRIZMA PRO
           </button>
         ) : (
@@ -592,7 +604,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
                 </>
               ) : (
                 <>
-                  <Ticket className="h-5 w-5" />
+                  <TicketGlossIcon className="h-5 w-5" />
                   Участвовать
                 </>
               )}
@@ -610,7 +622,7 @@ export const GiveawayDetailScreen: React.FC<GiveawayDetailScreenProps> = ({
         >
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
-              <ShieldCheck className="h-4 w-4" />
+              <ShieldGlassIcon className="h-4 w-4" />
             </div>
             <div>
               <p className="text-xs font-bold tracking-tight">

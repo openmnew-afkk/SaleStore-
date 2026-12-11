@@ -7,6 +7,9 @@ import {
   upsertTelegramUser,
   verifyTelegramInitData,
 } from '../_lib/telegramAuth.js';
+import { ensureTelegramPaymentWebhook } from '../_lib/telegramBot.js';
+
+let webhookEnsuredInWarmLambda = false;
 
 type ProductType =
   | 'pro_monthly'
@@ -54,6 +57,8 @@ const PRODUCTS: Record<ProductType, ProductSpec> = {
 
 interface CheckoutBody {
   initData?: unknown;
+  action?: unknown;
+  paymentId?: unknown;
   provider?: unknown;
   productType?: unknown;
   targetGiveawayId?: unknown;
@@ -89,6 +94,46 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ ok: false, error: 'Missing initData' });
   }
 
+  const supabase = getSupabaseAdmin();
+  let dbUser;
+
+  try {
+    const verified = verifyTelegramInitData(body.initData, botToken);
+    dbUser = await upsertTelegramUser(supabase, verified.user);
+  } catch (err) {
+    return res.status(401).json({
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unauthorized',
+    });
+  }
+
+  if (body.action === 'status') {
+    const paymentId =
+      typeof body.paymentId === 'string' ? body.paymentId.trim() : '';
+    if (!paymentId) {
+      return res.status(400).json({ ok: false, error: 'Missing paymentId' });
+    }
+    const { data: paymentRow, error: payErr } = await supabase
+      .from('payments')
+      .select('id, status, paid_at, product_type, amount, currency')
+      .eq('id', paymentId)
+      .eq('user_id', dbUser.id)
+      .maybeSingle();
+
+    if (payErr || !paymentRow) {
+      return res.status(404).json({ ok: false, error: 'Платёж не найден' });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      status: paymentRow.status,
+      paidAt: paymentRow.paid_at,
+      productType: paymentRow.product_type,
+      amount: paymentRow.amount,
+      currency: paymentRow.currency,
+    });
+  }
+
   const provider =
     body.provider === 'telegram_stars' || body.provider === 'sbp'
       ? body.provider
@@ -115,19 +160,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({
       ok: false,
       error: 'Выберите розыгрыш для продвижения в ТОП',
-    });
-  }
-
-  const supabase = getSupabaseAdmin();
-  let dbUser;
-
-  try {
-    const verified = verifyTelegramInitData(body.initData, botToken);
-    dbUser = await upsertTelegramUser(supabase, verified.user);
-  } catch (err) {
-    return res.status(401).json({
-      ok: false,
-      error: err instanceof Error ? err.message : 'Unauthorized',
     });
   }
 
@@ -230,6 +262,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   // Telegram Stars (XTR)
+  if (!webhookEnsuredInWarmLambda) {
+    try {
+      const hostHeader = req.headers.host;
+      const webhookBase = hostHeader
+        ? `https://${hostHeader}`
+        : 'https://salestore-giveaways.vercel.app';
+      const hookRes = await ensureTelegramPaymentWebhook(
+        botToken,
+        `${webhookBase}/api/payments/webhook`
+      );
+      if (hookRes.ok) {
+        webhookEnsuredInWarmLambda = true;
+      }
+    } catch {
+      // Never block invoice creation if webhook check briefly fails
+    }
+  }
+
   const { data: payment, error: insertError } = await supabase
     .from('payments')
     .insert({

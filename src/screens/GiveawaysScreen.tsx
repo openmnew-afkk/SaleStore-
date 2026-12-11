@@ -1,6 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Crown, Lock, PlusCircle, RefreshCw, Search } from 'lucide-react';
-import { GiftGlassIcon } from '../components/AppIcons';
+import { Lock, PlusCircle, Search } from 'lucide-react';
+import {
+  CrownGlassIcon,
+  LuxuryGiftIcon,
+  RefreshGlassIcon,
+} from '../components/AppIcons';
 import { GiveawayCard } from '../components/GiveawayCard';
 import { GiveawayListSkeleton } from '../components/Skeletons';
 import { useApp } from '../context/AppContext';
@@ -56,11 +60,16 @@ export const GiveawaysScreen: React.FC = () => {
   return (
     <div className="space-y-4 pb-28">
       <header className="flex items-start justify-between pt-2">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Розыгрыши</h1>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Выбирайте призы, подписывайтесь и копите билеты
-          </p>
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#7B5CFF]/10">
+            <LuxuryGiftIcon className="h-9 w-9" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight">Розыгрыши</h1>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              Выбирайте призы, подписывайтесь и копите билеты
+            </p>
+          </div>
         </div>
         <button
           type="button"
@@ -68,7 +77,7 @@ export const GiveawaysScreen: React.FC = () => {
           aria-label="Обновить розыгрыши"
           className="liquid-btn rounded-full p-2.5 text-[var(--text-secondary)]"
         >
-          <RefreshCw
+          <RefreshGlassIcon
             className={`h-4 w-4 ${isLoadingGiveaways ? 'animate-spin' : ''}`}
           />
         </button>
@@ -128,7 +137,7 @@ export const GiveawaysScreen: React.FC = () => {
             onClick={() => openPaymentModal('pro_monthly')}
             className="liquid-btn-accent inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-[11px] font-bold"
           >
-            <Crown className="h-3.5 w-3.5" />
+            <CrownGlassIcon className="h-3.5 w-3.5" />
             Открыть
           </button>
         </section>
@@ -139,8 +148,8 @@ export const GiveawaysScreen: React.FC = () => {
         <GiveawayListSkeleton count={3} />
       ) : filtered.length === 0 ? (
         <div className="prism-card flex flex-col items-center justify-center px-6 py-10 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7B5CFF]/12 text-[#7B5CFF]">
-            <GiftGlassIcon className="h-8 w-8" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#7B5CFF]/10">
+            <LuxuryGiftIcon className="h-12 w-12" />
           </div>
           <p className="mt-3 text-base font-extrabold tracking-tight">
             Подходящих розыгрышей нет

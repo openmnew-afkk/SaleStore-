@@ -1,11 +1,13 @@
 import React, { useEffect, useRef } from 'react';
-import { Gift } from 'lucide-react';
+import { AdminPanelModal } from './components/AdminPanelModal';
+import { LuxuryGiftIcon } from './components/AppIcons';
 import { FloatingDock } from './components/FloatingDock';
 import { LuckyWheelModal } from './components/LuckyWheelModal';
 import { PaymentModal } from './components/PaymentModal';
 import { DetailSkeleton } from './components/Skeletons';
 import { Snowfall } from './components/Snowfall';
 import { SplashLoader } from './components/SplashLoader';
+import { SupportModal } from './components/SupportModal';
 import { ToastContainer } from './components/Toast';
 import { AppProvider, useApp } from './context/AppContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
@@ -47,8 +49,8 @@ const AppShell: React.FC = () => {
     if (selectedGiveawayId && !isLoadingGiveaways) {
       return (
         <div className="prism-card mt-6 flex flex-col items-center rounded-3xl p-8 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
-            <Gift className="h-6 w-6" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#7C4DFF]/12">
+            <LuxuryGiftIcon className="h-12 w-12" />
           </div>
           <h2 className="mt-3 text-base font-bold tracking-tight">
             Розыгрыш не найден
@@ -98,6 +100,8 @@ const AppShell: React.FC = () => {
       <FloatingDock activeTab={activeTab} onSelect={setActiveTab} />
       <LuckyWheelModal />
       <PaymentModal />
+      <SupportModal />
+      <AdminPanelModal />
     </div>
   );
 };

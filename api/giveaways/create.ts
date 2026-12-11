@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 import {
+  OWNER_ADMIN_TELEGRAM_ID,
   parseJsonBody,
   setCorsHeaders,
   upsertTelegramUser,
@@ -9,8 +10,10 @@ import {
 import {
   buildChannelUrl,
   buildMiniAppStartLink,
+  escapeHtml,
   extractChannelUsername,
   normalizeChatId,
+  sendTelegramDirectMessage,
 } from '../_lib/telegramBot.js';
 
 interface ChannelInput {
@@ -32,6 +35,7 @@ interface CreateGiveawayBody {
   allow_referrals?: unknown;
   is_pro_only?: unknown;
   is_featured?: unknown;
+  use_parallax?: unknown;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -155,6 +159,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     typeof body.is_pro_only === 'boolean' ? body.is_pro_only : false;
   const isFeatured =
     typeof body.is_featured === 'boolean' ? body.is_featured : false;
+  const useParallax =
+    typeof body.use_parallax === 'boolean' ? body.use_parallax : true;
 
   const supabase = getSupabaseAdmin();
   let user;
@@ -207,6 +213,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       allow_referrals: allowReferrals,
       is_pro_only: isProOnly,
       is_featured: isFeatured && user.role === 'admin',
+      use_parallax: useParallax,
       tier: isProOnly ? 'pro' : 'standard',
       status: 'active',
     })
@@ -221,6 +228,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const shareUrl = buildMiniAppStartLink(`g_${created.id as string}`);
+
+  if (user.telegram_id !== OWNER_ADMIN_TELEGRAM_ID) {
+    const creatorLabel = user.username
+      ? `@${escapeHtml(user.username)}`
+      : `${escapeHtml(user.first_name)} (ID ${user.telegram_id})`;
+    await sendTelegramDirectMessage(
+      botToken,
+      OWNER_ADMIN_TELEGRAM_ID,
+      `🎁 <b>Новый розыгрыш в PRIZMA!</b>\n\n` +
+        `🏆 Приз: <b>${escapeHtml(title)}</b>\n` +
+        `👤 Создатель: ${creatorLabel}\n` +
+        `📌 Каналов: <b>${normalizedChannels.length}</b> · Победителей: <b>${winnersCount}</b>`,
+      {
+        inline_keyboard: [[{ text: '👀 Открыть розыгрыш', url: shareUrl }]],
+      }
+    );
+  }
 
   return res.status(200).json({
     ok: true,

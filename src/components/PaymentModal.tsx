@@ -1,17 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
-  Crown,
-  Landmark,
   Loader2,
-  Rocket,
-  Sparkles,
-  Star,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { createCheckoutApi } from '../lib/api';
+import { checkPaymentStatusApi, createCheckoutApi } from '../lib/api';
 import { openTelegramInvoice, openTelegramLinkSafe } from '../lib/telegram';
+import {
+  CrownGlassIcon,
+  RocketGlassIcon,
+  SbpBankIcon,
+  SparkleStarIcon,
+  StarsGlowIcon,
+} from './AppIcons';
 import type { PaymentProvider, ProductType } from '../types';
 
 const PRODUCT_CARDS: Record<
@@ -85,7 +87,10 @@ export const PaymentModal: React.FC = () => {
   );
   const [loadingProvider, setLoadingProvider] =
     useState<PaymentProvider | null>(null);
+  const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [flashSuccess, setFlashSuccess] = useState(false);
+  const [confirmedNote, setConfirmedNote] = useState<string | null>(null);
+  const pollCancelledRef = useRef(false);
 
   const flashRays = useMemo(
     () =>
@@ -105,8 +110,13 @@ export const PaymentModal: React.FC = () => {
 
   React.useEffect(() => {
     if (paymentModal.open) {
+      pollCancelledRef.current = false;
       setSelectedProduct(paymentModal.productType);
       setFlashSuccess(false);
+      setIsConfirmingPayment(false);
+      setConfirmedNote(null);
+    } else {
+      pollCancelledRef.current = true;
     }
   }, [paymentModal.open, paymentModal.productType]);
 
@@ -114,18 +124,55 @@ export const PaymentModal: React.FC = () => {
 
   const currentSpec = PRODUCT_CARDS[selectedProduct];
 
-  const triggerSuccessFlash = () => {
+  const triggerSuccessFlash = (credited: boolean) => {
+    setIsConfirmingPayment(false);
     setFlashSuccess(true);
+    setConfirmedNote(
+      credited
+        ? `${currentSpec.title} уже зачислен и активирован в вашем аккаунте!`
+        : 'Платёж получен от Telegram — статус обновится в профиле в течение пары секунд.'
+    );
     void refreshUserProfile();
     void refreshGiveaways();
     window.setTimeout(() => {
-      setFlashSuccess(false);
-      closePaymentModal();
-    }, 1500);
+      if (!pollCancelledRef.current) {
+        setFlashSuccess(false);
+        closePaymentModal();
+      }
+    }, 1800);
+  };
+
+  const pollPaymentConfirmation = async (paymentId: string) => {
+    setIsConfirmingPayment(true);
+    let confirmed = false;
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (pollCancelledRef.current) return;
+      try {
+        const statusRes = await checkPaymentStatusApi(initData, paymentId);
+        if (statusRes.status === 'paid') {
+          confirmed = true;
+          break;
+        }
+      } catch {
+        // Retry softly while Telegram webhook delivers update
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 800));
+    }
+
+    if (pollCancelledRef.current) return;
+    await Promise.all([refreshUserProfile(), refreshGiveaways()]);
+    showToast(
+      confirmed
+        ? 'Оплата подтверждена и сразу зачислена!'
+        : 'Оплата прошла — обновляем профиль...',
+      confirmed ? 'success' : 'info'
+    );
+    triggerSuccessFlash(confirmed);
   };
 
   const handlePay = async (provider: PaymentProvider) => {
-    if (loadingProvider || flashSuccess) return;
+    if (loadingProvider || isConfirmingPayment || flashSuccess) return;
     if (!initData) {
       showToast('Откройте Mini App внутри Telegram для оплаты', 'warning');
       return;
@@ -143,8 +190,7 @@ export const PaymentModal: React.FC = () => {
       if (provider === 'telegram_stars' && checkout.invoiceUrl) {
         openTelegramInvoice(checkout.invoiceUrl, (status) => {
           if (status === 'paid') {
-            showToast('Оплата Telegram Stars прошла успешно!', 'success');
-            triggerSuccessFlash();
+            void pollPaymentConfirmation(checkout.paymentId);
           } else if (status === 'cancelled') {
             showToast('Оплата отменена', 'info');
           } else if (status === 'failed') {
@@ -177,7 +223,19 @@ export const PaymentModal: React.FC = () => {
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center"
     >
       <div className="prism-card relative w-full max-w-[430px] overflow-hidden rounded-3xl p-5">
-        {flashSuccess ? (
+        {isConfirmingPayment ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="liquid-btn-accent flex h-14 w-14 items-center justify-center rounded-3xl">
+              <Loader2 className="h-7 w-7 animate-spin text-white" />
+            </div>
+            <h3 className="mt-4 text-base font-extrabold tracking-tight">
+              Подтверждаем зачисление...
+            </h3>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Проверяем ответ платежа и сразу активируем тариф в аккаунте
+            </p>
+          </div>
+        ) : flashSuccess ? (
           <div className="relative flex flex-col items-center justify-center py-10 text-center">
             {/* Prism Flash & Shockwave Ring */}
             <div
@@ -208,7 +266,7 @@ export const PaymentModal: React.FC = () => {
               Оплата подтверждена!
             </h3>
             <p className="relative z-10 mt-1 text-xs text-[var(--text-secondary)]">
-              {currentSpec.title} уже активирован в вашем аккаунте
+              {confirmedNote || `${currentSpec.title} уже активирован в вашем аккаунте`}
             </p>
           </div>
         ) : (
@@ -217,9 +275,9 @@ export const PaymentModal: React.FC = () => {
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="gold-chip flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[#B45309] dark:text-[#E8C4A2]">
                   {selectedProduct === 'pro_monthly' ? (
-                    <Crown className="h-5 w-5" />
+                    <CrownGlassIcon className="h-5 w-5" />
                   ) : (
-                    <Rocket className="h-5 w-5" />
+                    <RocketGlassIcon className="h-5 w-5" />
                   )}
                 </div>
                 <div className="min-w-0">
@@ -287,7 +345,7 @@ export const PaymentModal: React.FC = () => {
                   {loadingProvider === 'telegram_stars' ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Star className="h-4 w-4 fill-amber-300 text-amber-300" />
+                    <StarsGlowIcon className="h-4 w-4 text-amber-200" />
                   )}
                   Оплатить Telegram Stars
                 </span>
@@ -306,7 +364,7 @@ export const PaymentModal: React.FC = () => {
                   {loadingProvider === 'sbp' ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Landmark className="h-4 w-4 text-emerald-500" />
+                    <SbpBankIcon className="h-4 w-4 text-emerald-500" />
                   )}
                   Оплатить по СБП (QR)
                 </span>
@@ -317,8 +375,8 @@ export const PaymentModal: React.FC = () => {
             </div>
 
             <p className="mt-3 flex items-center justify-center gap-1 text-center text-[10px] text-[var(--text-secondary)]">
-              <Sparkles className="h-3 w-3 text-[#7C4DFF]" />
-              Мгновенная активация сразу после подтверждения платежа
+              <SparkleStarIcon className="h-3 w-3 text-[#7C4DFF]" />
+              Оплата через Telegram Stars зачисляется автоматически сразу после подтверждения
             </p>
           </>
         )}

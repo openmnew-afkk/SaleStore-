@@ -2,16 +2,19 @@ import React from 'react';
 import {
   CheckCircle2,
   ChevronRight,
-  Crown,
   Flame,
-  Layers,
   Lock,
-  Trophy,
   Users,
 } from 'lucide-react';
-import { findParallaxPreset } from '../lib/constants';
+import { DEFAULT_COVER_URL, findParallaxPreset } from '../lib/constants';
 import { formatShortEndBadge } from '../lib/time';
-import { GiftGlassIcon, TicketGlossIcon } from './AppIcons';
+import {
+  CrownGlassIcon,
+  GiftGlassIcon,
+  ParallaxBadgeIcon,
+  TicketGlossIcon,
+  TrophyGlossIcon,
+} from './AppIcons';
 import { CountdownTimer } from './CountdownTimer';
 import { ParallaxCover } from './ParallaxCover';
 import type { Giveaway } from '../types';
@@ -35,7 +38,8 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
   const isCarousel = variant === 'carousel';
   const isPreview = variant === 'preview';
   const endBadge = formatShortEndBadge(giveaway.ends_at, giveaway.status);
-  const hasParallax = Boolean(findParallaxPreset(giveaway.image_url));
+  const useParallax = giveaway.use_parallax !== false;
+  const hasParallax = useParallax && Boolean(findParallaxPreset(giveaway.image_url));
 
   const shortDatePill = (() => {
     if (giveaway.status === 'ended') return 'ЗАВЕРШЁН';
@@ -65,12 +69,20 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
         }
         className="group relative h-[238px] w-[78vw] max-w-[308px] shrink-0 snap-center cursor-pointer overflow-hidden rounded-[26px] shadow-[0_18px_38px_-14px_rgba(32,42,102,0.34)] transition-transform duration-200 active:scale-[0.97]"
       >
-        <ParallaxCover
-          src={giveaway.image_url}
-          alt={giveaway.title}
-          className={`h-full w-full ${locked ? 'scale-105 blur-md' : ''}`}
-          interactive={false}
-        />
+        {useParallax ? (
+          <ParallaxCover
+            src={giveaway.image_url}
+            alt={giveaway.title}
+            className={`h-full w-full ${locked ? 'scale-105 blur-md' : ''}`}
+            interactive={false}
+          />
+        ) : (
+          <img
+            src={giveaway.image_url || DEFAULT_COVER_URL}
+            alt={giveaway.title}
+            className={`h-full w-full object-cover ${locked ? 'scale-105 blur-md' : ''}`}
+          />
+        )}
 
         {/* Calm Bottom Scrim */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090D1F]/88 via-[#090D1F]/22 to-black/15" />
@@ -83,7 +95,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
 
           {isOwner ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-white/45 bg-white/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
-              <Crown className="h-3 w-3 text-[#FDE68A]" />
+              <CrownGlassIcon className="h-3 w-3 text-[#FDE68A]" />
               Ваш
             </span>
           ) : giveaway.is_featured ? (
@@ -93,7 +105,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
             </span>
           ) : giveaway.is_pro_only ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-white/45 bg-violet-600/75 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
-              <Crown className="h-3 w-3 text-[#FDE68A]" />
+              <CrownGlassIcon className="h-3 w-3 text-[#FDE68A]" />
               PRO
             </span>
           ) : (
@@ -163,12 +175,20 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
       }`}
     >
       <div className="relative h-44 w-full overflow-hidden bg-slate-900/10">
-        <ParallaxCover
-          src={giveaway.image_url}
-          alt={giveaway.title}
-          className={`h-full w-full ${locked ? 'scale-105 blur-md' : ''}`}
-          interactive={!isCarousel && !locked}
-        />
+        {useParallax ? (
+          <ParallaxCover
+            src={giveaway.image_url}
+            alt={giveaway.title}
+            className={`h-full w-full ${locked ? 'scale-105 blur-md' : ''}`}
+            interactive={!isCarousel && !locked}
+          />
+        ) : (
+          <img
+            src={giveaway.image_url || DEFAULT_COVER_URL}
+            alt={giveaway.title}
+            className={`h-full w-full object-cover ${locked ? 'scale-105 blur-md' : ''}`}
+          />
+        )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
 
         <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
@@ -183,19 +203,19 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
           )}
           {giveaway.is_pro_only && (
             <span className="inline-flex items-center gap-1 rounded-full bg-violet-600/85 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
-              <Crown className="h-2.5 w-2.5 text-amber-200" />
+              <CrownGlassIcon className="h-2.5 w-2.5 text-amber-200" />
               PRO
             </span>
           )}
           {hasParallax && !locked && (
             <span className="gold-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-amber-100 backdrop-blur-md">
-              <Layers className="h-2.5 w-2.5 text-sky-300" />
+              <ParallaxBadgeIcon className="h-2.5 w-2.5 text-sky-300" />
               2.5D
             </span>
           )}
           {giveaway.winners_count > 1 && (
             <span className="gold-chip inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-amber-100 backdrop-blur-md">
-              <Trophy className="h-3 w-3 text-amber-300" />
+              <TrophyGlossIcon className="h-3 w-3 text-amber-300" />
               {giveaway.winners_count}
             </span>
           )}
@@ -203,7 +223,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
 
         {isOwner && !isPreview && !locked ? (
           <span className="gold-chip absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold text-amber-100 shadow-sm backdrop-blur-md">
-            <Crown className="h-3 w-3 text-amber-300" />
+            <CrownGlassIcon className="h-3 w-3 text-amber-300" />
             Ваш
           </span>
         ) : (

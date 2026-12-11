@@ -2,16 +2,15 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Copy,
-  Dices,
   Loader2,
   Share2,
-  Ticket,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTheme } from '../context/ThemeContext';
 import { fetchWheelStatusApi, spinWheelApi } from '../lib/api';
 import { hapticImpact, hapticNotification } from '../lib/telegram';
+import { DiceWheelIcon, TicketGlossIcon } from './AppIcons';
 import type { WheelStatusResponse } from '../types';
 
 const SECTORS = [
@@ -74,9 +73,9 @@ export const LuckyWheelModal: React.FC = () => {
 
   const confettiShards = useMemo(
     () =>
-      Array.from({ length: 16 }, (_, i) => {
-        const angle = (i / 16) * Math.PI * 2;
-        const dist = 80 + (i % 3) * 34;
+      Array.from({ length: 18 }, (_, i) => {
+        const angle = (i / 18) * Math.PI * 2;
+        const dist = 84 + (i % 3) * 34;
         return {
           id: i,
           tx: `${Math.round(Math.cos(angle) * dist)}px`,
@@ -225,24 +224,24 @@ export const LuckyWheelModal: React.FC = () => {
       aria-modal="true"
       aria-label="Рулетка удачи PRIZMA"
       className={`fixed inset-0 z-50 flex items-end justify-center p-3 backdrop-blur-md sm:items-center ${
-        isLight ? 'bg-slate-900/35' : 'bg-black/70'
+        isLight ? 'bg-slate-900/35' : 'bg-black/75'
       }`}
     >
       <div
         className={`relative max-h-[93dvh] w-full max-w-[420px] overflow-y-auto overflow-x-hidden rounded-[30px] p-5 shadow-2xl no-scrollbar ${
           isLight
-            ? 'bg-white text-[#181C3A]'
-            : 'border border-white/10 bg-[#0E1328] text-white'
+            ? 'bg-gradient-to-b from-[#FFFFFF] via-[#FAF9FF] to-[#F4F2FF] text-[#181C3A]'
+            : 'border border-white/10 bg-gradient-to-b from-[#131936] via-[#0E1328] to-[#0A0E1F] text-white'
         }`}
       >
-        {/* Soft Ambient Corner Glow inside Modal */}
+        {/* Top Ambient Aura Glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-16 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full blur-2xl"
+          className="pointer-events-none absolute -top-16 left-1/2 h-60 w-64 -translate-x-1/2 rounded-full blur-2xl"
           style={{
             background: isLight
-              ? 'radial-gradient(circle, rgba(139,92,246,0.18), rgba(96,165,250,0.14), transparent 72%)'
-              : 'radial-gradient(circle, rgba(124,93,249,0.28), rgba(59,130,246,0.2), transparent 72%)',
+              ? 'radial-gradient(circle, rgba(139,92,246,0.22), rgba(96,165,250,0.16), transparent 72%)'
+              : 'radial-gradient(circle, rgba(124,93,249,0.34), rgba(59,130,246,0.22), transparent 72%)',
           }}
         />
 
@@ -251,10 +250,10 @@ export const LuckyWheelModal: React.FC = () => {
           <div className="flex items-start justify-between gap-2">
             <div className="w-8 shrink-0" />
             <div className="text-center">
-              <h2 className="text-xl font-black tracking-tight">
+              <h2 className="text-[22px] font-black tracking-tight">
                 Рулетка удачи
               </h2>
-              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              <p className="mt-0.5 text-xs font-medium text-[var(--text-secondary)]">
                 Испытай удачу и выиграй билеты
               </p>
             </div>
@@ -268,66 +267,127 @@ export const LuckyWheelModal: React.FC = () => {
             </button>
           </div>
 
-          {/* Concept Luminous Vector Roulette Stage */}
-          <div className="relative mx-auto my-4 flex h-[284px] w-[284px] items-center justify-center">
+          {/* 3D Glossy Roulette Stage Matching Concept Screen #4 */}
+          <div className="relative mx-auto my-3.5 flex h-[292px] w-full max-w-[320px] items-center justify-center">
             {/* Soft Outer Halo */}
             <div
-              className="wheel-aura-pulse pointer-events-none absolute inset-1 rounded-full blur-xl"
+              className="wheel-aura-pulse pointer-events-none absolute inset-4 rounded-full blur-xl"
               style={{
                 background: isLight
-                  ? 'radial-gradient(circle, rgba(123,92,255,0.26), rgba(75,139,255,0.2), transparent 70%)'
-                  : 'radial-gradient(circle, rgba(124,93,249,0.42), rgba(59,130,246,0.28), transparent 70%)',
+                  ? 'radial-gradient(circle, rgba(123,92,255,0.28), rgba(75,139,255,0.22), transparent 70%)'
+                  : 'radial-gradient(circle, rgba(124,93,249,0.48), rgba(59,130,246,0.32), transparent 70%)',
               }}
             />
 
-            {/* Floating Festive Confetti & Stars Accent Marks Around Wheel */}
-            <span
+            {/* Custom 3D Glossy Celebratory Vector Props (Matching Screen #4) */}
+            {/* Top-Left Party Popper Cone */}
+            <svg
               aria-hidden="true"
-              className="pointer-events-none absolute left-1 top-5 rotate-[-14deg] select-none text-lg opacity-85"
+              viewBox="0 0 48 48"
+              className="pointer-events-none absolute left-1 top-5 h-11 w-11 -rotate-12 opacity-90 drop-shadow-sm"
             >
-              🎉
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute right-2 top-6 rotate-12 select-none text-base opacity-80"
-            >
-              ✨
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-6 left-2 -rotate-12 select-none text-base opacity-75"
-            >
-              🎫
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-5 right-2 rotate-12 select-none text-base opacity-80"
-            >
-              🎊
-            </span>
+              <defs>
+                <linearGradient id={`popL-${uid}`} x1="6" y1="38" x2="32" y2="14" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#F59E0B" />
+                  <stop offset="100%" stopColor="#FDE68A" />
+                </linearGradient>
+              </defs>
+              <path d="M9 39L18 16L33 30L9 39Z" fill={`url(#popL-${uid})`} />
+              <path d="M14 27L24 33" stroke="#A855F7" strokeWidth="2.5" strokeLinecap="round" />
+              <circle cx="34" cy="14" r="2.2" fill="#8B5CF6" />
+              <circle cx="39" cy="21" r="1.8" fill="#38BDF8" />
+              <path d="M27 11L30 7" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
+            </svg>
 
-            {/* Translucent Crystal Top Pointer */}
+            {/* Top-Right Confetti Ribbons & Star */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 48 48"
+              className="pointer-events-none absolute right-2 top-6 h-10 w-10 rotate-12 opacity-90"
+            >
+              <path
+                d="M14 34C18 28 24 28 28 22C31 18 35 16 38 12"
+                stroke="#A855F7"
+                strokeWidth="3"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <path
+                d="M11 21C16 19 19 15 24 14"
+                stroke="#60A5FA"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <circle cx="34" cy="28" r="2.3" fill="#FBBF24" />
+              <path d="M24 34L25 37L28 38L25 39L24 42L23 39L20 38L23 37L24 34Z" fill="#C084FC" />
+            </svg>
+
+            {/* Bottom-Left Floating Lilac Streamer & Sparkle */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 44 44"
+              className="pointer-events-none absolute bottom-6 left-1 h-9 w-9 opacity-85"
+            >
+              <path
+                d="M8 14C13 18 14 25 21 27C27 29 29 34 34 36"
+                stroke="#8B5CF6"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <circle cx="29" cy="14" r="2.2" fill="#60A5FA" />
+              <circle cx="14" cy="31" r="2" fill="#FBBF24" />
+            </svg>
+
+            {/* Bottom-Right Floating Golden Tickets */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 54 44"
+              className="pointer-events-none absolute bottom-5 right-0 h-11 w-12 rotate-[-10deg] opacity-95 drop-shadow-sm"
+            >
+              <defs>
+                <linearGradient id={`tktR-${uid}`} x1="6" y1="10" x2="46" y2="34" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#FDE68A" />
+                  <stop offset="100%" stopColor="#F59E0B" />
+                </linearGradient>
+              </defs>
+              <g transform="rotate(8 27 22)">
+                <rect x="10" y="13" width="34" height="19" rx="4.5" fill={`url(#tktR-${uid})`} stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="1.2" />
+                <line x1="21" y1="15" x2="21" y2="30" stroke="#B45309" strokeOpacity="0.45" strokeWidth="1.3" strokeDasharray="2.2 2.2" />
+                <circle cx="32" cy="22.5" r="3" fill="#FFFFFF" fillOpacity="0.7" />
+              </g>
+            </svg>
+
+            {/* 3D Translucent Crystal Teardrop Pointer */}
             <div
-              className={`absolute -top-1 left-1/2 z-30 -translate-x-1/2 transition-transform duration-100 ${
+              className={`absolute top-0 left-1/2 z-30 -translate-x-1/2 drop-shadow-[0_6px_12px_rgba(99,102,241,0.45)] transition-transform duration-100 ${
                 pointerKick ? '-rotate-12 scale-110' : 'rotate-0 scale-100'
               }`}
             >
-              <svg width="26" height="30" viewBox="0 0 26 30" fill="none">
+              <svg width="30" height="36" viewBox="0 0 30 36" fill="none">
+                <defs>
+                  <linearGradient id={`ptr-${uid}`} x1="15" y1="2" x2="15" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#93C5FD" />
+                    <stop offset="50%" stopColor="#7C5DF9" />
+                    <stop offset="100%" stopColor="#4F46E5" />
+                  </linearGradient>
+                </defs>
                 <path
-                  d="M13 28L3.5 11.5C1.5 8 4 3 8.2 3H17.8C22 3 24.5 8 22.5 11.5L13 28Z"
-                  fill={isLight ? '#7C5DF9' : '#A78BFA'}
-                  fillOpacity="0.92"
+                  d="M15 34L4.2 14.5C1.9 10.3 4.8 4 9.7 4H20.3C25.2 4 28.1 10.3 25.8 14.5L15 34Z"
+                  fill={`url(#ptr-${uid})`}
+                  fillOpacity="0.94"
                   stroke="#FFFFFF"
-                  strokeOpacity="0.75"
-                  strokeWidth="1.5"
+                  strokeOpacity="0.88"
+                  strokeWidth="1.8"
                 />
-                <circle cx="13" cy="10" r="3" fill="#FFFFFF" fillOpacity="0.85" />
+                <circle cx="15" cy="12" r="3.6" fill="#FFFFFF" fillOpacity="0.92" />
               </svg>
             </div>
 
-            {/* Razor-Sharp Rotating Vector Wheel SVG */}
+            {/* 3D Rotating Wheel SVG */}
             <div
-              className="relative z-10 h-[272px] w-[272px]"
+              className="relative z-10 h-[274px] w-[274px] drop-shadow-[0_18px_28px_rgba(79,70,229,0.28)]"
               style={{
                 transform: `rotate(${rotationDeg}deg)`,
                 transition: isSpinning
@@ -337,95 +397,130 @@ export const LuckyWheelModal: React.FC = () => {
             >
               <svg viewBox="0 0 300 300" className="h-full w-full overflow-visible">
                 <defs>
-                  <linearGradient id={`ring-${uid}`} x1="0" y1="0" x2="300" y2="300" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#5AA2FF" />
-                    <stop offset="50%" stopColor="#8B5CF6" />
+                  <linearGradient id={`bezelOut-${uid}`} x1="12" y1="12" x2="288" y2="288" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#4CA6FF" />
+                    <stop offset="48%" stopColor="#7C5DF9" />
                     <stop offset="100%" stopColor="#C084FC" />
                   </linearGradient>
-                  <radialGradient id={`hub-${uid}`} cx="38%" cy="32%" r="70%">
-                    <stop offset="0%" stopColor="#93C5FD" />
-                    <stop offset="45%" stopColor="#7C5DF9" />
-                    <stop offset="100%" stopColor="#4F46E5" />
+                  <linearGradient id={`bezelIn-${uid}`} x1="25" y1="25" x2="275" y2="275" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#93C5FD" stopOpacity="0.85" />
+                    <stop offset="50%" stopColor="#7C5DF9" stopOpacity="0.7" />
+                    <stop offset="100%" stopColor="#A855F7" stopOpacity="0.9" />
+                  </linearGradient>
+                  <radialGradient id={`secLightA-${uid}`} cx="50%" cy="46%" r="65%">
+                    <stop offset="0%" stopColor="#FFFFFF" />
+                    <stop offset="100%" stopColor="#F1F4FF" />
+                  </radialGradient>
+                  <radialGradient id={`secLightB-${uid}`} cx="50%" cy="46%" r="65%">
+                    <stop offset="0%" stopColor="#F5F3FF" />
+                    <stop offset="100%" stopColor="#E4DEFF" />
+                  </radialGradient>
+                  <radialGradient id={`secLightJack-${uid}`} cx="50%" cy="46%" r="65%">
+                    <stop offset="0%" stopColor="#FFFBEB" />
+                    <stop offset="100%" stopColor="#EDE9FE" />
+                  </radialGradient>
+                  <radialGradient id={`secDarkA-${uid}`} cx="50%" cy="46%" r="65%">
+                    <stop offset="0%" stopColor="#1D254B" />
+                    <stop offset="100%" stopColor="#141936" />
+                  </radialGradient>
+                  <radialGradient id={`secDarkB-${uid}`} cx="50%" cy="46%" r="65%">
+                    <stop offset="0%" stopColor="#2E2666" />
+                    <stop offset="100%" stopColor="#20194A" />
+                  </radialGradient>
+                  <radialGradient id={`secDarkJack-${uid}`} cx="50%" cy="46%" r="65%">
+                    <stop offset="0%" stopColor="#432B7A" />
+                    <stop offset="100%" stopColor="#291D54" />
+                  </radialGradient>
+                  <radialGradient id={`hub-${uid}`} cx="36%" cy="30%" r="72%">
+                    <stop offset="0%" stopColor="#BFDBFE" />
+                    <stop offset="42%" stopColor="#7C5DF9" />
+                    <stop offset="100%" stopColor="#4338CA" />
+                  </radialGradient>
+                  <radialGradient id={`bulb-${uid}`} cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stopColor="#FFFFFF" />
+                    <stop offset="70%" stopColor="#E0E7FF" />
+                    <stop offset="100%" stopColor="#A5B4FC" />
                   </radialGradient>
                 </defs>
 
-                {/* Luminous Neon Outer Rim */}
+                {/* Beveled Outer Neon Frame */}
+                <circle cx="150" cy="150" r="144" fill={`url(#bezelOut-${uid})`} />
                 <circle
                   cx="150"
                   cy="150"
-                  r="142"
-                  fill={`url(#ring-${uid})`}
+                  r="141"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeOpacity="0.45"
+                  strokeWidth="1.5"
                 />
+                <circle cx="150" cy="150" r="127" fill={`url(#bezelIn-${uid})`} />
                 <circle
                   cx="150"
                   cy="150"
-                  r="124"
+                  r="123.5"
                   fill={isLight ? '#FFFFFF' : '#121833'}
                 />
 
-                {/* 6 Clean Sectors Aligned 100% with sectorIndex 0..5 */}
+                {/* 6 Glossy Porcelain / Obsidian Sectors */}
                 {SECTORS.map((sec) => {
                   const start = sec.index * 60;
                   const end = start + 60;
                   const mid = start + 30;
-                  const numPos = polar(150, 150, 96, mid);
-                  const ticketPos = polar(150, 150, 62, mid);
+                  const numPos = polar(150, 150, 95, mid);
+                  const ticketPos = polar(150, 150, 61, mid);
 
                   const sectorFill = isLight
                     ? sec.index === 5
-                      ? '#F5F0FF'
+                      ? `url(#secLightJack-${uid})`
                       : sec.even
-                      ? '#FFFFFF'
-                      : '#ECEAFF'
+                      ? `url(#secLightA-${uid})`
+                      : `url(#secLightB-${uid})`
                     : sec.index === 5
-                    ? '#352468'
+                    ? `url(#secDarkJack-${uid})`
                     : sec.even
-                    ? '#171E3D'
-                    : '#241E52';
+                    ? `url(#secDarkA-${uid})`
+                    : `url(#secDarkB-${uid})`;
 
                   const strokeCol = isLight
-                    ? 'rgba(139, 92, 246, 0.28)'
-                    : 'rgba(167, 139, 250, 0.25)';
+                    ? 'rgba(139, 92, 246, 0.25)'
+                    : 'rgba(167, 139, 250, 0.26)';
 
                   return (
                     <g key={sec.index}>
                       <path
-                        d={sectorPath(150, 150, 123, start, end)}
+                        d={sectorPath(150, 150, 122.5, start, end)}
                         fill={sectorFill}
                         stroke={strokeCol}
-                        strokeWidth="1.5"
+                        strokeWidth="1.6"
                       />
 
-                      {/* Faint Ticket Watermark Icon in Sector */}
+                      {/* Stylized Glossy Notched Ticket Watermark */}
                       <g
                         transform={`translate(${ticketPos.x.toFixed(
                           1
                         )}, ${ticketPos.y.toFixed(1)}) rotate(${mid})`}
-                        opacity={isLight ? 0.28 : 0.35}
+                        opacity={isLight ? 0.34 : 0.42}
                       >
-                        <rect
-                          x="-13"
-                          y="-9"
-                          width="26"
-                          height="18"
-                          rx="4"
+                        <path
+                          d="M-13 -8.5C-13 -9.3 -12.3 -10 -11.5 -10H11.5C12.3 -10 13 -9.3 13 -8.5V-3C11.4 -3 10.2 -1.7 10.2 0C10.2 1.7 11.4 3 13 3V8.5C13 9.3 12.3 10 11.5 10H-11.5C-12.3 10 -13 9.3 -13 8.5V3C-11.4 3 -10.2 1.7 -10.2 0C-10.2 -1.7 -11.4 -3 -13 -3V-8.5Z"
                           fill={sec.index === 5 ? '#F59E0B' : '#8B5CF6'}
-                          fillOpacity="0.22"
-                          stroke={sec.index === 5 ? '#F59E0B' : '#7C5DF9'}
+                          fillOpacity="0.24"
+                          stroke={sec.index === 5 ? '#D97706' : '#7C5DF9'}
                           strokeWidth="1.4"
                         />
                         <line
-                          x1="-3"
-                          y1="-7"
-                          x2="-3"
-                          y2="7"
-                          stroke={sec.index === 5 ? '#F59E0B' : '#7C5DF9'}
+                          x1="-3.5"
+                          y1="-7.5"
+                          x2="-3.5"
+                          y2="7.5"
+                          stroke={sec.index === 5 ? '#D97706' : '#7C5DF9'}
                           strokeWidth="1.2"
                           strokeDasharray="2 2"
                         />
                       </g>
 
-                      {/* Crisp Number Label */}
+                      {/* Bold Chunky Sector Number */}
                       <text
                         x={numPos.x}
                         y={numPos.y}
@@ -438,7 +533,7 @@ export const LuckyWheelModal: React.FC = () => {
                             ? '#1E244D'
                             : '#F8FAFC'
                         }
-                        fontSize="19"
+                        fontSize="21"
                         fontWeight="900"
                         textAnchor="middle"
                         dominantBaseline="central"
@@ -450,37 +545,60 @@ export const LuckyWheelModal: React.FC = () => {
                   );
                 })}
 
-                {/* 12 Pearl Rim Bulbs */}
+                {/* Soft Inner Rim Shadow Over Sectors */}
+                <circle
+                  cx="150"
+                  cy="150"
+                  r="121.5"
+                  fill="none"
+                  stroke={isLight ? 'rgba(99,102,241,0.14)' : 'rgba(0,0,0,0.35)'}
+                  strokeWidth="3"
+                />
+
+                {/* 12 3D Pearl Rim Bulbs */}
                 {rimBulbs.map((b) => (
-                  <circle
-                    key={b.idx}
-                    cx={b.cx}
-                    cy={b.cy}
-                    r="4.2"
-                    fill="#FFFFFF"
-                    fillOpacity="0.92"
-                    stroke="rgba(124,93,249,0.35)"
-                    strokeWidth="1"
-                  />
+                  <g key={b.idx}>
+                    <circle
+                      cx={b.cx}
+                      cy={b.cy}
+                      r="6.2"
+                      fill="#FFFFFF"
+                      fillOpacity="0.24"
+                    />
+                    <circle
+                      cx={b.cx}
+                      cy={b.cy}
+                      r="4.3"
+                      fill={`url(#bulb-${uid})`}
+                      stroke="rgba(124,93,249,0.38)"
+                      strokeWidth="0.9"
+                    />
+                  </g>
                 ))}
 
-                {/* Glossy Center Star Orb */}
+                {/* 3D Luminous Center Star Orb */}
                 <circle
                   cx="150"
                   cy="150"
-                  r="31"
-                  fill={isLight ? '#FFFFFF' : '#1E2547'}
+                  r="33"
+                  fill={isLight ? '#FFFFFF' : '#181E3D'}
+                  stroke="rgba(139,92,246,0.28)"
+                  strokeWidth="1.5"
                 />
-                <circle
-                  cx="150"
-                  cy="150"
-                  r="25"
-                  fill={`url(#hub-${uid})`}
+                <circle cx="150" cy="150" r="27" fill={`url(#hub-${uid})`} />
+                {/* Specular Glossy Arc on Orb */}
+                <path
+                  d="M133 139C137 132 145 128 154 129"
+                  stroke="#FFFFFF"
+                  strokeOpacity="0.55"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  fill="none"
                 />
                 <path
-                  d="M150 137L153.6 144.8L162 145.9L155.8 151.7L157.4 160L150 155.9L142.6 160L144.2 151.7L138 145.9L146.4 144.8L150 137Z"
+                  d="M150 135.5L154 144.2L163.5 145.4L156.6 152L158.3 161.4L150 156.8L141.7 161.4L143.4 152L136.5 145.4L146 144.2L150 135.5Z"
                   fill="#FFFFFF"
-                  fillOpacity="0.95"
+                  fillOpacity="0.96"
                 />
               </svg>
             </div>
@@ -524,7 +642,7 @@ export const LuckyWheelModal: React.FC = () => {
             {isSpinning ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Dices className="h-4 w-4" />
+              <DiceWheelIcon className="h-[18px] w-[18px]" />
             )}
             <span>
               {isSpinning ? 'Крутим рулетку...' : 'Крутить рулетку'}
@@ -542,10 +660,10 @@ export const LuckyWheelModal: React.FC = () => {
                   : 'bg-[var(--bg-input)] text-[var(--text-secondary)]'
               }`}
             >
-              <Ticket className="h-4 w-4 text-[#7B5CFF]" />
+              <TicketGlossIcon className="h-4 w-4 text-[#7B5CFF]" />
               <span>
                 {lastReward > 0
-                  ? `Получено +${lastReward} билет(а)! 🎉`
+                  ? `Получено +${lastReward} билет(а)!`
                   : 'Выпало 0 — пригласите друга для новой попытки!'}
               </span>
             </div>

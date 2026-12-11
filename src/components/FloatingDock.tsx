@@ -37,24 +37,24 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
       aria-label="Основная навигация"
       className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-28px)] max-w-[420px] -translate-x-1/2 pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="liquid-dock relative flex items-center justify-between overflow-hidden rounded-[30px] px-1.5 py-2">
-        {/* Ultra-Soft Gliding Top Lamp & Gaussian Radial Glow (Zero Pixelation) */}
+      <div className="liquid-dock relative flex items-center justify-between overflow-hidden rounded-[32px] px-2 py-2">
+        {/* Ultra-Smooth Gliding Top Lamp & Feathered Elliptical Glow (Zero Corner Clipping) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-1.5 z-0 flex flex-col items-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="pointer-events-none absolute inset-y-[3px] left-2 z-0 flex flex-col items-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{
-            width: 'calc((100% - 12px) / 4)',
+            width: 'calc((100% - 16px) / 4)',
             transform: `translate3d(${activeIndex * 100}%, 0, 0)`,
           }}
         >
-          {/* Delicate Luminous Lamp Filament */}
-          <div className="h-[2.5px] w-7 rounded-full bg-gradient-to-r from-[#5B8DEF] via-[#8B5CF6] to-[#C084FC] shadow-[0_1px_12px_2px_rgba(139,92,246,0.55)]" />
-          {/* Soft Gaussian Downward Illumination */}
+          {/* Delicate Luminous Lamp Filament (inset away from dock corners) */}
+          <div className="h-[3px] w-7 rounded-full bg-gradient-to-r from-[#60A5FA]/90 via-[#8B5CF6] to-[#C084FC]/90 shadow-[0_2px_14px_2px_rgba(139,92,246,0.45)]" />
+          {/* Smooth Elliptical Downward Illumination */}
           <div
-            className="h-full w-full -translate-y-1"
+            className="-mt-1.5 h-11 w-[78%] rounded-full blur-[9px]"
             style={{
               background:
-                'radial-gradient(ellipse 68% 86% at 50% 0%, rgba(139, 92, 246, 0.28) 0%, rgba(124, 93, 249, 0.08) 54%, transparent 100%)',
+                'radial-gradient(ellipse 75% 75% at 50% 25%, rgba(139, 92, 246, 0.34) 0%, rgba(96, 165, 250, 0.14) 52%, transparent 100%)',
             }}
           />
         </div>

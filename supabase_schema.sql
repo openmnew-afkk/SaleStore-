@@ -1,5 +1,5 @@
 -- =============================================================================
--- PRIZMA Telegram Mini App — Supabase PostgreSQL Schema & Storage (Stage 5)
+-- PRIZMA Telegram Mini App — Supabase PostgreSQL Schema & Storage (Stage 8)
 -- =============================================================================
 
 create extension if not exists "pgcrypto";
@@ -48,6 +48,7 @@ create table if not exists public.giveaways (
   allow_referrals boolean not null default true,
   is_featured boolean not null default false,
   is_pro_only boolean not null default false,
+  use_parallax boolean not null default true,
   tier text not null default 'standard'
     check (tier in ('free', 'standard', 'pro')),
   status text not null default 'active'
@@ -59,6 +60,8 @@ alter table public.giveaways
   add column if not exists is_featured boolean not null default false;
 alter table public.giveaways
   add column if not exists is_pro_only boolean not null default false;
+alter table public.giveaways
+  add column if not exists use_parallax boolean not null default true;
 alter table public.giveaways
   add column if not exists tier text not null default 'standard'
     check (tier in ('free', 'standard', 'pro'));
@@ -132,6 +135,29 @@ create index if not exists idx_payments_user_id on public.payments (user_id, cre
 create index if not exists idx_payments_status on public.payments (status);
 
 -- -----------------------------------------------------------------------------
+-- 5b. Support Messages (User -> Admin @MikySauce)
+-- -----------------------------------------------------------------------------
+create table if not exists public.support_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.users (id) on delete set null,
+  telegram_id bigint not null,
+  username text,
+  first_name text not null,
+  category text not null default 'question',
+  message text not null,
+  status text not null default 'open'
+    check (status in ('open', 'replied', 'closed')),
+  admin_reply text,
+  created_at timestamptz not null default now(),
+  replied_at timestamptz
+);
+
+create index if not exists idx_support_messages_created_at
+  on public.support_messages (created_at desc);
+create index if not exists idx_support_messages_status
+  on public.support_messages (status);
+
+-- -----------------------------------------------------------------------------
 -- 6. Row Level Security (RLS)
 -- -----------------------------------------------------------------------------
 alter table public.users enable row level security;
@@ -139,6 +165,7 @@ alter table public.giveaways enable row level security;
 alter table public.entries enable row level security;
 alter table public.wheel_spins enable row level security;
 alter table public.payments enable row level security;
+alter table public.support_messages enable row level security;
 
 drop policy if exists "Public read users display profile" on public.users;
 create policy "Public read users display profile"

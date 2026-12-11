@@ -58,6 +58,7 @@ interface RawGiveawayRow {
   allow_referrals: boolean;
   is_featured?: boolean | null;
   is_pro_only?: boolean | null;
+  use_parallax?: boolean | null;
   status: GiveawayStatus;
   created_at: string;
   creator?: RawUserJoin | RawUserJoin[] | null;
@@ -142,6 +143,7 @@ function mapGiveawayRow(
     allow_referrals: row.allow_referrals,
     is_featured: Boolean(row.is_featured),
     is_pro_only: Boolean(row.is_pro_only),
+    use_parallax: row.use_parallax !== false,
     status: row.status,
     created_at: row.created_at,
     participantsCount: entries.length,
@@ -165,6 +167,7 @@ const GIVEAWAY_SELECT_QUERY = `
   allow_referrals,
   is_featured,
   is_pro_only,
+  use_parallax,
   status,
   created_at,
   creator:users!giveaways_creator_id_fkey (

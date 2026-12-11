@@ -8,23 +8,27 @@ import {
   ChevronRight,
   Clock3,
   Copy,
-  Crown,
   Eye,
   Flame,
-  ImagePlus,
   Layers,
   Link2,
   Loader2,
   Minus,
   Plus,
   RefreshCw,
-  Rocket,
-  Send,
   Share2,
   Trash2,
-  Trophy,
   Users,
 } from 'lucide-react';
+import {
+  CrownGlassIcon,
+  ParallaxBadgeIcon,
+  PhotoFrameIcon,
+  RocketGlassIcon,
+  SendChannelIcon,
+  TrophyGlossIcon,
+  UploadCloudGlassIcon,
+} from '../components/AppIcons';
 import { ChannelPostPreview } from '../components/ChannelPostPreview';
 import { GiveawayCard } from '../components/GiveawayCard';
 import { KineticGlowInput } from '../components/KineticGlowInput';
@@ -97,6 +101,7 @@ export const CreateScreen: React.FC = () => {
     channels: [],
     allow_referrals: true,
     is_pro_only: false,
+    use_parallax: true,
     ends_at: defaultEndDateValue(),
     winners_count: 1,
   });
@@ -133,6 +138,7 @@ export const CreateScreen: React.FC = () => {
       allow_referrals: draft.allow_referrals,
       is_featured: false,
       is_pro_only: Boolean(draft.is_pro_only),
+      use_parallax: draft.use_parallax !== false,
       status: 'active',
       created_at: new Date().toISOString(),
       participantsCount: 0,
@@ -296,6 +302,7 @@ export const CreateScreen: React.FC = () => {
         channels: [],
         allow_referrals: true,
         is_pro_only: false,
+        use_parallax: true,
         ends_at: defaultEndDateValue(),
         winners_count: 1,
       });
@@ -479,7 +486,7 @@ export const CreateScreen: React.FC = () => {
               }}
               className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] py-3 text-xs font-bold active:scale-95 transition-transform"
             >
-              <Send className="h-4 w-4 text-[#7C4DFF]" />
+              <SendChannelIcon className="h-4 w-4 text-[#7C4DFF]" />
               Перейти в «Мои» и опубликовать пост в канал
             </button>
           </div>
@@ -617,6 +624,7 @@ export const CreateScreen: React.FC = () => {
                 winnersCount={draft.winners_count}
                 endsAt={previewGiveaway.ends_at}
                 allowReferrals={draft.allow_referrals}
+                useParallax={draft.use_parallax !== false}
               />
             ) : (
               <GiveawayCard giveaway={previewGiveaway} variant="preview" />
@@ -659,17 +667,24 @@ export const CreateScreen: React.FC = () => {
                   />
                 </div>
 
-                {/* Cover Upload or URL */}
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold">Обложка приза</span>
-                    <div className="flex gap-1 rounded-xl bg-[var(--bg-input)] p-0.5 text-[11px] font-semibold">
+                {/* Cover Upload or URL + Live Parallax vs Static Photo Selector */}
+                <div className="space-y-3 rounded-2xl bg-[var(--bg-input)] p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-extrabold tracking-tight">
+                        Обложка приза
+                      </span>
+                      <p className="text-[10px] text-[var(--text-secondary)]">
+                        Своё фото или готовый 3D-рендер из коллекции
+                      </p>
+                    </div>
+                    <div className="flex gap-1 rounded-full bg-[var(--bg-card)] p-0.5 text-[11px] font-bold shadow-sm">
                       <button
                         type="button"
                         onClick={() => setCoverInputMode('upload')}
-                        className={`rounded-lg px-2.5 py-1 ${
+                        className={`rounded-full px-3 py-1 transition-all ${
                           coverInputMode === 'upload'
-                            ? 'accent-pill'
+                            ? 'liquid-btn-accent'
                             : 'text-[var(--text-secondary)]'
                         }`}
                       >
@@ -678,9 +693,9 @@ export const CreateScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setCoverInputMode('url')}
-                        className={`rounded-lg px-2.5 py-1 ${
+                        className={`rounded-full px-3 py-1 transition-all ${
                           coverInputMode === 'url'
-                            ? 'accent-pill'
+                            ? 'liquid-btn-accent'
                             : 'text-[var(--text-secondary)]'
                         }`}
                       >
@@ -694,19 +709,34 @@ export const CreateScreen: React.FC = () => {
                       type="button"
                       disabled={isUploadingCover}
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#7C4DFF]/45 bg-[#7C4DFF]/10 py-3 text-xs font-bold text-[#7C4DFF] active:scale-95 transition-transform disabled:opacity-60"
+                      className="group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-dashed border-[#7C5DF9]/45 bg-[var(--bg-card)] p-3 text-left transition-all hover:border-[#7C5DF9] active:scale-[0.98] disabled:opacity-60"
                     >
-                      {isUploadingCover ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Сжатие и загрузка в Supabase Storage...
-                        </>
-                      ) : (
-                        <>
-                          <ImagePlus className="h-4 w-4" />
-                          Загрузить оригинальное фото (с 2.5D-параллаксом)
-                        </>
-                      )}
+                      <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-xl bg-[#0B1026] ring-1 ring-white/15">
+                        <img
+                          src={draft.image_url || DEFAULT_COVER_URL}
+                          alt="Текущая обложка"
+                          className="h-full w-full object-cover"
+                        />
+                        {isUploadingCover && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/55">
+                            <Loader2 className="h-5 w-5 animate-spin text-white" />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#6255F6] dark:text-[#C4B5FD]">
+                          <UploadCloudGlassIcon className="h-4 w-4 shrink-0" />
+                          <span>
+                            {isUploadingCover
+                              ? 'Сжатие и загрузка...'
+                              : 'Загрузить фото приза'}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[10px] text-[var(--text-secondary)]">
+                          PNG, JPG, WebP · автосжатие до HD без потери чёткости
+                        </p>
+                      </div>
                     </button>
                   ) : (
                     <div className="relative">
@@ -726,6 +756,70 @@ export const CreateScreen: React.FC = () => {
                     </div>
                   )}
 
+                  {/* Explicit Choice: Live 2.5D Parallax vs Normal Static Photo */}
+                  <div className="space-y-1.5 pt-0.5">
+                    <span className="block text-[11px] font-bold text-[var(--text-secondary)]">
+                      Эффект отображения обложки
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft((prev) => ({ ...prev, use_parallax: true }))
+                        }
+                        className={`flex items-start gap-2 rounded-2xl p-2.5 text-left transition-all active:scale-95 ${
+                          draft.use_parallax !== false
+                            ? 'liquid-btn-accent shadow-sm'
+                            : 'bg-[var(--bg-card)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        <ParallaxBadgeIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-extrabold leading-tight">
+                            Живой 2.5D
+                          </p>
+                          <p
+                            className={`mt-0.5 text-[9px] leading-tight ${
+                              draft.use_parallax !== false
+                                ? 'text-white/80'
+                                : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            Объём, наклон и блики
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft((prev) => ({ ...prev, use_parallax: false }))
+                        }
+                        className={`flex items-start gap-2 rounded-2xl p-2.5 text-left transition-all active:scale-95 ${
+                          draft.use_parallax === false
+                            ? 'liquid-btn-accent shadow-sm'
+                            : 'bg-[var(--bg-card)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        <PhotoFrameIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-extrabold leading-tight">
+                            Обычное фото
+                          </p>
+                          <p
+                            className={`mt-0.5 text-[9px] leading-tight ${
+                              draft.use_parallax === false
+                                ? 'text-white/80'
+                                : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            Статично без эффекта
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -734,14 +828,14 @@ export const CreateScreen: React.FC = () => {
                     className="hidden"
                   />
 
-                  <div className="space-y-2">
+                  <div className="space-y-2 pt-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
                         Оригинальные 3D-обложки ({PARALLAX_PRESETS.length})
                       </span>
                       <span className="gold-chip inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#E8C4A2]">
-                        <Layers className="h-2.5 w-2.5 text-sky-400" />
-                        Живой параллакс
+                        <ParallaxBadgeIcon className="h-2.5 w-2.5 text-sky-400" />
+                        Студийный набор
                       </span>
                     </div>
 
@@ -917,7 +1011,7 @@ export const CreateScreen: React.FC = () => {
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-input)] p-3.5">
                   <div>
                     <p className="flex items-center gap-1.5 text-sm font-bold">
-                      <Crown className="h-4 w-4 text-amber-500" />
+                      <CrownGlassIcon className="h-4 w-4 text-amber-500" />
                       Только для PRO
                     </p>
                     <p className="text-xs text-[var(--text-secondary)]">
@@ -1061,7 +1155,7 @@ export const CreateScreen: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      <Rocket className="h-4 w-4" />
+                      <RocketGlassIcon className="h-4 w-4" />
                       Опубликовать
                     </>
                   )}
@@ -1160,7 +1254,7 @@ export const CreateScreen: React.FC = () => {
                         Мест
                       </p>
                       <p className="mt-0.5 flex items-center justify-center gap-1 text-sm font-extrabold tabular-nums">
-                        <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                        <TrophyGlossIcon className="h-3.5 w-3.5 text-amber-500" />
                         {gw.winners_count}
                       </p>
                     </div>
@@ -1207,7 +1301,7 @@ export const CreateScreen: React.FC = () => {
                           {isPosting ? (
                             <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
                           ) : (
-                            <Send className="h-3.5 w-3.5 shrink-0" />
+                            <SendChannelIcon className="h-3.5 w-3.5 shrink-0" />
                           )}
                           <span className="truncate">Опубликовать в канал</span>
                         </button>
@@ -1224,6 +1318,7 @@ export const CreateScreen: React.FC = () => {
                           winnersCount={gw.winners_count}
                           endsAt={gw.ends_at}
                           allowReferrals={gw.allow_referrals}
+                          useParallax={gw.use_parallax !== false}
                           channelHandle={channelValue}
                         />
                       </div>
@@ -1273,7 +1368,7 @@ export const CreateScreen: React.FC = () => {
                         }
                         className="accent-pill inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-bold shadow-sm active:scale-95 transition-transform"
                       >
-                        <Trophy className="h-3.5 w-3.5" />
+                        <TrophyGlossIcon className="h-3.5 w-3.5" />
                         Подвести итоги
                       </button>
                     ) : (

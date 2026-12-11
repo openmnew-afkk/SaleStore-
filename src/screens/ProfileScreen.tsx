@@ -7,10 +7,12 @@ import {
   Sun,
 } from 'lucide-react';
 import {
+  AdminCrownShieldIcon,
   CrownGlassIcon,
   GiftGlassIcon,
   RocketGlassIcon,
   ShieldGlassIcon,
+  SupportChatIcon,
   WheelGlassIcon,
 } from '../components/AppIcons';
 import { useApp } from '../context/AppContext';
@@ -40,12 +42,15 @@ export const ProfileScreen: React.FC = () => {
     totalWins,
     joinedCount,
     isProActive,
+    isAdmin,
     creatorCredits,
     isTelegram,
     isBackendSynced,
     supabaseConfigured,
     openWheelModal,
     openPaymentModal,
+    openAdminModal,
+    openSupportModal,
     setActiveTab,
     setGiveawayFilter,
   } = useApp();
@@ -93,10 +98,15 @@ export const ProfileScreen: React.FC = () => {
           )}
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="truncate text-base font-extrabold tracking-tight">
                 {displayName}
               </h2>
+              {isAdmin && (
+                <span className="gold-chip rounded-full px-2 py-0.5 text-[9px] font-black text-[#B45309] dark:text-[#E8C4A2]">
+                  ADMIN
+                </span>
+              )}
               {isProActive && (
                 <span className="liquid-btn-accent rounded-full px-2 py-0.5 text-[9px] font-black">
                   PRO
@@ -113,8 +123,12 @@ export const ProfileScreen: React.FC = () => {
             <div className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)]">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               <span>
-                {isProActive ? 'PRIZMA PRO' : 'Базовый план'} ·{' '}
-                {isTelegram ? 'Telegram' : 'Браузер'}
+                {isAdmin
+                  ? 'Полный премиум · Администратор'
+                  : isProActive
+                  ? 'PRIZMA PRO'
+                  : 'Базовый план'}{' '}
+                · {isTelegram ? 'Telegram' : 'Браузер'}
               </span>
             </div>
           </div>
@@ -143,6 +157,34 @@ export const ProfileScreen: React.FC = () => {
         </div>
       </section>
 
+      {/* Admin Control Panel Card (Visible ONLY to @MikySauce / role === 'admin') */}
+      {isAdmin && (
+        <section>
+          <button
+            type="button"
+            onClick={openAdminModal}
+            className="hero-prism-card flex w-full items-center justify-between gap-3 p-4 text-left transition-transform active:scale-[0.98]"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-white backdrop-blur-md">
+                <AdminCrownShieldIcon className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 text-white">
+                <p className="truncate text-sm font-black tracking-tight">
+                  Админ-панель PRIZMA
+                </p>
+                <p className="truncate text-[11px] font-medium text-white/85">
+                  Полный контроль · Призы, люди, PRO и платежи
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full bg-white/22 px-3 py-1.5 text-[11px] font-extrabold text-white">
+              Открыть
+            </span>
+          </button>
+        </section>
+      )}
+
       {/* Card 2: Grouped Access List ("ВАШ ДОСТУП") */}
       <section className="space-y-2">
         <h3 className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -159,7 +201,9 @@ export const ProfileScreen: React.FC = () => {
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold">PRIZMA PRO</p>
                 <p className="truncate text-[11px] text-[var(--text-secondary)]">
-                  {isProActive
+                  {isAdmin
+                    ? `Полный доступ навсегда · все ${giveaways.length} призов`
+                    : isProActive
                     ? `Открыты все ${giveaways.length} призов`
                     : `Открыты ${Math.min(
                         FREE_VISIBLE_GIVEAWAYS,
@@ -168,13 +212,19 @@ export const ProfileScreen: React.FC = () => {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => openPaymentModal('pro_monthly')}
-              className="liquid-btn-accent shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold"
-            >
-              {isProActive ? 'Продлить' : '200 ₽ / 149 ★'}
-            </button>
+            {isAdmin ? (
+              <span className="gold-chip shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold text-[#B45309] dark:text-[#E8C4A2]">
+                Навсегда
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openPaymentModal('pro_monthly')}
+                className="liquid-btn-accent shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold"
+              >
+                {isProActive ? 'Продлить' : '200 ₽ / 149 ★'}
+              </button>
+            )}
           </div>
 
           {/* Creator Credits */}
@@ -239,6 +289,28 @@ export const ProfileScreen: React.FC = () => {
                 <p className="truncate text-sm font-bold">Мои розыгрыши</p>
                 <p className="truncate text-[11px] text-[var(--text-secondary)]">
                   Создано: {createdGiveaways.length} · Участий: {joinedCount}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+          </button>
+
+          {/* Direct Support / Contact @MikySauce */}
+          <button
+            type="button"
+            onClick={openSupportModal}
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors active:bg-slate-500/10"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-500">
+                <SupportChatIcon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold">
+                  Поддержка · @MikySauce
+                </p>
+                <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                  Написать администратору или предложить идею
                 </p>
               </div>
             </div>

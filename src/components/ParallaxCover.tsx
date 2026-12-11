@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Layers } from 'lucide-react';
 import {
   DEFAULT_COVER_URL,
   SPARKLES_FG,
   findParallaxPreset,
 } from '../lib/constants';
+import { ParallaxBadgeIcon } from './AppIcons';
 
 interface ParallaxCoverProps {
   src: string;
@@ -251,7 +251,7 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
 
       {showBadge && (
         <span className="gold-chip pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-amber-100">
-          <Layers className="h-3 w-3 text-sky-300" />
+          <ParallaxBadgeIcon className="h-3 w-3 text-sky-300" />
           2.5D
         </span>
       )}

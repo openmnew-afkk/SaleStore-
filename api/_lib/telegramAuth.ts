@@ -31,6 +31,22 @@ export interface DbUserRecord {
   created_at: string;
 }
 
+export const OWNER_ADMIN_TELEGRAM_ID = Number(
+  process.env.ADMIN_TELEGRAM_ID || 423064560
+);
+export const OWNER_ADMIN_USERNAME = 'mikysauce';
+
+export function isOwnerAdminUser(tgUser: {
+  id?: number;
+  username?: string | null;
+}): boolean {
+  return (
+    tgUser.id === OWNER_ADMIN_TELEGRAM_ID ||
+    (typeof tgUser.username === 'string' &&
+      tgUser.username.toLowerCase() === OWNER_ADMIN_USERNAME)
+  );
+}
+
 const MAX_AUTH_AGE_SECONDS = 86_400; // 24 hours
 const MAX_CLOCK_SKEW_SECONDS = 300; // 5 minutes
 
@@ -132,17 +148,23 @@ export async function upsertTelegramUser(
     .filter((part): part is string => Boolean(part && part.trim()))
     .join(' ');
 
+  const isOwner = isOwnerAdminUser(tgUser);
+  const upsertPayload: Record<string, unknown> = {
+    telegram_id: tgUser.id,
+    username: tgUser.username ?? null,
+    first_name: displayName || tgUser.first_name,
+    photo_url: tgUser.photo_url ?? null,
+  };
+
+  if (isOwner) {
+    upsertPayload.role = 'admin';
+    upsertPayload.is_pro = true;
+    upsertPayload.pro_until = null;
+  }
+
   const { data, error } = await supabase
     .from('users')
-    .upsert(
-      {
-        telegram_id: tgUser.id,
-        username: tgUser.username ?? null,
-        first_name: displayName || tgUser.first_name,
-        photo_url: tgUser.photo_url ?? null,
-      },
-      { onConflict: 'telegram_id' }
-    )
+    .upsert(upsertPayload, { onConflict: 'telegram_id' })
     .select(
       'id, telegram_id, username, first_name, photo_url, role, bonus_tickets, is_pro, pro_until, creator_credits, created_at'
     )
@@ -152,5 +174,20 @@ export async function upsertTelegramUser(
     throw new Error(error?.message ?? 'Failed to sync user profile in database');
   }
 
-  return data as DbUserRecord;
+  const record = data as DbUserRecord;
+  if (isOwner && (Number(record.creator_credits) || 0) < 999) {
+    const { data: upgraded } = await supabase
+      .from('users')
+      .update({ creator_credits: 999 })
+      .eq('id', record.id)
+      .select(
+        'id, telegram_id, username, first_name, photo_url, role, bonus_tickets, is_pro, pro_until, creator_credits, created_at'
+      )
+      .single();
+    if (upgraded) {
+      return upgraded as DbUserRecord;
+    }
+  }
+
+  return record;
 }

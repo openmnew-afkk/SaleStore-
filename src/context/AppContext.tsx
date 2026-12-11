@@ -79,6 +79,7 @@ interface AppContextValue {
   totalTickets: number;
   bonusTickets: number;
   isProActive: boolean;
+  isAdmin: boolean;
   creatorCredits: number;
   totalWins: number;
   joinedCount: number;
@@ -95,6 +96,12 @@ interface AppContextValue {
     targetGiveawayId?: string | null
   ) => void;
   closePaymentModal: () => void;
+  isAdminModalOpen: boolean;
+  openAdminModal: () => void;
+  closeAdminModal: () => void;
+  isSupportModalOpen: boolean;
+  openSupportModal: () => void;
+  closeSupportModal: () => void;
   refreshUserProfile: () => Promise<void>;
   refreshGiveaways: () => Promise<void>;
   uploadCoverImage: (base64: string, mimeType: string) => Promise<string>;
@@ -158,6 +165,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const [giveawayFilter, setGiveawayFilter] = useState<GiveawayFilter>('all');
 
   const [isWheelOpen, setIsWheelOpen] = useState(false);
+  const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
+  const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [paymentModal, setPaymentModal] = useState<PaymentModalState>({
     open: false,
     productType: 'pro_monthly',
@@ -290,6 +299,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       }
 
       if (!cancelled) {
+        if (getStartParam() === 'admin') {
+          setIsAdminModalOpen(true);
+        }
         setIsAuthLoading(false);
         await loadGiveaways(resolvedUserId, startPayload?.giveawayId ?? null);
       }
@@ -347,6 +359,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const closePaymentModal = useCallback(() => {
     hapticSelection();
     setPaymentModal((prev) => ({ ...prev, open: false }));
+  }, []);
+
+  const openAdminModal = useCallback(() => {
+    hapticImpact('light');
+    setIsAdminModalOpen(true);
+  }, []);
+
+  const closeAdminModal = useCallback(() => {
+    hapticSelection();
+    setIsAdminModalOpen(false);
+  }, []);
+
+  const openSupportModal = useCallback(() => {
+    hapticImpact('light');
+    setIsSupportModalOpen(true);
+  }, []);
+
+  const closeSupportModal = useCallback(() => {
+    hapticSelection();
+    setIsSupportModalOpen(false);
   }, []);
 
   const requireTelegramInitData = useCallback((): string => {
@@ -634,11 +666,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const bonusTickets = user?.bonus_tickets ?? 0;
 
+  const isAdmin = user?.role === 'admin';
+
   const isProActive = useMemo(() => {
+    if (isAdmin) return true;
     if (!user?.is_pro) return false;
     if (!user.pro_until) return true;
     return new Date(user.pro_until).getTime() > Date.now();
-  }, [user?.is_pro, user?.pro_until]);
+  }, [isAdmin, user?.is_pro, user?.pro_until]);
 
   const creatorCredits = user?.creator_credits ?? FREE_CREATOR_LAUNCHES;
 
@@ -687,6 +722,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       totalTickets,
       bonusTickets,
       isProActive,
+      isAdmin,
       creatorCredits,
       totalWins,
       joinedCount,
@@ -700,6 +736,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       paymentModal,
       openPaymentModal,
       closePaymentModal,
+      isAdminModalOpen,
+      openAdminModal,
+      closeAdminModal,
+      isSupportModalOpen,
+      openSupportModal,
+      closeSupportModal,
       refreshUserProfile,
       refreshGiveaways,
       uploadCoverImage,
@@ -738,6 +780,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       totalTickets,
       bonusTickets,
       isProActive,
+      isAdmin,
       creatorCredits,
       totalWins,
       joinedCount,
@@ -751,6 +794,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       paymentModal,
       openPaymentModal,
       closePaymentModal,
+      isAdminModalOpen,
+      openAdminModal,
+      closeAdminModal,
+      isSupportModalOpen,
+      openSupportModal,
+      closeSupportModal,
       refreshUserProfile,
       refreshGiveaways,
       uploadCoverImage,

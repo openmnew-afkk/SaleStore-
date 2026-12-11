@@ -1,7 +1,9 @@
 import React from 'react';
-import { ChevronRight, Database, PlusCircle, RefreshCw } from 'lucide-react';
+import { ChevronRight, Database, PlusCircle } from 'lucide-react';
 import {
   GiftGlassIcon,
+  LuxuryGiftIcon,
+  RefreshGlassIcon,
   SparkleStarIcon,
   TicketGlossIcon,
 } from '../components/AppIcons';
@@ -171,7 +173,7 @@ export const HomeScreen: React.FC = () => {
               aria-label="Обновить список"
               className="rounded-full p-1.5 text-[var(--text-secondary)] transition-transform active:scale-90"
             >
-              <RefreshCw
+              <RefreshGlassIcon
                 className={`h-3.5 w-3.5 ${isLoadingGiveaways ? 'animate-spin' : ''}`}
               />
             </button>
@@ -194,8 +196,8 @@ export const HomeScreen: React.FC = () => {
           <CarouselSkeleton />
         ) : activeGiveaways.length === 0 ? (
           <div className="prism-card flex flex-col items-center px-6 py-8 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7B5CFF]/12 text-[#7B5CFF]">
-              <GiftGlassIcon className="h-8 w-8" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#7B5CFF]/10">
+              <LuxuryGiftIcon className="h-12 w-12" />
             </div>
             <p className="mt-3 text-base font-extrabold tracking-tight">
               Розыгрышей пока нет

@@ -63,6 +63,7 @@ export interface Giveaway {
   allow_referrals: boolean;
   is_featured: boolean;
   is_pro_only: boolean;
+  use_parallax: boolean;
   status: GiveawayStatus;
   created_at: string;
   participantsCount: number;
@@ -84,6 +85,7 @@ export interface GiveawayDraft {
   }>;
   allow_referrals: boolean;
   is_pro_only?: boolean;
+  use_parallax?: boolean;
   ends_at: string;
   winners_count: number;
 }
@@ -194,4 +196,82 @@ export interface ToastMessage {
   id: string;
   text: string;
   variant: 'success' | 'info' | 'warning';
+}
+
+export type SupportCategory =
+  | 'question'
+  | 'payment'
+  | 'partnership'
+  | 'bug'
+  | 'idea';
+
+export interface SupportMessageRecord {
+  id: string;
+  user_id: string | null;
+  telegram_id: number;
+  username: string | null;
+  first_name: string;
+  category: SupportCategory | string;
+  message: string;
+  status: 'open' | 'replied' | 'closed';
+  admin_reply: string | null;
+  created_at: string;
+  replied_at: string | null;
+}
+
+export interface WebhookInfoSummary {
+  ok: boolean;
+  url: string;
+  pendingUpdateCount: number;
+  lastErrorMessage: string | null;
+  allowedUpdates: string[];
+}
+
+export interface AdminGiveawayRow {
+  id: string;
+  title: string;
+  status: string;
+  endsAt: string;
+  winnersCount: number;
+  isFeatured: boolean;
+  isProOnly: boolean;
+  useParallax: boolean;
+  participantsCount: number;
+  creatorName: string;
+  creatorUsername: string | null;
+  createdAt: string;
+}
+
+export interface AdminPaymentRow {
+  id: string;
+  provider: string;
+  productType: string;
+  amount: number;
+  currency: string;
+  status: string;
+  buyerName: string;
+  buyerUsername: string | null;
+  buyerTelegramId: number | null;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface AdminOverviewResponse {
+  ok: boolean;
+  stats: {
+    totalUsers: number;
+    proUsers: number;
+    totalGiveaways: number;
+    activeGiveaways: number;
+    totalEntries: number;
+    openSupport: number;
+    totalStarsRevenue: number;
+    totalRubRevenue: number;
+  };
+  webhook: WebhookInfoSummary;
+  expectedWebhookUrl: string;
+  users: UserProfile[];
+  giveaways: AdminGiveawayRow[];
+  payments: AdminPaymentRow[];
+  supportMessages: SupportMessageRecord[];
 }

@@ -241,3 +241,175 @@ export async function sendGiveawayChannelPost(
     chatId,
   };
 }
+
+export async function sendTelegramDirectMessage(
+  botToken: string,
+  chatId: number | string,
+  htmlText: string,
+  replyMarkup?: Record<string, unknown>
+): Promise<{ ok: boolean; error?: string; messageId?: number }> {
+  try {
+    const response = await fetch(
+      `https://api.telegram.org/bot${botToken}/sendMessage`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: htmlText,
+          parse_mode: 'HTML',
+          disable_web_page_preview: true,
+          ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+        }),
+      }
+    );
+
+    const payload = (await response.json()) as {
+      ok: boolean;
+      result?: { message_id: number };
+      description?: string;
+    };
+
+    if (!payload.ok) {
+      return {
+        ok: false,
+        error: payload.description || 'Не удалось отправить сообщение в Telegram',
+      };
+    }
+
+    return {
+      ok: true,
+      messageId: payload.result?.message_id,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : 'Ошибка соединения с Telegram Bot API',
+    };
+  }
+}
+
+export interface TelegramWebhookSummary {
+  ok: boolean;
+  url: string;
+  pendingUpdateCount: number;
+  lastErrorMessage: string | null;
+  allowedUpdates: string[];
+}
+
+export async function getTelegramWebhookInfo(
+  botToken: string
+): Promise<TelegramWebhookSummary> {
+  try {
+    const response = await fetch(
+      `https://api.telegram.org/bot${botToken}/getWebhookInfo`,
+      { method: 'GET' }
+    );
+    const payload = (await response.json()) as {
+      ok: boolean;
+      result?: {
+        url?: string;
+        pending_update_count?: number;
+        last_error_message?: string;
+        allowed_updates?: string[];
+      };
+      description?: string;
+    };
+
+    if (!payload.ok || !payload.result) {
+      return {
+        ok: false,
+        url: '',
+        pendingUpdateCount: 0,
+        lastErrorMessage: payload.description || 'Не удалось получить webhook info',
+        allowedUpdates: [],
+      };
+    }
+
+    return {
+      ok: true,
+      url: payload.result.url || '',
+      pendingUpdateCount: Number(payload.result.pending_update_count) || 0,
+      lastErrorMessage: payload.result.last_error_message || null,
+      allowedUpdates: Array.isArray(payload.result.allowed_updates)
+        ? payload.result.allowed_updates
+        : [],
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      url: '',
+      pendingUpdateCount: 0,
+      lastErrorMessage:
+        err instanceof Error ? err.message : 'Ошибка запроса getWebhookInfo',
+      allowedUpdates: [],
+    };
+  }
+}
+
+export async function ensureTelegramPaymentWebhook(
+  botToken: string,
+  webhookUrl: string,
+  force = false
+): Promise<{
+  ok: boolean;
+  url: string;
+  alreadyConfigured: boolean;
+  error?: string;
+}> {
+  const current = await getTelegramWebhookInfo(botToken);
+  const hasPreCheckout =
+    current.allowedUpdates.length === 0 ||
+    current.allowedUpdates.includes('pre_checkout_query');
+
+  if (!force && current.ok && current.url === webhookUrl && hasPreCheckout) {
+    return {
+      ok: true,
+      url: webhookUrl,
+      alreadyConfigured: true,
+    };
+  }
+
+  try {
+    const response = await fetch(
+      `https://api.telegram.org/bot${botToken}/setWebhook`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: webhookUrl,
+          allowed_updates: ['message', 'pre_checkout_query'],
+          drop_pending_updates: false,
+        }),
+      }
+    );
+
+    const payload = (await response.json()) as {
+      ok: boolean;
+      description?: string;
+    };
+
+    if (!payload.ok) {
+      return {
+        ok: false,
+        url: current.url,
+        alreadyConfigured: false,
+        error: payload.description || 'Telegram отклонил setWebhook',
+      };
+    }
+
+    return {
+      ok: true,
+      url: webhookUrl,
+      alreadyConfigured: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      url: current.url,
+      alreadyConfigured: false,
+      error: err instanceof Error ? err.message : 'Ошибка вызова setWebhook',
+    };
+  }
+}
