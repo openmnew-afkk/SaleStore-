@@ -35,12 +35,14 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
   }, [src]);
 
   useEffect(() => {
+    if (!interactive) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
     let rafId = 0;
+    let isVisible = true;
     let pointerX = 0;
     let pointerY = 0;
     let gyroX = 0;
@@ -57,7 +59,7 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
 
     const el = containerRef.current;
     const onPointerMove = (e: PointerEvent) => {
-      if (!interactive || !el) return;
+      if (!el) return;
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       isPointerActive = true;
@@ -71,12 +73,12 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
       pointerY = 0;
     };
 
-    if (interactive && el) {
+    if (el) {
       el.addEventListener('pointermove', onPointerMove, { passive: true });
       el.addEventListener('pointerleave', onPointerLeave, { passive: true });
     }
 
-    if (interactive && typeof window !== 'undefined') {
+    if (typeof window !== 'undefined') {
       window.addEventListener('deviceorientation', handleOrientation, {
         passive: true,
       });
@@ -86,10 +88,14 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
     const isCustom = !preset;
 
     const tick = (now: number) => {
+      if (!isVisible) {
+        rafId = 0;
+        return;
+      }
       const t = (now - startTime) / 1000;
-      const autoX = Math.sin(t * 0.85) * 0.42;
-      const autoY = Math.cos(t * 0.65) * 0.34;
-      const bobY = Math.sin(t * 1.45) * (isCustom ? 2.2 : 3.2);
+      const autoX = Math.sin(t * 0.85) * 0.4;
+      const autoY = Math.cos(t * 0.65) * 0.32;
+      const bobY = Math.sin(t * 1.45) * (isCustom ? 2 : 3);
 
       const targetX = isPointerActive
         ? pointerX
@@ -120,37 +126,46 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
 
       if (fgRef.current) {
         fgRef.current.style.transform = `translate3d(${(
-          currentX * 20
-        ).toFixed(2)}px, ${(currentY * 13 - bobY * 0.4).toFixed(
+          currentX * 18
+        ).toFixed(2)}px, ${(currentY * 12 - bobY * 0.4).toFixed(
           2
         )}px, 0) scale(1.14)`;
       }
 
       if (sheenRef.current) {
-        const angle = 115 + currentX * 24;
-        const pos = 50 + currentX * 22;
-        sheenRef.current.style.background = `linear-gradient(${angle.toFixed(
-          1
-        )}deg, transparent ${Math.max(0, pos - 26).toFixed(
-          1
-        )}%, rgba(255,255,255,0.14) ${pos.toFixed(1)}%, transparent ${Math.min(
-          100,
-          pos + 26
-        ).toFixed(1)}%)`;
+        sheenRef.current.style.transform = `translate3d(${(
+          currentX * 26
+        ).toFixed(1)}%, ${(currentY * 14).toFixed(1)}%, 0)`;
       }
 
       rafId = window.requestAnimationFrame(tick);
     };
 
+    let observer: IntersectionObserver | null = null;
+    if (el && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          isVisible = Boolean(entry?.isIntersecting);
+          if (isVisible && rafId === 0) {
+            rafId = window.requestAnimationFrame(tick);
+          }
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(el);
+    }
+
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      if (interactive && el) {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      if (el) {
         el.removeEventListener('pointermove', onPointerMove);
         el.removeEventListener('pointerleave', onPointerLeave);
       }
-      if (interactive && typeof window !== 'undefined') {
+      if (typeof window !== 'undefined') {
         window.removeEventListener('deviceorientation', handleOrientation);
       }
     };
@@ -165,18 +180,18 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
       ref={containerRef}
       className={`relative overflow-hidden bg-[#0B1026] select-none ${className}`}
     >
-      {/* L1: Deep Studio Backdrop (or blurred ambient mirror for custom photos) */}
+      {/* L1: Deep Studio Backdrop */}
       <img
         ref={bgRef}
         src={bgSrc}
         alt=""
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 h-full w-full object-cover will-change-transform ${
-          preset ? 'scale-[1.18]' : 'scale-[1.24] opacity-55 blur-md'
+        className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
+          preset ? 'scale-[1.18]' : 'scale-[1.24] opacity-55 blur-sm'
         }`}
       />
 
-      {/* Subtle Glow */}
+      {/* Subtle Ambient Glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-65"
@@ -187,7 +202,7 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
         }}
       />
 
-      {/* L2: 3D Hero Subject (preset cutout OR custom uploaded photo) */}
+      {/* L2: 3D Hero Subject (GPU CSS Float when non-interactive, 60fps pointer/gyro when interactive) */}
       <img
         ref={heroRef}
         src={heroSrc}
@@ -197,33 +212,45 @@ export const ParallaxCover: React.FC<ParallaxCoverProps> = ({
             setFallbackSrc(DEFAULT_COVER_URL);
           }
         }}
-        className={`pointer-events-none absolute inset-0 h-full w-full object-cover will-change-transform ${
+        className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
+          interactive
+            ? 'will-change-transform'
+            : preset
+            ? 'parallax-css-float'
+            : 'scale-[1.08]'
+        } ${
           preset
-            ? 'scale-[1.04] drop-shadow-[0_14px_22px_rgba(4,8,24,0.65)]'
-            : 'scale-[1.11]'
+            ? 'scale-[1.04] drop-shadow-[0_12px_20px_rgba(4,8,24,0.6)]'
+            : 'scale-[1.1]'
         }`}
       />
 
-      {/* L3: Perimeter Snowflakes & Starlight Glints (center completely clear) */}
+      {/* L3: Perimeter Snowflakes & Starlight Glints */}
       <img
         ref={fgRef}
         src={fgSrc}
         alt=""
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.14] object-cover will-change-transform ${
-          preset ? 'opacity-95' : 'opacity-65'
-        }`}
+        className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.12] object-cover ${
+          interactive ? 'will-change-transform' : ''
+        } ${preset ? 'opacity-95' : 'opacity-65'}`}
       />
 
-      {/* Prismatic Specular Sheen */}
-      <div
-        ref={sheenRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-75"
-      />
+      {/* Static GPU-Translated Specular Sheen (Zero String Allocations) */}
+      {interactive && (
+        <div
+          ref={sheenRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1/4 opacity-60 will-change-transform"
+          style={{
+            background:
+              'linear-gradient(120deg, transparent 32%, rgba(255,255,255,0.14) 50%, transparent 68%)',
+          }}
+        />
+      )}
 
       {showBadge && (
-        <span className="gold-chip pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-amber-100 backdrop-blur-md">
+        <span className="gold-chip pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-amber-100">
           <Layers className="h-3 w-3 text-sky-300" />
           2.5D
         </span>

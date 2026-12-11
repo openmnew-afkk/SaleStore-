@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Crown, Gift, Lock, RefreshCw, Search } from 'lucide-react';
+import { Crown, Lock, PlusCircle, RefreshCw, Search } from 'lucide-react';
+import { GiftGlassIcon } from '../components/AppIcons';
 import { GiveawayCard } from '../components/GiveawayCard';
 import { GiveawayListSkeleton } from '../components/Skeletons';
 import { useApp } from '../context/AppContext';
@@ -19,6 +20,7 @@ export const GiveawaysScreen: React.FC = () => {
     giveawayFilter,
     setGiveawayFilter,
     openGiveaway,
+    setActiveTab,
     isLoadingGiveaways,
     refreshGiveaways,
     isProActive,
@@ -136,18 +138,26 @@ export const GiveawaysScreen: React.FC = () => {
       {isLoadingGiveaways ? (
         <GiveawayListSkeleton count={3} />
       ) : filtered.length === 0 ? (
-        <div className="prism-card flex flex-col items-center justify-center rounded-3xl px-6 py-12 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#7C4DFF]/15 text-[#7C4DFF]">
-            <Gift className="h-6 w-6" />
+        <div className="prism-card flex flex-col items-center justify-center px-6 py-10 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7B5CFF]/12 text-[#7B5CFF]">
+            <GiftGlassIcon className="h-8 w-8" />
           </div>
-          <p className="mt-3 text-sm font-bold tracking-tight">
+          <p className="mt-3 text-base font-extrabold tracking-tight">
             Подходящих розыгрышей нет
           </p>
-          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          <p className="mt-1 max-w-[260px] text-xs leading-relaxed text-[var(--text-secondary)]">
             {giveaways.length === 0
               ? 'Список в базе пока пуст — создайте первый розыгрыш!'
               : 'Попробуйте изменить фильтр или поисковый запрос'}
           </p>
+          <button
+            type="button"
+            onClick={() => setActiveTab('create')}
+            className="liquid-btn mt-4 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-bold"
+          >
+            <PlusCircle className="h-4 w-4 text-[#7B5CFF]" />
+            <span>Создать розыгрыш</span>
+          </button>
         </div>
       ) : (
         <div className="space-y-4">

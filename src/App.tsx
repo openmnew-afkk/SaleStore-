@@ -78,7 +78,8 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="app-ambient-bg calm-stipple-bg relative w-full">
+    <div className="app-ambient-bg relative w-full">
+      <div className="app-glow-backdrop" aria-hidden="true" />
       <SplashLoader isReady={!isAuthLoading} />
       {snowEnabled && <Snowfall />}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

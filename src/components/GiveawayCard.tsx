@@ -63,7 +63,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
               }
             : undefined
         }
-        className="group relative h-[238px] w-[78vw] max-w-[308px] shrink-0 snap-center cursor-pointer overflow-hidden rounded-[28px] border border-white/55 shadow-[0_20px_42px_-16px_rgba(32,42,102,0.42)] transition-transform duration-200 active:scale-[0.97] dark:border-white/15"
+        className="group relative h-[238px] w-[78vw] max-w-[308px] shrink-0 snap-center cursor-pointer overflow-hidden rounded-[26px] shadow-[0_18px_38px_-14px_rgba(32,42,102,0.34)] transition-transform duration-200 active:scale-[0.97]"
       >
         <ParallaxCover
           src={giveaway.image_url}
@@ -132,7 +132,7 @@ export const GiveawayCard: React.FC<GiveawayCardProps> = ({
             </p>
           </div>
 
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/65 bg-white/88 px-3.5 py-2 text-xs font-extrabold text-[#3B4AE8] shadow-[inset_0_1px_0_rgba(255,255,255,1),0_6px_16px_rgba(0,0,0,0.22)] backdrop-blur-md transition-transform group-active:scale-95">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/95 px-3.5 py-2 text-xs font-extrabold text-[#4B5BFF] shadow-[0_6px_16px_rgba(0,0,0,0.18)] transition-transform group-active:scale-95">
             {locked ? 'PRO' : giveaway.userJoined ? 'Открыть' : 'Участвовать'}
             <ChevronRight className="h-3.5 w-3.5" />
           </span>
