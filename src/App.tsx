@@ -282,19 +282,19 @@ const AuraLobby: React.FC = () => {
           {/* Aliens Squad, Pets & Visiting Guests */}
           <SquadRosterCard />
 
-          {/* Match-3 3D Assets Showcase (Stage 1) */}
+          {/* Match-3 Alien Assets & Booster Abilities Showcase */}
           <section className="aura-card space-y-3 rounded-3xl p-4">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-extrabold tracking-tight">
-                  3D-коллекция «Три в ряд» (Этап 1)
+                  Космо-фишки и бустеры STAR NEST
                 </h2>
                 <p className="text-[11px] text-[var(--aura-muted)]">
-                  6 кристаллов, 4 бустера и 2 препятствия в стиле Playrix
+                  Тапните по любому бустеру на поле или свайпните — он сработает сразу
                 </p>
               </div>
               <span className="rounded-full bg-[#F6D28B]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#F6D28B]">
-                12 PNG
+                12 SVG
               </span>
             </div>
 
@@ -309,11 +309,30 @@ const AuraLobby: React.FC = () => {
                     alt={sprite.label}
                     className="h-12 w-12 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]"
                   />
-                  <span className="mt-1 truncate text-[10px] font-bold text-white/90">
+                  <span className="mt-1 line-clamp-1 text-[10px] font-bold text-white/90">
                     {sprite.label}
                   </span>
                 </div>
               ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1 text-[10px] leading-snug text-[var(--aura-muted)]">
+              <div className="rounded-2xl border border-white/10 bg-black/25 p-2.5">
+                <strong className="text-sky-300">Плазма-луч:</strong> ряд или
+                столбец + импульс по бокам
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-black/25 p-2.5">
+                <strong className="text-violet-300">Грави-ядро:</strong>{' '}
+                звёздный взрыв на 13 клеток
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-black/25 p-2.5">
+                <strong className="text-teal-300">Мини-НЛО Люми:</strong>{' '}
+                бьёт цель + преграду рядом
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-black/25 p-2.5">
+                <strong className="text-[#F6D28B]">Чёрная дыра:</strong>{' '}
+                поглощает цвет + бьёт ящики
+              </div>
             </div>
           </section>
 

@@ -276,17 +276,17 @@ export function renderMatch3Board(
       let hoverY = 0;
 
       if (piece.special === 'rocket_h') {
-        // Source rocket points 45deg up-right -> +45deg rotates to right (horizontal)
-        rot = Math.PI / 4;
+        // alien_laser.svg is drawn strictly horizontal (0 deg)
+        rot = 0;
       } else if (piece.special === 'rocket_v') {
-        // -45deg rotates to straight up (vertical)
-        rot = -Math.PI / 4;
+        // +90 deg rotates horizontal emitter into vertical column emitter
+        rot = Math.PI / 2;
       } else if (piece.special === 'bomb') {
-        drawScale *= 1 + 0.05 * Math.sin(timeSec * 7 + piece.phase);
+        drawScale *= 1 + 0.06 * Math.sin(timeSec * 7 + piece.phase);
       } else if (piece.special === 'rainbow') {
-        rot = timeSec * 0.9;
+        rot = timeSec * 1.1;
       } else if (piece.special === 'plane') {
-        hoverY = Math.sin(timeSec * 4.5 + piece.phase) * (cellSize * 0.045);
+        hoverY = Math.sin(timeSec * 4.8 + piece.phase) * (cellSize * 0.055);
       }
 
       ctx.save();
@@ -363,7 +363,7 @@ export function renderMatch3Board(
     }
   }
 
-  // 3. Rocket Beams
+  // 3. Sci-Fi Plasma Beams
   for (const beam of engine.beams) {
     const alpha = Math.max(0, beam.life / beam.maxLife);
     ctx.save();
@@ -371,21 +371,25 @@ export function renderMatch3Board(
     if (beam.orientation === 'h') {
       const y = originY + (beam.index + 0.5) * cellSize;
       const bw = engine.cols * cellSize;
-      const grad = ctx.createLinearGradient(0, y - cellSize * 0.32, 0, y + cellSize * 0.32);
-      grad.addColorStop(0, 'rgba(246, 210, 139, 0)');
-      grad.addColorStop(0.5, 'rgba(255, 248, 220, 0.95)');
+      const grad = ctx.createLinearGradient(0, y - cellSize * 0.36, 0, y + cellSize * 0.36);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      grad.addColorStop(0.35, 'rgba(56, 189, 248, 0.72)');
+      grad.addColorStop(0.5, 'rgba(255, 251, 235, 0.98)');
+      grad.addColorStop(0.65, 'rgba(246, 210, 139, 0.72)');
       grad.addColorStop(1, 'rgba(246, 210, 139, 0)');
       ctx.fillStyle = grad;
-      ctx.fillRect(originX, y - cellSize * 0.32, bw, cellSize * 0.64);
+      ctx.fillRect(originX, y - cellSize * 0.36, bw, cellSize * 0.72);
     } else {
       const x = originX + (beam.index + 0.5) * cellSize;
       const bh = engine.rows * cellSize;
-      const grad = ctx.createLinearGradient(x - cellSize * 0.32, 0, x + cellSize * 0.32, 0);
-      grad.addColorStop(0, 'rgba(246, 210, 139, 0)');
-      grad.addColorStop(0.5, 'rgba(255, 248, 220, 0.95)');
+      const grad = ctx.createLinearGradient(x - cellSize * 0.36, 0, x + cellSize * 0.36, 0);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      grad.addColorStop(0.35, 'rgba(56, 189, 248, 0.72)');
+      grad.addColorStop(0.5, 'rgba(255, 251, 235, 0.98)');
+      grad.addColorStop(0.65, 'rgba(246, 210, 139, 0.72)');
       grad.addColorStop(1, 'rgba(246, 210, 139, 0)');
       ctx.fillStyle = grad;
-      ctx.fillRect(x - cellSize * 0.32, originY, cellSize * 0.64, bh);
+      ctx.fillRect(x - cellSize * 0.36, originY, cellSize * 0.72, bh);
     }
     ctx.restore();
   }
@@ -443,15 +447,25 @@ export function renderMatch3Board(
     ctx.restore();
   }
 
-  // 6. Flying Paper Airplanes (above board!)
+  // 6. Flying Mini-UFOs (keep saucer upright with subtle banking!)
   const planeImg = spriteCache.get('booster_plane');
   for (const plane of engine.planes) {
     const px = originX + plane.x * cellSize;
     const py = originY + plane.y * cellSize;
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(plane.angle + Math.PI / 4);
-    const size = cellSize * 0.98;
+    const bank = Math.cos(plane.angle) * 0.25;
+    ctx.rotate(bank);
+
+    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, cellSize * 0.6);
+    halo.addColorStop(0, 'rgba(45, 212, 191, 0.5)');
+    halo.addColorStop(1, 'rgba(45, 212, 191, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, cellSize * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    const size = cellSize * 1.04;
     if (planeImg) {
       ctx.drawImage(planeImg, -size / 2, -size / 2, size, size);
     }

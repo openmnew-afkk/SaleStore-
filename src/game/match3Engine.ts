@@ -336,6 +336,10 @@ export class Match3Engine {
     }
 
     if (!this.selectedCell) {
+      if (cell.piece.special !== null) {
+        this.detonateSingleTapBooster(r, c);
+        return;
+      }
       this.selectedCell = { r, c };
       this.callbacks.onHaptic('light');
       return;
@@ -357,6 +361,9 @@ export class Match3Engine {
     if (dr + dc === 1) {
       this.selectedCell = null;
       this.attemptSwap(prev.r, prev.c, r, c);
+    } else if (cell.piece.special !== null) {
+      this.selectedCell = null;
+      this.detonateSingleTapBooster(r, c);
     } else {
       this.selectedCell = { r, c };
       this.callbacks.onHaptic('light');
@@ -679,7 +686,47 @@ export class Match3Engine {
       return;
     }
 
-    // 2. Standard match check
+    // 2. Single booster swiped with regular gem -> detonate booster at its destination!
+    const singleSpecial = (s1 && !s2) || (s2 && !s1);
+    if (singleSpecial && !freeMove) {
+      this.movesLeft = Math.max(0, this.movesLeft - 1);
+      this.movesUsed++;
+      this.combo = 1;
+
+      const boosterPos = s1 ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      const boosterKind = (s1 || s2)!;
+
+      const groups = this.findMatchComponents();
+      if (groups.length > 0) {
+        this.resolveComponents(groups, [
+          { r: r2, c: c2 },
+          { r: r1, c: c1 },
+        ]);
+      }
+
+      // Ensure the swiped booster always fires even if outside a regular match
+      if (this.grid[boosterPos.r][boosterPos.c].piece) {
+        const extraQueue: DetonationTask[] = [];
+        const bPiece = this.grid[boosterPos.r][boosterPos.c].piece!;
+        this.grid[boosterPos.r][boosterPos.c].piece = null;
+        this.decrementGoal(bPiece.color);
+        extraQueue.push({
+          r: boosterPos.r,
+          c: boosterPos.c,
+          special: boosterKind,
+          targetColor:
+            boosterKind === 'rainbow' ? this.pickMostCommonColor() : undefined,
+        });
+        this.processDetonationQueue(extraQueue, new Set());
+      }
+
+      this.resolvePauseTimer = 0.16;
+      this.phase = 'resolving';
+      this.emitHud();
+      return;
+    }
+
+    // 3. Standard match check
     const groups = this.findMatchComponents();
     if (groups.length > 0) {
       if (!freeMove) {
@@ -697,7 +744,7 @@ export class Match3Engine {
       return;
     }
 
-    // 3. Glove free swap without match stays swapped!
+    // 4. Glove free swap without match stays swapped (so player can align combos)!
     if (freeMove) {
       this.phase = 'idle';
       this.emitHud();
@@ -738,7 +785,7 @@ export class Match3Engine {
 
     // Rainbow + Rainbow -> full board sweep
     if (s1 === 'rainbow' && s2 === 'rainbow') {
-      this.addFloatingText(c2 + 0.5, r2 + 0.2, 'РАДУЖНЫЙ ШТОРМ!', '#F6D28B');
+      this.addFloatingText(c2 + 0.5, r2 + 0.2, 'СВЕРХНОВАЯ!', '#F6D28B');
       this.grid[r1][c1].piece = null;
       this.grid[r2][c2].piece = null;
       this.addScore(1000);
@@ -775,7 +822,7 @@ export class Match3Engine {
       this.addFloatingText(
         rainbowPos.c + 0.5,
         rainbowPos.r + 0.2,
-        'ПРИЗМА-КОМБО!',
+        'ГИПЕР-ВИХРЬ!',
         '#F6D28B'
       );
 
@@ -854,15 +901,15 @@ export class Match3Engine {
     } else if (s1 === 'plane' || s2 === 'plane') {
       const other = s1 === 'plane' ? s2 : s1;
       if (other === 'plane') {
-        this.addFloatingText(c2 + 0.5, r2 + 0.3, 'ЭСКАДРИЛЬЯ ×3!', '#38BDF8');
+        this.addFloatingText(c2 + 0.5, r2 + 0.3, 'ФЛОТ НЛО ×3!', '#2DD4BF');
         this.launchPlane(r2, c2, 'none');
         this.launchPlane(r2, c2, 'none');
         this.launchPlane(r2, c2, 'none');
       } else if (other === 'bomb') {
-        this.addFloatingText(c2 + 0.5, r2 + 0.3, 'БОМБА-ДРОН!', '#F6D28B');
+        this.addFloatingText(c2 + 0.5, r2 + 0.3, 'ГРАВИ-НЛО!', '#F6D28B');
         this.launchPlane(r2, c2, 'bomb');
       } else {
-        this.addFloatingText(c2 + 0.5, r2 + 0.3, 'РАКЕТА-ДРОН!', '#F6D28B');
+        this.addFloatingText(c2 + 0.5, r2 + 0.3, 'ПЛАЗМА-НЛО!', '#38BDF8');
         this.launchPlane(r2, c2, other === 'rocket_v' ? 'rocket_v' : 'rocket_h');
       }
       this.hitOrthogonalTakeoff(r2, c2, protectedKeys, queue);
@@ -1258,48 +1305,68 @@ export class Match3Engine {
       this.screenShake = Math.max(this.screenShake, 0.16);
 
       if (task.special === 'rocket_h') {
-        this.beams.push({ orientation: 'h', index: task.r, life: 0.24, maxLife: 0.24 });
-        this.addScore(150);
+        this.beams.push({ orientation: 'h', index: task.r, life: 0.26, maxLife: 0.26 });
+        this.addScore(160);
+        this.addFloatingText(task.c + 0.5, task.r + 0.3, 'ПЛАЗМА-ЛУЧ!', '#38BDF8');
         for (let col = 0; col < this.cols; col++) {
           this.hitCell(task.r, col, true, protectedKeys, queue);
         }
+        // Kvint lateral plasma pulse above & below origin
+        this.hitCell(task.r - 1, task.c, true, protectedKeys, queue);
+        this.hitCell(task.r + 1, task.c, true, protectedKeys, queue);
       } else if (task.special === 'rocket_v') {
-        this.beams.push({ orientation: 'v', index: task.c, life: 0.24, maxLife: 0.24 });
-        this.addScore(150);
+        this.beams.push({ orientation: 'v', index: task.c, life: 0.26, maxLife: 0.26 });
+        this.addScore(160);
+        this.addFloatingText(task.c + 0.5, task.r + 0.3, 'ПЛАЗМА-ЛУЧ!', '#38BDF8');
         for (let row = 0; row < this.rows; row++) {
           this.hitCell(row, task.c, true, protectedKeys, queue);
         }
+        // Kvint lateral plasma pulse left & right of origin
+        this.hitCell(task.r, task.c - 1, true, protectedKeys, queue);
+        this.hitCell(task.r, task.c + 1, true, protectedKeys, queue);
       } else if (task.special === 'bomb' || task.special === 'bomb_mega') {
-        const radius = task.special === 'bomb_mega' ? 2 : 1;
-        this.screenShake = Math.max(
-          this.screenShake,
-          task.special === 'bomb_mega' ? 0.32 : 0.22
-        );
+        const isMega = task.special === 'bomb_mega';
+        this.screenShake = Math.max(this.screenShake, isMega ? 0.34 : 0.24);
         this.spawnRing(
           task.c + 0.5,
           task.r + 0.5,
-          '#FF6B6B',
-          radius === 2 ? 2.8 : 1.7
+          '#C084FC',
+          isMega ? 2.9 : 2.1
         );
-        this.addScore(radius === 2 ? 400 : 200);
-        for (let dr = -radius; dr <= radius; dr++) {
-          for (let dc = -radius; dc <= radius; dc++) {
-            this.hitCell(
-              task.r + dr,
-              task.c + dc,
-              true,
-              protectedKeys,
-              queue
-            );
+        this.addScore(isMega ? 450 : 240);
+        if (!isMega) {
+          this.addFloatingText(task.c + 0.5, task.r + 0.25, 'ГРАВИ-ЯДРО!', '#C084FC');
+          // 13-cell star pulse: 3x3 + 4 cardinal spikes at distance 2
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              if (Math.abs(dr) + Math.abs(dc) <= 2) {
+                this.hitCell(task.r + dr, task.c + dc, true, protectedKeys, queue);
+              }
+            }
+          }
+        } else {
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              this.hitCell(task.r + dr, task.c + dc, true, protectedKeys, queue);
+            }
           }
         }
       } else if (task.special === 'plane') {
         this.hitOrthogonalTakeoff(task.r, task.c, protectedKeys, queue);
         this.launchPlane(task.r, task.c, 'none');
-        this.addScore(180);
+        this.addScore(190);
       } else if (task.special === 'rainbow') {
         const targetColor = task.targetColor || this.pickMostCommonColor();
-        this.addScore(320);
+        this.addFloatingText(task.c + 0.5, task.r + 0.25, 'ЧЁРНАЯ ДЫРА!', '#F6D28B');
+        this.spawnRing(task.c + 0.5, task.r + 0.5, '#A855F7', 1.8);
+        this.addScore(360);
+        const adjacentCrateHit = new Set<string>();
+        const orthDirs = [
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+          [0, 1],
+        ];
         for (let r = 0; r < this.rows; r++) {
           for (let c = 0; c < this.cols; c++) {
             const p = this.grid[r][c].piece;
@@ -1310,10 +1377,24 @@ export class Match3Engine {
                 toX: c + 0.5,
                 toY: r + 0.5,
                 color: GEM_HEX[targetColor],
-                life: 0.26,
-                maxLife: 0.26,
+                life: 0.28,
+                maxLife: 0.28,
               });
               this.hitCell(r, c, true, protectedKeys, queue);
+              // Sola black hole gravity also damages adjacent sci-fi crates!
+              for (const [dr, dc] of orthDirs) {
+                const nr = r + dr;
+                const nc = c + dc;
+                const ck = keyOf(nr, nc);
+                if (
+                  this.inBounds(nr, nc) &&
+                  !adjacentCrateHit.has(ck) &&
+                  this.grid[nr][nc].crate > 0
+                ) {
+                  adjacentCrateHit.add(ck);
+                  this.damageCrate(nr, nc);
+                }
+              }
             }
           }
         }
@@ -1453,14 +1534,34 @@ export class Match3Engine {
         const queue: DetonationTask[] = [];
         const protectedKeys = new Set<string>();
         this.hitCell(plane.targetRow, plane.targetCol, true, protectedKeys, queue);
-        if (plane.payload !== 'none') {
+
+        // Lumi's Mini-UFO also zaps one adjacent obstacle if nearby
+        if (plane.payload === 'none') {
+          const adjDirs = [
+            [-1, 0],
+            [1, 0],
+            [0, -1],
+            [0, 1],
+          ];
+          for (const [dr, dc] of adjDirs) {
+            const nr = plane.targetRow + dr;
+            const nc = plane.targetCol + dc;
+            if (
+              this.inBounds(nr, nc) &&
+              (this.grid[nr][nc].crate > 0 || this.grid[nr][nc].ice > 0)
+            ) {
+              this.hitCell(nr, nc, true, protectedKeys, queue);
+              break;
+            }
+          }
+        } else {
           queue.push({
             r: plane.targetRow,
             c: plane.targetCol,
             special: plane.payload,
           });
         }
-        this.spawnRing(tx, ty, '#38BDF8', 1.25);
+        this.spawnRing(tx, ty, '#2DD4BF', 1.35);
         this.processDetonationQueue(queue, protectedKeys);
       } else {
         remainingPlanes.push(plane);
@@ -1689,11 +1790,7 @@ export class Match3Engine {
       if (!a.playable || !b.playable || a.crate > 0 || b.crate > 0) return false;
       if (!a.piece || !b.piece) return false;
 
-      if (
-        a.piece.special === 'rainbow' ||
-        b.piece.special === 'rainbow' ||
-        (a.piece.special && b.piece.special)
-      ) {
+      if (a.piece.special !== null || b.piece.special !== null) {
         return true;
       }
 

@@ -5,18 +5,18 @@ import type {
 } from '../types/game';
 
 export const MATCH3_SPRITES: Match3SpriteItem[] = [
-  { id: 'gem_red', label: 'Космо-рубин', kind: 'gem', src: '/assets/match3/gem_red.png' },
-  { id: 'gem_gold', label: 'Кристалл Солы', kind: 'gem', src: '/assets/match3/gem_gold.png' },
-  { id: 'gem_green', label: 'Био-лист', kind: 'gem', src: '/assets/match3/gem_green.png' },
-  { id: 'gem_blue', label: 'Сапфир-орб', kind: 'gem', src: '/assets/match3/gem_blue.png' },
-  { id: 'gem_purple', label: 'Кристалл Брона', kind: 'gem', src: '/assets/match3/gem_purple.png' },
-  { id: 'gem_pink', label: 'Звёздный плод', kind: 'gem', src: '/assets/match3/gem_pink.png' },
-  { id: 'booster_rocket', label: 'Плазма-ракета', kind: 'booster', src: '/assets/match3/booster_rocket.png' },
-  { id: 'booster_bomb', label: 'Грави-бомба', kind: 'booster', src: '/assets/match3/booster_bomb.png' },
-  { id: 'booster_rainbow', label: 'Галактика', kind: 'booster', src: '/assets/match3/booster_rainbow.png' },
-  { id: 'booster_plane', label: 'Мини-дрон', kind: 'booster', src: '/assets/match3/booster_plane.png' },
-  { id: 'blocker_ice', label: 'Крио-слизь', kind: 'blocker', src: '/assets/match3/blocker_ice.png' },
-  { id: 'blocker_crate', label: 'Космо-ящик', kind: 'blocker', src: '/assets/match3/blocker_crate.png' },
+  { id: 'gem_red', label: 'Огненная комета', kind: 'gem', src: '/assets/match3/alien_red.svg' },
+  { id: 'gem_gold', label: 'Звезда Солы', kind: 'gem', src: '/assets/match3/alien_gold.svg' },
+  { id: 'gem_green', label: 'Био-капсула', kind: 'gem', src: '/assets/match3/alien_green.svg' },
+  { id: 'gem_blue', label: 'Мини-планета', kind: 'gem', src: '/assets/match3/alien_blue.svg' },
+  { id: 'gem_purple', label: 'Кристалл Брона', kind: 'gem', src: '/assets/match3/alien_purple.svg' },
+  { id: 'gem_pink', label: 'Плод туманности', kind: 'gem', src: '/assets/match3/alien_pink.svg' },
+  { id: 'booster_rocket', label: 'Плазма-луч', kind: 'booster', src: '/assets/match3/alien_laser.svg' },
+  { id: 'booster_bomb', label: 'Грави-ядро', kind: 'booster', src: '/assets/match3/alien_gravibomb.svg' },
+  { id: 'booster_rainbow', label: 'Чёрная дыра', kind: 'booster', src: '/assets/match3/alien_blackhole.svg' },
+  { id: 'booster_plane', label: 'Мини-НЛО', kind: 'booster', src: '/assets/match3/alien_ufo.svg' },
+  { id: 'blocker_ice', label: 'Крио-слизь', kind: 'blocker', src: '/assets/match3/alien_slime.svg' },
+  { id: 'blocker_crate', label: 'Космо-ящик', kind: 'blocker', src: '/assets/match3/alien_crate.svg' },
 ];
 
 function makeThreeStyles(

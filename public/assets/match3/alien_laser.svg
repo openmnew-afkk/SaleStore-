@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="metalBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="50%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <linearGradient id="plasmaCore" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <filter id="glowLaser" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#38BDF8" flood-opacity="0.7"/>
+    </filter>
+  </defs>
+  <!-- Horizontal dual-emitter plasma cannon (0 deg = horizontal!) -->
+  <!-- Left & Right energy cones -->
+  <polygon points="10,80 34,62 34,98" fill="#38BDF8" stroke="#082F49" stroke-width="4" stroke-linejoin="round" filter="url(#glowLaser)"/>
+  <polygon points="150,80 126,62 126,98" fill="#FBBF24" stroke="#451A03" stroke-width="4" stroke-linejoin="round" filter="url(#glowLaser)"/>
+  <!-- Main emitter barrel -->
+  <rect x="30" y="54" width="100" height="52" rx="18" fill="url(#metalBody)" stroke="#1E1B4B" stroke-width="5"/>
+  <!-- Glowing plasma chamber window -->
+  <rect x="44" y="66" width="72" height="28" rx="12" fill="url(#plasmaCore)" stroke="#0F172A" stroke-width="3.5"/>
+  <!-- Gold clamp rings -->
+  <rect x="48" y="48" width="14" height="64" rx="5" fill="#F6D28B" stroke="#451A03" stroke-width="3.5"/>
+  <rect x="98" y="48" width="14" height="64" rx="5" fill="#F6D28B" stroke="#451A03" stroke-width="3.5"/>
+  <!-- Center reactor orb -->
+  <circle cx="80" cy="80" r="14" fill="#FFFFFF" stroke="#0284C7" stroke-width="4"/>
+  <circle cx="80" cy="80" r="6" fill="#38BDF8"/>
+</svg>
