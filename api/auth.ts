@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { ensureGameProfileAndRooms } from './_lib/gameProfile.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import {
   parseJsonBody,
@@ -42,11 +43,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const verified = verifyTelegramInitData(body.initData, botToken);
     const supabase = getSupabaseAdmin();
     const userRecord = await upsertTelegramUser(supabase, verified.user);
+    const { profile, rooms, dbSchemaPending } =
+      await ensureGameProfileAndRooms(supabase, userRecord);
 
     return res.status(200).json({
       ok: true,
       user: userRecord,
+      profile,
+      rooms,
+      dbSchemaPending,
       authDate: verified.authDate,
+      serverTime: new Date().toISOString(),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unauthorized';

@@ -1,5 +1,21 @@
 import WebApp from '@twa-dev/sdk';
-import type { ResolvedTheme, StartAppPayload, UserProfile } from '../types';
+import type { CloudStorageSource, PlayerUser } from '../types/game';
+
+interface TgCloudStorageLike {
+  getItem: (
+    key: string,
+    cb: (error: string | null, value?: string) => void
+  ) => void;
+  setItem: (
+    key: string,
+    value: string,
+    cb: (error: string | null, stored?: boolean) => void
+  ) => void;
+  removeItem: (
+    key: string,
+    cb: (error: string | null, removed?: boolean) => void
+  ) => void;
+}
 
 export function isTelegramEnvironment(): boolean {
   try {
@@ -11,7 +27,7 @@ export function isTelegramEnvironment(): boolean {
   }
 }
 
-export function initTelegramApp(): void {
+export function initTelegramGameApp(): void {
   try {
     WebApp.ready();
     WebApp.expand();
@@ -19,55 +35,13 @@ export function initTelegramApp(): void {
       disableVerticalSwipes?: () => void;
     };
     tgApp.disableVerticalSwipes?.();
-  } catch {
-    // Running outside Telegram
-  }
-}
 
-export function getTelegramColorScheme(): ResolvedTheme {
-  try {
-    if (WebApp.colorScheme === 'dark' || WebApp.colorScheme === 'light') {
-      return WebApp.colorScheme;
-    }
-  } catch {
-    // Fallback to browser preference
-  }
-  if (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  ) {
-    return 'dark';
-  }
-  return 'light';
-}
-
-export function subscribeTelegramThemeChange(
-  callback: (scheme: ResolvedTheme) => void
-): () => void {
-  const handler = () => callback(getTelegramColorScheme());
-  try {
-    WebApp.onEvent('themeChanged', handler);
-    return () => {
-      try {
-        WebApp.offEvent('themeChanged', handler);
-      } catch {
-        // Ignore cleanup errors
-      }
-    };
-  } catch {
-    return () => {};
-  }
-}
-
-export function syncTelegramChromeColors(theme: ResolvedTheme): void {
-  const bg = theme === 'dark' ? '#070B14' : '#F2F5FD';
-  try {
     if (WebApp.isVersionAtLeast?.('6.1')) {
-      WebApp.setHeaderColor(bg);
-      WebApp.setBackgroundColor(bg);
+      WebApp.setHeaderColor('#0D0A1A');
+      WebApp.setBackgroundColor('#0D0A1A');
     }
   } catch {
-    // Ignore on unsupported clients
+    // Running in desktop/browser preview outside Telegram
   }
 }
 
@@ -79,7 +53,7 @@ export function getTelegramInitData(): string {
   }
 }
 
-export function getTelegramUnsafeUser(): Partial<UserProfile> | null {
+export function getTelegramUnsafeUser(): Partial<PlayerUser> | null {
   try {
     const user = WebApp.initDataUnsafe?.user;
     if (!user) return null;
@@ -95,55 +69,11 @@ export function getTelegramUnsafeUser(): Partial<UserProfile> | null {
   }
 }
 
-export function getStartParam(): string | null {
-  try {
-    const fromSdk = WebApp.initDataUnsafe?.start_param;
-    if (fromSdk && fromSdk.trim()) {
-      return fromSdk.trim();
-    }
-  } catch {
-    // Ignore
-  }
-
-  if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search);
-    const fromQuery =
-      params.get('startapp') || params.get('tgWebAppStartParam');
-    if (fromQuery && fromQuery.trim()) {
-      return fromQuery.trim();
-    }
-  }
-
-  return null;
-}
-
-export function parseStartParam(raw: string | null): StartAppPayload | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-
-  const refMatch = /^g_(.+)_ref_(\d+)$/.exec(trimmed);
-  if (refMatch) {
-    const referrerId = Number(refMatch[2]);
-    return {
-      giveawayId: refMatch[1],
-      referrerTelegramId: Number.isFinite(referrerId) ? referrerId : null,
-    };
-  }
-
-  const giveawayMatch = /^g_(.+)$/.exec(trimmed);
-  if (giveawayMatch) {
-    return {
-      giveawayId: giveawayMatch[1],
-      referrerTelegramId: null,
-    };
-  }
-
-  return null;
-}
-
 export function hapticImpact(
-  style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft' = 'light'
+  style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft' = 'light',
+  enabled = true
 ): void {
+  if (!enabled) return;
   try {
     WebApp.HapticFeedback?.impactOccurred(style);
   } catch {
@@ -151,7 +81,11 @@ export function hapticImpact(
   }
 }
 
-export function hapticNotification(type: 'success' | 'warning' | 'error'): void {
+export function hapticNotification(
+  type: 'success' | 'warning' | 'error',
+  enabled = true
+): void {
+  if (!enabled) return;
   try {
     WebApp.HapticFeedback?.notificationOccurred(type);
   } catch {
@@ -159,7 +93,8 @@ export function hapticNotification(type: 'success' | 'warning' | 'error'): void 
   }
 }
 
-export function hapticSelection(): void {
+export function hapticSelection(enabled = true): void {
+  if (!enabled) return;
   try {
     WebApp.HapticFeedback?.selectionChanged();
   } catch {
@@ -167,72 +102,94 @@ export function hapticSelection(): void {
   }
 }
 
-export function openTelegramLinkSafe(url: string): void {
-  try {
-    if (url.startsWith('https://t.me/') && isTelegramEnvironment()) {
-      WebApp.openTelegramLink(url);
-      return;
-    }
-    if (isTelegramEnvironment()) {
-      WebApp.openLink(url);
-      return;
-    }
-  } catch {
-    // Fallback
-  }
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-export function shareTelegramReferral(referralUrl: string, text: string): void {
-  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(
-    referralUrl
-  )}&text=${encodeURIComponent(text)}`;
-  openTelegramLinkSafe(shareUrl);
-}
-
-export function setupTelegramBackButton(
-  visible: boolean,
-  onBack: () => void
-): () => void {
-  if (!isTelegramEnvironment()) return () => {};
-
-  try {
-    if (visible) {
-      WebApp.BackButton.show();
-      WebApp.BackButton.onClick(onBack);
-    } else {
-      WebApp.BackButton.hide();
-    }
-    return () => {
-      try {
-        WebApp.BackButton.offClick(onBack);
-        WebApp.BackButton.hide();
-      } catch {
-        // Ignore
-      }
-    };
-  } catch {
-    return () => {};
-  }
-}
-
-export function openTelegramInvoice(
-  invoiceUrl: string,
-  onStatus: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void
-): void {
+function getTgCloudStorage(): TgCloudStorageLike | null {
   try {
     const tg = WebApp as unknown as {
-      openInvoice?: (
-        url: string,
-        cb?: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void
-      ) => void;
+      CloudStorage?: TgCloudStorageLike;
     };
-    if (typeof tg.openInvoice === 'function') {
-      tg.openInvoice(invoiceUrl, (status) => onStatus(status));
-      return;
+    if (
+      tg.CloudStorage &&
+      typeof tg.CloudStorage.getItem === 'function' &&
+      typeof tg.CloudStorage.setItem === 'function'
+    ) {
+      return tg.CloudStorage;
     }
   } catch {
-    // Fallback
+    // Fallback to browser localStorage
   }
-  openTelegramLinkSafe(invoiceUrl);
+  return null;
+}
+
+export async function tgCloudGetItem(key: string): Promise<{
+  value: string | null;
+  source: CloudStorageSource;
+}> {
+  const cloud = getTgCloudStorage();
+  if (cloud && isTelegramEnvironment()) {
+    try {
+      const value = await new Promise<string | null>((resolve) => {
+        cloud.getItem(key, (err, res) => {
+          if (err || typeof res !== 'string' || !res.trim()) {
+            resolve(null);
+          } else {
+            resolve(res);
+          }
+        });
+      });
+      return { value, source: 'telegram_cloud' };
+    } catch {
+      // Fallback below
+    }
+  }
+
+  try {
+    const localVal = window.localStorage.getItem(key);
+    return { value: localVal, source: 'local_fallback' };
+  } catch {
+    return { value: null, source: 'local_fallback' };
+  }
+}
+
+export async function tgCloudSetItem(
+  key: string,
+  value: string
+): Promise<CloudStorageSource> {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore localStorage quota issues
+  }
+
+  const cloud = getTgCloudStorage();
+  if (cloud && isTelegramEnvironment()) {
+    try {
+      await new Promise<void>((resolve) => {
+        cloud.setItem(key, value, () => resolve());
+      });
+      return 'telegram_cloud';
+    } catch {
+      return 'local_fallback';
+    }
+  }
+
+  return 'local_fallback';
+}
+
+export async function tgCloudRemoveItem(key: string): Promise<void> {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Ignore
+  }
+
+  const cloud = getTgCloudStorage();
+  if (cloud && isTelegramEnvironment()) {
+    try {
+      await new Promise<void>((resolve) => {
+        cloud.removeItem(key, () => resolve());
+      });
+    } catch {
+      // Ignore
+    }
+  }
 }
