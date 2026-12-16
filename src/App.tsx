@@ -4,12 +4,15 @@ import {
   Crown,
   Lock,
   Play,
+  Plus,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { LivingRoomScene } from './components/LivingRoomScene';
 import { Match3Screen } from './components/Match3Screen';
 import { ProfileModal } from './components/ProfileModal';
 import { RenovateSheet } from './components/RenovateSheet';
+import { ShopModal } from './components/ShopModal';
 import { SplashLoader } from './components/SplashLoader';
 import { SquadRosterCard } from './components/SquadRosterCard';
 import { StoryQuestsModal } from './components/StoryQuestsModal';
@@ -38,11 +41,17 @@ const StarNestGame: React.FC = () => {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [activeModal, setActiveModal] = useState<
-    'none' | 'profile' | 'quests' | 'squad' | 'rooms'
+    'none' | 'profile' | 'quests' | 'squad' | 'rooms' | 'shop'
   >('none');
+  const [shopTab, setShopTab] = useState<'coins' | 'stars'>('coins');
   const [renovateTarget, setRenovateTarget] =
     useState<RoomSlotBlueprint | null>(null);
   const [renovateRoomId, setRenovateRoomId] = useState<string | null>(null);
+  const [previewSlot, setPreviewSlot] = useState<{
+    roomId: string;
+    slotId: string;
+    styleId: string;
+  } | null>(null);
   const [cameraRoomId, setCameraRoomId] = useState<string>(profile.active_room_id);
   const [visibleRoomId, setVisibleRoomId] = useState<string>(profile.active_room_id);
   const [cameraRequestNonce, setCameraRequestNonce] = useState(0);
@@ -141,6 +150,7 @@ const StarNestGame: React.FC = () => {
     setRecentRenovatedSlotId(fullKey);
     setRenovateTarget(null);
     setRenovateRoomId(null);
+    setPreviewSlot(null);
     window.setTimeout(() => {
       setRecentRenovatedSlotId((cur) => (cur === fullKey ? null : cur));
     }, 1400);
@@ -172,6 +182,7 @@ const StarNestGame: React.FC = () => {
         isAdmin={isAdmin}
         hapticsEnabled={profile.settings_json.haptics}
         focusSlotId={focusSlotId}
+        previewSlot={previewSlot}
         recentRenovatedSlotId={recentRenovatedSlotId}
         onVisibleRoomChange={(rid) => setVisibleRoomId(rid)}
         onSelectSlot={(rid, slot) => {
@@ -192,23 +203,23 @@ const StarNestGame: React.FC = () => {
             hapticImpact('light', profile.settings_json.haptics);
             setActiveModal('profile');
           }}
-          className="aura-card pointer-events-auto flex min-w-0 items-center gap-2 rounded-2xl py-1.5 pl-1.5 pr-3 transition-transform active:scale-95"
+          className="game-pill pointer-events-auto flex min-w-0 items-center gap-2 rounded-2xl py-1.5 pl-1.5 pr-2.5 transition-transform active:scale-95"
         >
           {user?.photo_url ? (
             <img
               src={user.photo_url}
               alt={displayName}
-              className="h-9 w-9 shrink-0 rounded-xl object-cover ring-2 ring-[#F6D28B]/45"
+              className="h-9 w-9 shrink-0 rounded-xl object-cover ring-2 ring-[#F6D28B]/70"
             />
           ) : (
-            <div className="aura-gold-pill flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black">
+            <div className="game-btn-gold flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black">
               {initials || 'SN'}
             </div>
           )}
 
           <div className="min-w-0 text-left">
             <div className="flex items-center gap-1">
-              <span className="max-w-[84px] truncate text-xs font-extrabold text-white">
+              <span className="max-w-[78px] truncate text-xs font-black text-white">
                 {displayName}
               </span>
               {isAdmin && <Crown className="h-3 w-3 shrink-0 text-[#F6D28B]" />}
@@ -219,9 +230,18 @@ const StarNestGame: React.FC = () => {
           </div>
         </button>
 
-        {/* Resources Strip */}
-        <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
-          <div className="game-pill flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-rose-200">
+        {/* Tappable Resources Strip -> Quick Open Shop */}
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.play('ui_click');
+              setShopTab('coins');
+              setActiveModal('shop');
+            }}
+            className="game-pill flex items-center gap-1 rounded-full py-1 pl-2 pr-1.5 text-xs font-black text-rose-200 active:scale-95"
+          >
             <img
               src="/assets/ui/icon_heart.png"
               alt="Жизни"
@@ -233,25 +253,49 @@ const StarNestGame: React.FC = () => {
                 {nextLifeCountdown}
               </span>
             )}
-          </div>
+            <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white shadow">
+              <Plus className="h-2.5 w-2.5 stroke-[3]" />
+            </span>
+          </button>
 
-          <div className="game-pill flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-[#F6D28B]">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.play('ui_click');
+              setShopTab('stars');
+              setActiveModal('shop');
+            }}
+            className="game-pill flex items-center gap-1 rounded-full px-2 py-1 text-xs font-black text-[#F6D28B] active:scale-95"
+          >
             <img
               src="/assets/ui/icon_star.png"
               alt="Звёзды"
               className="h-4 w-4 shrink-0 object-contain drop-shadow"
             />
             <span>{profile.stars}</span>
-          </div>
+          </button>
 
-          <div className="game-pill flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-white">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.play('ui_click');
+              setShopTab('coins');
+              setActiveModal('shop');
+            }}
+            className="game-pill flex items-center gap-1 rounded-full py-1 pl-2 pr-1.5 text-xs font-black text-white active:scale-95"
+          >
             <img
               src="/assets/ui/icon_coin.png"
               alt="Монеты"
               className="h-4 w-4 shrink-0 object-contain drop-shadow"
             />
             <span>{profile.coins}</span>
-          </div>
+            <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white shadow">
+              <Plus className="h-2.5 w-2.5 stroke-[3]" />
+            </span>
+          </button>
         </div>
       </header>
 
@@ -308,8 +352,8 @@ const StarNestGame: React.FC = () => {
 
       {/* Bottom Floating Game Dock */}
       {!renovateTarget && (
-        <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-[480px] items-end justify-between gap-2 px-3 pb-[max(14px,env(safe-area-inset-bottom))]">
-          <div className="pointer-events-auto flex items-center gap-2">
+        <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-[480px] items-end justify-between gap-1.5 px-2.5 pb-[max(14px,env(safe-area-inset-bottom))]">
+          <div className="pointer-events-auto flex items-center gap-1.5">
             {/* Quests / Story Tablet */}
             <button
               type="button"
@@ -319,16 +363,16 @@ const StarNestGame: React.FC = () => {
                 hapticImpact('light', profile.settings_json.haptics);
                 setActiveModal('quests');
               }}
-              className="game-btn-dock relative flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
+              className="game-btn-dock relative flex h-14 w-[50px] flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
             >
               <img
                 src="/assets/ui/icon_quests.png"
                 alt="Задания"
-                className="h-7 w-7 object-contain drop-shadow"
+                className="h-6 w-6 object-contain drop-shadow"
               />
-              <span className="text-[9px] font-extrabold leading-none">Задания</span>
+              <span className="text-[8.5px] font-extrabold leading-none">Задания</span>
               {affordableQuestsCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-black text-white shadow-lg ring-2 ring-[#0D0A1A]">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-black text-white shadow-lg ring-2 ring-[#0D0A1A]">
                   {affordableQuestsCount}
                 </span>
               )}
@@ -343,14 +387,14 @@ const StarNestGame: React.FC = () => {
                 hapticImpact('light', profile.settings_json.haptics);
                 setActiveModal('squad');
               }}
-              className="game-btn-dock flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
+              className="game-btn-dock flex h-14 w-[50px] flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
             >
               <img
                 src="/assets/ui/icon_squad.png"
                 alt="Команда"
-                className="h-7 w-7 object-contain drop-shadow"
+                className="h-6 w-6 object-contain drop-shadow"
               />
-              <span className="text-[9px] font-extrabold leading-none">Команда</span>
+              <span className="text-[8.5px] font-extrabold leading-none">Команда</span>
             </button>
 
             {/* Rooms Map */}
@@ -362,14 +406,34 @@ const StarNestGame: React.FC = () => {
                 hapticImpact('light', profile.settings_json.haptics);
                 setActiveModal('rooms');
               }}
-              className="game-btn-dock flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
+              className="game-btn-dock flex h-14 w-[50px] flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
             >
               <img
                 src="/assets/ui/icon_rooms.png"
                 alt="Комнаты"
-                className="h-7 w-7 object-contain drop-shadow"
+                className="h-6 w-6 object-contain drop-shadow"
               />
-              <span className="text-[9px] font-extrabold leading-none">Комнаты</span>
+              <span className="text-[8.5px] font-extrabold leading-none">Отсеки</span>
+            </button>
+
+            {/* Shop */}
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.play('ui_click');
+                hapticImpact('light', profile.settings_json.haptics);
+                setShopTab('coins');
+                setActiveModal('shop');
+              }}
+              className="game-btn-dock flex h-14 w-[50px] flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
+            >
+              <img
+                src="/assets/ui/icon_coin.png"
+                alt="Магазин"
+                className="h-6 w-6 object-contain drop-shadow"
+              />
+              <span className="text-[8.5px] font-extrabold leading-none">Магазин</span>
             </button>
           </div>
 
@@ -378,21 +442,21 @@ const StarNestGame: React.FC = () => {
             type="button"
             disabled={launchBusy}
             onClick={() => void handlePlayCurrentLevel(profile.current_level)}
-            className="game-btn-play pointer-events-auto flex h-14 flex-1 items-center justify-between rounded-2xl px-3.5 disabled:opacity-65"
+            className="game-btn-play game-shimmer pointer-events-auto flex h-14 min-w-0 flex-1 items-center justify-between rounded-2xl px-3 disabled:opacity-65"
           >
-            <div className="flex items-center gap-2 text-left">
+            <div className="flex min-w-0 items-center gap-1.5 text-left">
               <Play className="h-5 w-5 shrink-0 fill-current drop-shadow" />
-              <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-wide opacity-90">
+              <div className="min-w-0">
+                <p className="truncate text-[9.5px] font-extrabold uppercase tracking-wide opacity-90">
                   {launchBusy ? 'Запуск...' : 'Три в ряд'}
                 </p>
-                <p className="text-sm font-black leading-tight drop-shadow">
-                  Уровень {profile.current_level}
+                <p className="truncate text-sm font-black leading-tight drop-shadow">
+                  Ур. {profile.current_level}
                 </p>
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-1 rounded-xl bg-black/25 px-2 py-1 text-[11px] font-black text-white">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-xl bg-black/25 px-2 py-1 text-[11px] font-black text-white">
               +{nextLevelMeta.rewardStars}
               <img
                 src="/assets/ui/icon_star.png"
@@ -407,6 +471,7 @@ const StarNestGame: React.FC = () => {
       {/* Renovation Bottom Sheet (when tapping a room zone marker) */}
       {renovateTarget && (
         <RenovateSheet
+          roomId={renovateRoomId ?? activeRoomMeta.id}
           slot={renovateTarget}
           slotState={
             rooms.find(
@@ -415,12 +480,25 @@ const StarNestGame: React.FC = () => {
           }
           playerStars={profile.stars}
           isAdmin={isAdmin}
+          onPreviewStyle={(styleId) => {
+            const rid = renovateRoomId ?? activeRoomMeta.id;
+            setPreviewSlot({ roomId: rid, slotId: renovateTarget.id, styleId });
+          }}
           onApplyStyle={handleApplyStyle}
           onNeedStars={() => void handlePlayCurrentLevel(profile.current_level)}
           onClose={() => {
             setRenovateTarget(null);
             setRenovateRoomId(null);
+            setPreviewSlot(null);
           }}
+        />
+      )}
+
+      {/* Shop Modal (Coins + Telegram Stars) */}
+      {activeModal === 'shop' && (
+        <ShopModal
+          initialTab={shopTab}
+          onClose={() => setActiveModal('none')}
         />
       )}
 
@@ -450,32 +528,47 @@ const StarNestGame: React.FC = () => {
 
       {/* Squad / Pets / Guests Modal */}
       {activeModal === 'squad' && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
-          <div className="relative max-h-[88dvh] w-full max-w-[420px] overflow-y-auto rounded-3xl no-scrollbar">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-3.5 pt-8 backdrop-blur-md">
+          <div className="relative max-h-[86dvh] w-full max-w-[420px]">
+            <div className="pointer-events-none absolute inset-x-0 -top-5 z-20 flex justify-center">
+              <div className="game-ribbon text-xs font-black uppercase tracking-wider">
+                <Sparkles className="h-4 w-4" />
+                <span>Экипаж STAR NEST</span>
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => setActiveModal('none')}
               aria-label="Закрыть отряд"
-              className="absolute right-3 top-3 z-20 rounded-full bg-black/70 p-2 text-white backdrop-blur-md active:scale-90"
+              className="game-close-btn absolute -right-2 -top-2 z-30"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4 stroke-[3]" />
             </button>
-            <SquadRosterCard />
+            <div className="max-h-[84dvh] overflow-y-auto rounded-[32px] no-scrollbar">
+              <SquadRosterCard />
+            </div>
           </div>
         </div>
       )}
 
       {/* Rooms Switcher Modal */}
       {activeModal === 'rooms' && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/75 p-3 backdrop-blur-md sm:items-center">
-          <div className="aura-card-gold relative w-full max-w-[420px] space-y-3 rounded-[30px] p-5">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-3.5 pt-8 backdrop-blur-md">
+          <div className="game-panel relative w-full max-w-[420px] space-y-3 rounded-[32px] px-4 pb-5 pt-7">
+            <div className="pointer-events-none absolute inset-x-0 -top-5 flex justify-center">
+              <div className="game-ribbon text-xs font-black uppercase tracking-wider">
+                <Sparkles className="h-4 w-4" />
+                <span>Отсеки корабля</span>
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => setActiveModal('none')}
               aria-label="Закрыть комнаты"
-              className="absolute right-4 top-4 rounded-full bg-white/10 p-1.5 text-white/80 active:scale-90"
+              className="game-close-btn absolute -right-2 -top-2 z-20"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4 stroke-[3]" />
             </button>
 
             <div>

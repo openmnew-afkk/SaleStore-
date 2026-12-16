@@ -19,6 +19,57 @@ export const MATCH3_SPRITES: Match3SpriteItem[] = [
   { id: 'blocker_crate', label: 'Космо-ящик', kind: 'blocker', src: '/assets/match3/star_blocker_crate.png' },
 ];
 
+export type DeckStyleVariant = 'scandi' | 'neo' | 'luxe';
+
+export const DECK_STYLE_IMAGES: Record<DeckStyleVariant, string> = {
+  scandi: '/assets/rooms/deck/deck_after_scandi.jpg',
+  neo: '/assets/rooms/deck/deck_after_neo.jpg',
+  luxe: '/assets/rooms/deck/deck_after_luxe.jpg',
+};
+
+export function resolveStyleVariant(styleId: string): DeckStyleVariant {
+  if (styleId.endsWith('_luxe') || styleId === 'luxe') return 'luxe';
+  if (styleId.endsWith('_neo') || styleId === 'neo') return 'neo';
+  return 'scandi';
+}
+
+export interface DeckZoneSpot {
+  nx: number;
+  ny: number;
+  rx: number;
+  ry: number;
+  node: string;
+}
+
+export const DECK_ZONE_SPOTS: Record<string, DeckZoneSpot> = {
+  // Room 1: Звёздная Каюта
+  'living_room:floor': { nx: 0.21, ny: 0.69, rx: 0.16, ry: 0.13, node: 'cabin_center' },
+  'living_room:walls': { nx: 0.21, ny: 0.34, rx: 0.15, ry: 0.19, node: 'cabin_center' },
+  'living_room:window': { nx: 0.125, ny: 0.405, rx: 0.085, ry: 0.17, node: 'cabin_left' },
+  'living_room:fireplace': { nx: 0.205, ny: 0.475, rx: 0.045, ry: 0.12, node: 'cabin_fireplace' },
+  'living_room:sofa': { nx: 0.275, ny: 0.515, rx: 0.068, ry: 0.095, node: 'cabin_fireplace' },
+  'living_room:rug': { nx: 0.21, ny: 0.63, rx: 0.11, ry: 0.09, node: 'cabin_center' },
+  'living_room:chandelier': { nx: 0.235, ny: 0.295, rx: 0.055, ry: 0.09, node: 'cabin_center' },
+
+  // Room 2: Био-Оранжерея
+  'bedroom:floor': { nx: 0.51, ny: 0.72, rx: 0.17, ry: 0.16, node: 'green_center' },
+  'bedroom:walls': { nx: 0.445, ny: 0.49, rx: 0.085, ry: 0.16, node: 'green_center' },
+  'bedroom:bed': { nx: 0.41, ny: 0.59, rx: 0.07, ry: 0.1, node: 'green_south' },
+  'bedroom:curtains': { nx: 0.555, ny: 0.315, rx: 0.075, ry: 0.14, node: 'green_table' },
+  'bedroom:vanity': { nx: 0.57, ny: 0.48, rx: 0.075, ry: 0.095, node: 'green_table' },
+  'bedroom:rug': { nx: 0.6, ny: 0.635, rx: 0.075, ry: 0.1, node: 'green_east' },
+  'bedroom:lamp': { nx: 0.53, ny: 0.21, rx: 0.14, ry: 0.14, node: 'green_center' },
+
+  // Room 3: Лунная Обсерватория
+  'conservatory:tiles': { nx: 0.82, ny: 0.73, rx: 0.15, ry: 0.14, node: 'obs_center' },
+  'conservatory:dome': { nx: 0.815, ny: 0.28, rx: 0.15, ry: 0.14, node: 'obs_center' },
+  'conservatory:fountain': { nx: 0.765, ny: 0.545, rx: 0.065, ry: 0.14, node: 'obs_telescope' },
+  'conservatory:plants': { nx: 0.93, ny: 0.625, rx: 0.048, ry: 0.09, node: 'obs_crystal' },
+  'conservatory:swing': { nx: 0.865, ny: 0.5, rx: 0.065, ry: 0.13, node: 'obs_lounge' },
+  'conservatory:tea': { nx: 0.81, ny: 0.695, rx: 0.09, ry: 0.075, node: 'obs_center' },
+  'conservatory:lights': { nx: 0.825, ny: 0.415, rx: 0.135, ry: 0.07, node: 'obs_center' },
+};
+
 function makeThreeStyles(
   slotId: string,
   baseStars: number,
@@ -27,25 +78,25 @@ function makeThreeStyles(
   return [
     {
       id: `${slotId}_scandi`,
-      name: 'Космо-Уют',
-      paletteLabel: 'Тёплый неон и мягкое облако',
-      accentHex: '#F3E5D0',
-      costStars: baseStars,
-      altCoins,
-    },
-    {
-      id: `${slotId}_neo`,
-      name: 'Неон-Кибер',
-      paletteLabel: 'Голограммы и звёздный хром',
+      name: 'Солнечный Уют',
+      paletteLabel: 'Золото, крем и тёплое сияние',
       accentHex: '#F6D28B',
       costStars: baseStars,
       altCoins,
     },
     {
+      id: `${slotId}_neo`,
+      name: 'Кибер-Неон',
+      paletteLabel: 'Ледяной хром и бирюзовый неон',
+      accentHex: '#38BDF8',
+      costStars: baseStars,
+      altCoins,
+    },
+    {
       id: `${slotId}_luxe`,
-      name: 'Кристальный Люкс',
-      paletteLabel: 'Самоцветы Брона и золото Солы',
-      accentHex: '#A78BFA',
+      name: 'Аметист-Люкс',
+      paletteLabel: 'Королевский аметист и розовое золото',
+      accentHex: '#E879F9',
       costStars: baseStars,
       altCoins: altCoins + 100,
     },

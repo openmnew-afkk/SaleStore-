@@ -1,6 +1,13 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { ALIEN_PETS, SQUAD_HEROES, type CharacterProfile } from '../data/characters';
-import { ROOM_CAMERA_PAN } from '../data/rooms';
+import {
+  DECK_STYLE_IMAGES,
+  DECK_ZONE_SPOTS,
+  ROOM_CAMERA_PAN,
+  resolveStyleVariant,
+  type DeckStyleVariant,
+  type DeckZoneSpot,
+} from '../data/rooms';
 import { soundEngine } from '../game/soundEngine';
 import { hapticImpact } from '../lib/telegram';
 import type { RoomBlueprint, RoomSlotBlueprint, RoomStateRecord } from '../types/game';
@@ -14,47 +21,11 @@ interface LivingRoomSceneProps {
   isAdmin: boolean;
   hapticsEnabled: boolean;
   focusSlotId: string | null;
+  previewSlot: { roomId: string; slotId: string; styleId: string } | null;
   recentRenovatedSlotId: string | null;
   onVisibleRoomChange?: (roomId: string) => void;
   onSelectSlot: (roomId: string, slot: RoomSlotBlueprint) => void;
 }
-
-interface ZoneSpot {
-  nx: number;
-  ny: number;
-  rx: number;
-  ry: number;
-  node: string;
-}
-
-const ZONE_SPOTS: Record<string, ZoneSpot> = {
-  // Room 1: Звёздная Каюта (left third of 16:9 cutaway)
-  'living_room:floor': { nx: 0.21, ny: 0.69, rx: 0.16, ry: 0.13, node: 'cabin_center' },
-  'living_room:walls': { nx: 0.21, ny: 0.34, rx: 0.15, ry: 0.19, node: 'cabin_center' },
-  'living_room:window': { nx: 0.125, ny: 0.405, rx: 0.085, ry: 0.17, node: 'cabin_left' },
-  'living_room:fireplace': { nx: 0.205, ny: 0.475, rx: 0.045, ry: 0.12, node: 'cabin_fireplace' },
-  'living_room:sofa': { nx: 0.275, ny: 0.515, rx: 0.068, ry: 0.095, node: 'cabin_fireplace' },
-  'living_room:rug': { nx: 0.21, ny: 0.63, rx: 0.11, ry: 0.09, node: 'cabin_center' },
-  'living_room:chandelier': { nx: 0.235, ny: 0.295, rx: 0.055, ry: 0.09, node: 'cabin_center' },
-
-  // Room 2: Био-Оранжерея (center third)
-  'bedroom:floor': { nx: 0.51, ny: 0.72, rx: 0.17, ry: 0.16, node: 'green_center' },
-  'bedroom:walls': { nx: 0.445, ny: 0.49, rx: 0.085, ry: 0.16, node: 'green_center' },
-  'bedroom:bed': { nx: 0.41, ny: 0.59, rx: 0.07, ry: 0.1, node: 'green_south' },
-  'bedroom:curtains': { nx: 0.555, ny: 0.315, rx: 0.075, ry: 0.14, node: 'green_table' },
-  'bedroom:vanity': { nx: 0.57, ny: 0.48, rx: 0.075, ry: 0.095, node: 'green_table' },
-  'bedroom:rug': { nx: 0.6, ny: 0.635, rx: 0.075, ry: 0.1, node: 'green_east' },
-  'bedroom:lamp': { nx: 0.53, ny: 0.21, rx: 0.14, ry: 0.14, node: 'green_center' },
-
-  // Room 3: Лунная Обсерватория (right third)
-  'conservatory:tiles': { nx: 0.82, ny: 0.73, rx: 0.15, ry: 0.14, node: 'obs_center' },
-  'conservatory:dome': { nx: 0.815, ny: 0.28, rx: 0.15, ry: 0.14, node: 'obs_center' },
-  'conservatory:fountain': { nx: 0.765, ny: 0.545, rx: 0.065, ry: 0.14, node: 'obs_telescope' },
-  'conservatory:plants': { nx: 0.93, ny: 0.625, rx: 0.048, ry: 0.09, node: 'obs_crystal' },
-  'conservatory:swing': { nx: 0.865, ny: 0.5, rx: 0.065, ry: 0.13, node: 'obs_lounge' },
-  'conservatory:tea': { nx: 0.81, ny: 0.695, rx: 0.09, ry: 0.075, node: 'obs_center' },
-  'conservatory:lights': { nx: 0.825, ny: 0.415, rx: 0.135, ry: 0.07, node: 'obs_center' },
-};
 
 interface WaypointNode {
   id: string;
@@ -158,11 +129,74 @@ function findShortestNodePath(startId: string, endId: string): string[] {
 
 const WALK_SEQUENCE = [0, 1, 2, 1] as const;
 
+const ROOM_CONTEXT_QUOTES: Record<string, string[]> = {
+  living_room: [
+    'В Звёздной Каюте так тепло от камина!',
+    'Посмотри в иллюминатор — кольца Сатурна сегодня сияют!',
+    'Отличное место, чтобы передохнуть после уровней.',
+  ],
+  bedroom: [
+    'Био-растения светятся ярче с каждой звездой!',
+    'Фонтан в Оранжерее поёт почти как флейта.',
+    'Люми обожает мягкий космический мох под лапами.',
+  ],
+  conservatory: [
+    'В Обсерватории видны созвездия далёких галактик!',
+    'Настроить бы телескоп прямо на пояс астероидов...',
+    'В лунном кресле так спокойно качаться!',
+  ],
+};
+
+const PAIR_DIALOGUES: Array<{
+  aId: string;
+  bId: string;
+  lineA: string;
+  lineB: string;
+}> = [
+  {
+    aId: 'sola',
+    bId: 'kvint',
+    lineA: 'Квинт, ты снова подкрутил плазму в камине?',
+    lineB: 'Всего на пару процентов — зато как греет!',
+  },
+  {
+    aId: 'kvint',
+    bId: 'bron',
+    lineA: 'Брон, подай кристальный ключ, я доработаю призму!',
+    lineB: 'Держи, механик! Только не взорви диван.',
+  },
+  {
+    aId: 'sola',
+    bId: 'bron',
+    lineA: 'Как думаешь, какой стиль лучше подойдёт этому отсеку?',
+    lineB: 'Золотой уют хорош, но Аметист-Люкс смотрится мощно!',
+  },
+  {
+    aId: 'kvint',
+    bId: 'sola',
+    lineA: 'Сола, я засёк редкий метеорит за иллюминатором!',
+    lineB: 'Отлично, заглянем в Обсерваторию чуть позже.',
+  },
+  {
+    aId: 'bron',
+    bId: 'sola',
+    lineA: 'Люми опять уснул прямо посреди ковра.',
+    lineB: 'Пусть отдыхает, ему нужны силы для телепатии!',
+  },
+  {
+    aId: 'bron',
+    bId: 'kvint',
+    lineA: 'Поспорим, я соберу 5 кристаллов быстрее твоих 4 рук?',
+    lineB: 'Принято! Ставлю запасной турбо-дрон!',
+  },
+];
+
 interface WalkingActor {
   char: CharacterProfile;
   xNorm: number;
   yNorm: number;
   currentNodeId: string;
+  recentNodes: string[];
   pathQueue: string[];
   speed: number;
   waitTimer: number;
@@ -171,6 +205,8 @@ interface WalkingActor {
   quoteIndex: number;
   speechText: string | null;
   speechTimer: number;
+  pendingReply: { text: string; delay: number } | null;
+  customEmoji: string | null;
   screenX: number;
   screenY: number;
   spriteH: number;
@@ -186,6 +222,14 @@ interface SceneParticle {
   life: number;
   maxLife: number;
   kind: 'mote' | 'ember' | 'burst' | 'ring';
+}
+
+interface FloatingBanner {
+  x: number;
+  y: number;
+  text: string;
+  life: number;
+  maxLife: number;
 }
 
 interface PinScreenPos {
@@ -246,6 +290,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   isAdmin,
   hapticsEnabled,
   focusSlotId,
+  previewSlot,
   recentRenovatedSlotId,
   onVisibleRoomChange,
   onSelectSlot,
@@ -254,11 +299,13 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const beforeImgRef = useRef<HTMLImageElement | null>(null);
-  const afterImgRef = useRef<HTMLImageElement | null>(null);
+  const styleImgsRef = useRef<Partial<Record<DeckStyleVariant, HTMLImageElement>>>({});
   const compositeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const animSheetCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const fullBodyCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const hammerIconRef = useRef<HTMLImageElement | null>(null);
+  const floatingBannersRef = useRef<FloatingBanner[]>([]);
+  const dialogueCooldownRef = useRef<number>(4);
 
   const cameraRef = useRef({
     panNorm: ROOM_CAMERA_PAN[activeRoomId] ?? 0.08,
@@ -292,14 +339,17 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         xNorm: node.nx,
         yNorm: node.ny,
         currentNodeId: startNodeId,
+        recentNodes: [startNodeId],
         pathQueue: [],
-        speed: char.group === 'pet' ? 0.044 : 0.032 + (idx % 2) * 0.004,
-        waitTimer: 1.5 + idx * 1.1,
+        speed: char.group === 'pet' ? 0.042 : 0.03 + (idx % 2) * 0.004,
+        waitTimer: 2.2 + idx * 1.4,
         walkTime: idx * 0.7,
         facingLeft: idx % 2 === 1,
         quoteIndex: 0,
         speechText: idx === 0 ? char.lobbyQuotes[0] : null,
         speechTimer: idx === 0 ? 4.4 : 0,
+        pendingReply: null,
+        customEmoji: null,
         screenX: 0,
         screenY: 0,
         spriteH: char.group === 'pet' ? 70 : 112,
@@ -358,6 +408,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     playerStars,
     isAdmin,
     hapticsEnabled,
+    previewSlot,
     onVisibleRoomChange,
     onSelectSlot,
   });
@@ -367,29 +418,34 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     playerStars,
     isAdmin,
     hapticsEnabled,
+    previewSlot,
     onVisibleRoomChange,
     onSelectSlot,
   };
 
   const completedKey = useMemo(() => {
-    return allRooms
+    const baseKey = allRooms
       .map((room) => {
         const st = roomsState.find((r) => r.room_id === room.id);
         const slots = st?.slots_json || {};
         return room.slots
-          .map((s) => `${room.id}:${s.id}=${slots[s.id]?.activeStyle ? '1' : '0'}`)
+          .map((s) => `${room.id}:${s.id}=${slots[s.id]?.activeStyle || ''}`)
           .join(',');
       })
       .join('|');
-  }, [allRooms, roomsState]);
+    const prevKey = previewSlot
+      ? `|PREVIEW=${previewSlot.roomId}:${previewSlot.slotId}:${previewSlot.styleId}`
+      : '';
+    return baseKey + prevKey;
+  }, [allRooms, roomsState, previewSlot]);
 
   const rebuildComposite = () => {
     const beforeImg = beforeImgRef.current;
-    const afterImg = afterImgRef.current;
-    if (!beforeImg || !afterImg) return;
+    const defaultAfter = styleImgsRef.current.scandi || styleImgsRef.current.neo;
+    if (!beforeImg || !defaultAfter) return;
 
-    const w = afterImg.naturalWidth || 1600;
-    const h = afterImg.naturalHeight || 900;
+    const w = defaultAfter.naturalWidth || 1600;
+    const h = defaultAfter.naturalHeight || 900;
 
     if (!compositeCanvasRef.current) {
       compositeCanvasRef.current = document.createElement('canvas');
@@ -403,22 +459,56 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     // 1. Base cold abandoned 3-room cutaway
     cctx.drawImage(beforeImg, 0, 0, w, h);
 
-    // 2. Feathered illumination mask across all completed zones in all 3 rooms
-    const maskCanvas = document.createElement('canvas');
-    maskCanvas.width = w;
-    maskCanvas.height = h;
-    const mctx = maskCanvas.getContext('2d');
-    if (!mctx) return;
+    // Collect slots to composite per style variant (including live style preview!)
+    const {
+      allRooms: curRooms,
+      roomsState: curStates,
+      previewSlot: curPreview,
+    } = latestPropsRef.current;
 
-    const { allRooms: curRooms, roomsState: curStates } = latestPropsRef.current;
+    const byVariant: Record<DeckStyleVariant, DeckZoneSpot[]> = {
+      scandi: [],
+      neo: [],
+      luxe: [],
+    };
+
     curRooms.forEach((room) => {
       const state = curStates.find((r) => r.room_id === room.id);
       const slotsMap = state?.slots_json || {};
       room.slots.forEach((slot) => {
-        if (!slotsMap[slot.id]?.activeStyle) return;
-        const spot = ZONE_SPOTS[`${room.id}:${slot.id}`];
+        const isPreviewing =
+          curPreview &&
+          curPreview.roomId === room.id &&
+          curPreview.slotId === slot.id;
+        const styleId = isPreviewing
+          ? curPreview!.styleId
+          : slotsMap[slot.id]?.activeStyle;
+        if (!styleId) return;
+        const spot = DECK_ZONE_SPOTS[`${room.id}:${slot.id}`];
         if (!spot) return;
+        byVariant[resolveStyleVariant(styleId)].push(spot);
+      });
+    });
 
+    // Reusable scratch canvases
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = w;
+    maskCanvas.height = h;
+    const mctx = maskCanvas.getContext('2d');
+    const overlayCanvas = document.createElement('canvas');
+    overlayCanvas.width = w;
+    overlayCanvas.height = h;
+    const octx = overlayCanvas.getContext('2d');
+    if (!mctx || !octx) return;
+
+    (['scandi', 'neo', 'luxe'] as DeckStyleVariant[]).forEach((variant) => {
+      const spots = byVariant[variant];
+      if (spots.length === 0) return;
+      const styleImg = styleImgsRef.current[variant] || defaultAfter;
+      if (!styleImg) return;
+
+      mctx.clearRect(0, 0, w, h);
+      spots.forEach((spot) => {
         const cx = spot.nx * w;
         const cy = spot.ny * h;
         const r = Math.max(spot.rx * w, spot.ry * h);
@@ -436,25 +526,20 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         mctx.fill();
         mctx.restore();
       });
+
+      octx.globalCompositeOperation = 'source-over';
+      octx.clearRect(0, 0, w, h);
+      octx.drawImage(maskCanvas, 0, 0);
+      octx.globalCompositeOperation = 'source-in';
+      octx.drawImage(styleImg, 0, 0, w, h);
+
+      cctx.drawImage(overlayCanvas, 0, 0);
     });
-
-    // 3. Extract glowing repaired areas
-    const overlayCanvas = document.createElement('canvas');
-    overlayCanvas.width = w;
-    overlayCanvas.height = h;
-    const octx = overlayCanvas.getContext('2d');
-    if (!octx) return;
-    octx.drawImage(maskCanvas, 0, 0);
-    octx.globalCompositeOperation = 'source-in';
-    octx.drawImage(afterImg, 0, 0, w, h);
-
-    cctx.drawImage(overlayCanvas, 0, 0);
   };
 
-  // Load panoramic deck art, walk strips, and 3D hammer badge
+  // Load panoramic deck art (before + 3 styles), walk strips, and 3D hammer badge
   useEffect(() => {
     const beforeSrc = '/assets/rooms/deck/deck_before.jpg';
-    const afterSrc = '/assets/rooms/deck/deck_after.jpg';
     let mounted = true;
 
     const loadImg = (src: string) =>
@@ -465,10 +550,15 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         img.src = src;
       });
 
-    void Promise.all([loadImg(beforeSrc), loadImg(afterSrc)]).then(([b, a]) => {
+    void Promise.all([
+      loadImg(beforeSrc),
+      loadImg(DECK_STYLE_IMAGES.scandi),
+      loadImg(DECK_STYLE_IMAGES.neo),
+      loadImg(DECK_STYLE_IMAGES.luxe),
+    ]).then(([b, sc, ne, lx]) => {
       if (!mounted) return;
       beforeImgRef.current = b;
-      afterImgRef.current = a;
+      styleImgsRef.current = { scandi: sc, neo: ne, luxe: lx };
       rebuildComposite();
     });
 
@@ -514,8 +604,8 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   useEffect(() => {
     if (!focusSlotId) return;
     const directSpot =
-      ZONE_SPOTS[focusSlotId] ||
-      ZONE_SPOTS[`${activeRoomId}:${focusSlotId}`];
+      DECK_ZONE_SPOTS[focusSlotId] ||
+      DECK_ZONE_SPOTS[`${activeRoomId}:${focusSlotId}`];
     if (directSpot) {
       // Map normalized X [0.12..0.88] onto panNorm [0..1]
       const pan = Math.max(0, Math.min(1, (directSpot.nx - 0.14) / 0.72));
@@ -525,12 +615,12 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     }
   }, [focusSlotId, activeRoomId]);
 
-  // Renovation celebration: nearest crew hero walks to zone, fireworks burst!
+  // Renovation celebration: nearest crew hero walks to zone, double ring + fireworks + toast banner!
   useEffect(() => {
     if (!recentRenovatedSlotId) return;
     const spot =
-      ZONE_SPOTS[recentRenovatedSlotId] ||
-      ZONE_SPOTS[`${activeRoomId}:${recentRenovatedSlotId}`] || {
+      DECK_ZONE_SPOTS[recentRenovatedSlotId] ||
+      DECK_ZONE_SPOTS[`${activeRoomId}:${recentRenovatedSlotId}`] || {
         nx: 0.25,
         ny: 0.65,
         node: 'cabin_center',
@@ -538,36 +628,57 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
     const pan = Math.max(0, Math.min(1, (spot.nx - 0.14) / 0.72));
     cameraRef.current.targetPanNorm = pan;
-    cameraRef.current.targetZoom = 1.09;
-    cameraRef.current.focusResetTimer = 2.2;
+    cameraRef.current.targetZoom = 1.1;
+    cameraRef.current.focusResetTimer = 2.4;
 
-    particlesRef.current.push({
-      x: spot.nx,
-      y: spot.ny,
-      vx: 0,
-      vy: 0,
-      size: 0.08,
-      color: '#F6D28B',
-      life: 0.75,
-      maxLife: 0.75,
-      kind: 'ring',
-    });
+    particlesRef.current.push(
+      {
+        x: spot.nx,
+        y: spot.ny,
+        vx: 0,
+        vy: 0,
+        size: 0.085,
+        color: '#F6D28B',
+        life: 0.85,
+        maxLife: 0.85,
+        kind: 'ring',
+      },
+      {
+        x: spot.nx,
+        y: spot.ny,
+        vx: 0,
+        vy: 0,
+        size: 0.055,
+        color: '#38BDF8',
+        life: 0.65,
+        maxLife: 0.65,
+        kind: 'ring',
+      }
+    );
 
-    for (let i = 0; i < 28; i++) {
-      const ang = (Math.PI * 2 * i) / 28 + Math.random() * 0.2;
-      const spd = 0.045 + Math.random() * 0.09;
+    for (let i = 0; i < 36; i++) {
+      const ang = (Math.PI * 2 * i) / 36 + Math.random() * 0.2;
+      const spd = 0.045 + Math.random() * 0.095;
       particlesRef.current.push({
         x: spot.nx,
         y: spot.ny,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 0.03,
-        size: 3 + Math.random() * 3.5,
+        vy: Math.sin(ang) * spd - 0.035,
+        size: 3 + Math.random() * 3.8,
         color: i % 3 === 0 ? '#FFFFFF' : i % 2 === 0 ? '#F6D28B' : '#38BDF8',
-        life: 0.8 + Math.random() * 0.35,
-        maxLife: 1.15,
+        life: 0.85 + Math.random() * 0.4,
+        maxLife: 1.25,
         kind: 'burst',
       });
     }
+
+    floatingBannersRef.current.push({
+      x: spot.nx,
+      y: spot.ny - 0.03,
+      text: '✨ Стиль установлен!',
+      life: 1.7,
+      maxLife: 1.7,
+    });
 
     // Closest squad hero (Sola, Kvint, or Bron) walks over to inspect & cheer
     const squadActors = actorsRef.current.filter((a) => a.char.group === 'squad');
@@ -581,8 +692,10 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       }
     }
     if (closest) {
+      closest.pendingReply = null;
       closest.pathQueue = findShortestNodePath(closest.currentNodeId, spot.node);
-      closest.waitTimer = 3.8;
+      closest.recentNodes = [...closest.recentNodes.slice(-3), spot.node];
+      closest.waitTimer = 5.2;
       closest.speechText =
         closest.char.matchWinQuotes[0] || 'Прекрасно! Космо-Дом оживает!';
       closest.speechTimer = 4.4;
@@ -630,6 +743,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         roomsState: curStates,
         playerStars: starsNow,
         isAdmin: adminNow,
+        previewSlot: curPreview,
         onVisibleRoomChange: reportRoom,
       } = latestPropsRef.current;
 
@@ -678,14 +792,25 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       cam.originX = originX;
       cam.originY = originY;
 
-      // Update multi-room BFS walking actors
+      // Update unscripted non-repetitive BFS walking actors & 2-line social dialogues
+      dialogueCooldownRef.current = Math.max(0, dialogueCooldownRef.current - dt);
       for (const actor of actorsRef.current) {
         if (actor.speechTimer > 0) {
           actor.speechTimer -= dt;
           if (actor.speechTimer <= 0) actor.speechText = null;
         }
 
+        if (actor.pendingReply) {
+          actor.pendingReply.delay -= dt;
+          if (actor.pendingReply.delay <= 0) {
+            actor.speechText = actor.pendingReply.text;
+            actor.speechTimer = 4.2;
+            actor.pendingReply = null;
+          }
+        }
+
         if (actor.pathQueue.length > 0) {
+          actor.customEmoji = null;
           const nextNodeId = actor.pathQueue[0];
           const targetNode = NODE_BY_ID[nextNodeId];
           if (!targetNode) {
@@ -696,13 +821,18 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
             const dist = Math.hypot(dx, dy);
 
             if (dist > 0.004) {
-              const step = Math.min(dist, actor.speed * dt);
+              // Gentle organic deceleration on final approach
+              const ease =
+                actor.pathQueue.length === 1
+                  ? Math.max(0.45, Math.min(1, dist / 0.04))
+                  : 1;
+              const step = Math.min(dist, actor.speed * ease * dt);
               if (Math.abs(dx) > 0.0012) {
                 actor.facingLeft = dx < 0;
               }
               actor.xNorm += (dx / dist) * step;
               actor.yNorm += (dy / dist) * step;
-              actor.walkTime += dt * (actor.char.group === 'pet' ? 9.5 : 7.5);
+              actor.walkTime += dt * ease * (actor.char.group === 'pet' ? 9.5 : 7.5);
             } else {
               actor.xNorm = targetNode.nx;
               actor.yNorm = targetNode.ny;
@@ -713,23 +843,96 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         } else {
           actor.waitTimer -= dt;
           if (actor.waitTimer <= 0) {
-            // Pick an anchor node across all 3 connected rooms!
-            const candidates = DESTINATION_NODES.filter(
+            actor.customEmoji = null;
+            const freshNodes = DESTINATION_NODES.filter(
+              (id) => id !== actor.currentNodeId && !actor.recentNodes.includes(id)
+            );
+            const fallbackNodes = DESTINATION_NODES.filter(
               (id) => id !== actor.currentNodeId
             );
-            const destId =
-              candidates[Math.floor(Math.random() * candidates.length)] ||
-              'cabin_center';
-            actor.pathQueue = findShortestNodePath(actor.currentNodeId, destId);
-            actor.waitTimer = 3.2 + Math.random() * 3.8;
-            if (!actor.speechText && Math.random() < 0.22) {
-              actor.speechText =
-                actor.char.lobbyQuotes[
-                  actor.quoteIndex % actor.char.lobbyQuotes.length
-                ];
-              actor.quoteIndex++;
-              actor.speechTimer = 4.0;
+            const pool = freshNodes.length > 0 ? freshNodes : fallbackNodes;
+
+            let destId = pool[Math.floor(Math.random() * pool.length)] || 'cabin_center';
+
+            // Pets sometimes excitedly trot over to greet a crew member or nap
+            if (actor.char.group === 'pet') {
+              const roll = Math.random();
+              if (roll < 0.35) {
+                const squadFriends = actorsRef.current.filter(
+                  (a) => a.char.group === 'squad' && a.currentNodeId !== actor.currentNodeId
+                );
+                const targetFriend =
+                  squadFriends[Math.floor(Math.random() * squadFriends.length)];
+                if (targetFriend) {
+                  destId = targetFriend.currentNodeId;
+                  actor.customEmoji = '🐾';
+                }
+              } else if (roll < 0.6) {
+                actor.customEmoji = '💤';
+                actor.waitTimer = 7.5 + Math.random() * 4.5;
+              }
             }
+
+            if (actor.waitTimer <= 0) {
+              actor.pathQueue = findShortestNodePath(actor.currentNodeId, destId);
+              actor.recentNodes = [...actor.recentNodes.slice(-3), destId];
+              actor.waitTimer = 4.5 + Math.random() * 6.8;
+
+              const destRoom = NODE_BY_ID[destId]?.roomId || 'living_room';
+              if (!actor.speechText && Math.random() < 0.28) {
+                const roomLines =
+                  actor.char.group === 'squad'
+                    ? ROOM_CONTEXT_QUOTES[destRoom] || actor.char.lobbyQuotes
+                    : actor.char.lobbyQuotes;
+                const combined = [...roomLines, ...actor.char.lobbyQuotes];
+                actor.speechText =
+                  combined[actor.quoteIndex % combined.length];
+                actor.quoteIndex++;
+                actor.speechTimer = 4.0;
+              }
+            }
+          }
+        }
+      }
+
+      // Trigger occasional 2-line mini-dialogue when two idle squad heroes meet in the same room
+      if (dialogueCooldownRef.current <= 0) {
+        const idleSquad = actorsRef.current.filter(
+          (a) =>
+            a.char.group === 'squad' &&
+            a.pathQueue.length === 0 &&
+            !a.speechText &&
+            !a.pendingReply
+        );
+        if (idleSquad.length >= 2) {
+          for (let i = 0; i < idleSquad.length; i++) {
+            for (let j = i + 1; j < idleSquad.length; j++) {
+              const a = idleSquad[i];
+              const b = idleSquad[j];
+              const roomA = NODE_BY_ID[a.currentNodeId]?.roomId;
+              const roomB = NODE_BY_ID[b.currentNodeId]?.roomId;
+              if (roomA && roomA === roomB && Math.hypot(a.xNorm - b.xNorm, a.yNorm - b.yNorm) < 0.26) {
+                const pair = PAIR_DIALOGUES.find(
+                  (d) =>
+                    (d.aId === a.char.id && d.bId === b.char.id) ||
+                    (d.aId === b.char.id && d.bId === a.char.id)
+                );
+                if (pair) {
+                  const first = pair.aId === a.char.id ? a : b;
+                  const second = first === a ? b : a;
+                  first.facingLeft = second.xNorm < first.xNorm;
+                  second.facingLeft = first.xNorm < second.xNorm;
+                  first.waitTimer = Math.max(first.waitTimer, 6.2);
+                  second.waitTimer = Math.max(second.waitTimer, 7.2);
+                  first.speechText = pair.lineA;
+                  first.speechTimer = 3.6;
+                  second.pendingReply = { text: pair.lineB, delay: 2.5 };
+                  dialogueCooldownRef.current = 18;
+                  break;
+                }
+              }
+            }
+            if (dialogueCooldownRef.current > 0) break;
           }
         }
       }
@@ -788,10 +991,31 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         ctx.fill();
       }
 
-      // 2. Unified 3-Room Composite Deck (Before -> After per zone)
+      // 2. Unified 3-Room Composite Deck (Before -> Selected Style per zone)
       const comp = compositeCanvasRef.current;
       if (comp) {
         ctx.drawImage(comp, originX, originY, drawW, drawH);
+      }
+
+      // Live golden selection halo when previewing a style in RenovateSheet
+      if (curPreview) {
+        const pSpot = DECK_ZONE_SPOTS[`${curPreview.roomId}:${curPreview.slotId}`];
+        if (pSpot) {
+          const sx = originX + pSpot.nx * drawW;
+          const sy = originY + pSpot.ny * drawH;
+          const pulse = 0.55 + 0.35 * Math.sin(tSec * 5.2);
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.scale(1, pSpot.ry / Math.max(0.01, pSpot.rx));
+          ctx.strokeStyle = `rgba(246, 210, 139, ${pulse.toFixed(2)})`;
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          ctx.lineDashOffset = -tSec * 24;
+          ctx.beginPath();
+          ctx.arc(0, 0, pSpot.rx * drawW * 0.72, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       // Fireplace warm ambient pulse when repaired
@@ -982,10 +1206,11 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
           }
         }
 
-        // Subtle floating contextual activity emoji pill when idle (no name clutter!)
+        // Subtle floating contextual activity / pet emoji pill when idle (no name clutter!)
         if (!isMoving && !actor.speechText) {
           const anchorNode = NODE_BY_ID[actor.currentNodeId];
-          if (anchorNode?.activityEmoji && actor.waitTimer < 2.8) {
+          const displayEmoji = actor.customEmoji || anchorNode?.activityEmoji;
+          if (displayEmoji && actor.waitTimer < 4.5) {
             const pillAlpha = Math.min(0.9, actor.waitTimer * 0.65);
             const py = footY - targetH - 12 + Math.sin(tSec * 2.2 + ax) * 2;
             ctx.save();
@@ -999,7 +1224,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
             ctx.font = '11px Inter, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(anchorNode.activityEmoji, ax, py);
+            ctx.fillText(displayEmoji, ax, py);
             ctx.restore();
           }
         }
@@ -1056,11 +1281,39 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       ctx.fillStyle = botGrad;
       ctx.fillRect(0, viewH - 120, viewW, 120);
 
+      // Floating renovation toast banners
+      const nextBanners: FloatingBanner[] = [];
+      for (const b of floatingBannersRef.current) {
+        b.life -= dt;
+        b.y -= 0.025 * dt;
+        if (b.life > 0) {
+          nextBanners.push(b);
+          const bx = originX + b.x * drawW;
+          const by = originY + b.y * drawH;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, (b.life / b.maxLife) * 2.2);
+          ctx.font = '900 13px Inter, sans-serif';
+          const tw = ctx.measureText(b.text).width + 24;
+          drawRoundedRect(ctx, bx - tw / 2, by - 14, tw, 28, 14);
+          ctx.fillStyle = 'rgba(20, 12, 42, 0.9)';
+          ctx.fill();
+          ctx.strokeStyle = '#F6D28B';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.fillStyle = '#FEF08A';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(b.text, bx, by);
+          ctx.restore();
+        }
+      }
+      floatingBannersRef.current = nextBanners;
+
       // 6. Clean Playrix Active Task Beacons (max 2 active incomplete tasks across unlocked rooms)
       const activeTasks: Array<{
         roomId: string;
         slot: RoomSlotBlueprint;
-        spot: ZoneSpot;
+        spot: DeckZoneSpot;
       }> = [];
       for (const room of curRooms) {
         const st = curStates.find((r) => r.room_id === room.id);
@@ -1068,7 +1321,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         const sMap = st?.slots_json || {};
         for (const slot of room.slots) {
           if (sMap[slot.id]?.activeStyle) continue;
-          const spot = ZONE_SPOTS[`${room.id}:${slot.id}`];
+          const spot = DECK_ZONE_SPOTS[`${room.id}:${slot.id}`];
           if (!spot) continue;
           activeTasks.push({ roomId: room.id, slot, spot });
           if (activeTasks.length >= 2) break;

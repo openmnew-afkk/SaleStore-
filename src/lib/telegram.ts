@@ -239,3 +239,28 @@ export async function tgCloudRemoveItem(key: string): Promise<void> {
     }
   }
 }
+
+export async function openTelegramInvoice(
+  invoiceUrl: string
+): Promise<'paid' | 'cancelled' | 'failed' | 'unsupported'> {
+  try {
+    const tg = getNativeTgWebApp() as unknown as {
+      openInvoice?: (
+        url: string,
+        cb?: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void
+      ) => void;
+    };
+    if (!tg || typeof tg.openInvoice !== 'function') {
+      return 'unsupported';
+    }
+    return await new Promise<'paid' | 'cancelled' | 'failed'>((resolve) => {
+      tg.openInvoice!(invoiceUrl, (status) => {
+        if (status === 'paid') resolve('paid');
+        else if (status === 'failed') resolve('failed');
+        else resolve('cancelled');
+      });
+    });
+  } catch {
+    return 'unsupported';
+  }
+}

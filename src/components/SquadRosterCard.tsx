@@ -76,7 +76,7 @@ export const SquadRosterCard: React.FC = () => {
   };
 
   return (
-    <section className="aura-card space-y-3.5 rounded-3xl p-4">
+    <section className="game-panel space-y-3.5 rounded-[32px] p-4 pt-6">
       {/* Squad Promo Banner */}
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/15 bg-black/40">
         <img

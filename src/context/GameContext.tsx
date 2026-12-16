@@ -8,8 +8,11 @@ import React, {
 } from 'react';
 import {
   authenticateGameBackend,
+  buyCoinShopItemOnBackend,
+  claimStarsPurchaseOnBackend,
   completeLevelOnBackend,
   createDefaultGuestEnvelope,
+  createStarsInvoiceOnBackend,
   loadFromTelegramCloud,
   renovateSlotOnBackend,
   startLevelOnBackend,
@@ -18,6 +21,7 @@ import {
   writeToTelegramCloud,
 } from '../lib/saveManager';
 import type { InGameBoosterType } from '../data/levels';
+import { getShopItemById } from '../data/shop';
 import {
   getTelegramInitData,
   getTelegramUnsafeUser,
@@ -26,6 +30,7 @@ import {
   hapticSelection,
   initTelegramGameApp,
   isTelegramEnvironment,
+  openTelegramInvoice,
 } from '../lib/telegram';
 import type {
   CloudSaveEnvelope,
@@ -69,6 +74,7 @@ interface GameContextValue {
     styleId: string;
     costStars: number;
   }) => Promise<{ ok: boolean; error?: string }>;
+  buyShopItem: (itemId: string) => Promise<{ ok: boolean; message?: string; error?: string }>;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -671,6 +677,150 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
+  const buyShopItem = useCallback(
+    async (
+      itemId: string
+    ): Promise<{ ok: boolean; message?: string; error?: string }> => {
+      const item = getShopItemById(itemId);
+      if (!item) {
+        return { ok: false, error: 'Товар не найден' };
+      }
+
+      const isAdmin = user?.role === 'admin';
+      const activeInit = initData || getTelegramInitData();
+
+      if (item.currency === 'stars') {
+        if (!activeInit) {
+          return {
+            ok: false,
+            error: 'Покупка за Telegram Stars доступна внутри Telegram Mini App',
+          };
+        }
+        try {
+          setSyncStatus('syncing');
+          const { invoiceUrl } = await createStarsInvoiceOnBackend(
+            activeInit,
+            itemId
+          );
+          const status = await openTelegramInvoice(invoiceUrl);
+          if (status === 'paid') {
+            const res = await claimStarsPurchaseOnBackend(activeInit, itemId);
+            await applyServerLevelResult(
+              res.user,
+              res.profile,
+              res.rooms,
+              res.dbSchemaPending
+            );
+            hapticNotification('success', profile.settings_json.haptics);
+            return { ok: true, message: `${item.title} зачислен!` };
+          }
+          setSyncStatus(dbSchemaPending ? 'cloud_only' : 'synced');
+          if (status === 'unsupported') {
+            return {
+              ok: false,
+              error: 'Откройте игру в мобильном или десктопном Telegram для оплаты Stars',
+            };
+          }
+          return {
+            ok: false,
+            error: status === 'failed' ? 'Платёж не прошёл' : 'Оплата отменена',
+          };
+        } catch (err) {
+          setSyncStatus('cloud_only');
+          return {
+            ok: false,
+            error:
+              err instanceof Error ? err.message : 'Ошибка оплаты Telegram Stars',
+          };
+        }
+      }
+
+      // Coin purchase flow
+      const priceCoins = item.priceCoins || 0;
+      if (profile.coins < priceCoins && !isAdmin) {
+        hapticNotification('warning', profile.settings_json.haptics);
+        return {
+          ok: false,
+          error: `Недостаточно монет! Нужно ${priceCoins}, у вас ${profile.coins}.`,
+        };
+      }
+      if (item.rewards.refillLives && profile.lives >= MAX_LIVES && !isAdmin) {
+        return {
+          ok: false,
+          error: 'У вас уже полный запас жизней (5/5)!',
+        };
+      }
+
+      if (activeInit) {
+        try {
+          setSyncStatus('syncing');
+          const res = await buyCoinShopItemOnBackend(activeInit, itemId);
+          await applyServerLevelResult(
+            res.user,
+            res.profile,
+            res.rooms,
+            res.dbSchemaPending
+          );
+          hapticNotification('success', profile.settings_json.haptics);
+          return { ok: true, message: `${item.title} получен!` };
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Ошибка покупки';
+          setSyncStatus('cloud_only');
+          if (msg.includes('Недостаточно') || msg.includes('полный запас')) {
+            hapticNotification('warning', profile.settings_json.haptics);
+            return { ok: false, error: msg };
+          }
+        }
+      }
+
+      // Offline / browser preview fallback
+      const nowIso = new Date().toISOString();
+      const nextCoins = isAdmin
+        ? profile.coins + (item.rewards.coins || 0)
+        : Math.max(0, profile.coins - priceCoins + (item.rewards.coins || 0));
+      const nextProfile: GameProfile = {
+        ...profile,
+        coins: nextCoins,
+        stars: profile.stars + (item.rewards.stars || 0),
+        lives: item.rewards.refillLives ? MAX_LIVES : profile.lives,
+        lives_updated_at: item.rewards.refillLives
+          ? nowIso
+          : profile.lives_updated_at,
+        boosters_json: {
+          hammer:
+            (profile.boosters_json.hammer ?? 0) + (item.rewards.hammer || 0),
+          glove:
+            (profile.boosters_json.glove ?? 0) + (item.rewards.glove || 0),
+          shuffle:
+            (profile.boosters_json.shuffle ?? 0) + (item.rewards.shuffle || 0),
+        },
+        save_version: profile.save_version + 1,
+        updated_at: nowIso,
+      };
+      setProfile(nextProfile);
+      const source = await writeToTelegramCloud({
+        version: nextProfile.save_version,
+        savedAt: nowIso,
+        telegramId: user?.telegram_id ?? null,
+        profile: nextProfile,
+        rooms,
+      });
+      setCloudSource(source);
+      setLastSavedAt(nowIso);
+      hapticNotification('success', profile.settings_json.haptics);
+      return { ok: true, message: `${item.title} получен!` };
+    },
+    [
+      applyServerLevelResult,
+      dbSchemaPending,
+      initData,
+      profile,
+      rooms,
+      user?.role,
+      user?.telegram_id,
+    ]
+  );
+
   const value = useMemo<GameContextValue>(
     () => ({
       user,
@@ -691,8 +841,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
       completeLevel,
       consumeBooster,
       renovateSlot,
+      buyShopItem,
     }),
     [
+      buyShopItem,
       cloudSource,
       completeLevel,
       consumeBooster,

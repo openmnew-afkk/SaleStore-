@@ -195,3 +195,141 @@ body,
 .aura-mote {
   animation: auraMoteFloat 4.2s ease-in-out infinite;
 }
+
+/* AAA Sculpted Playrix Mobile Panels, Ribbons & Jewels */
+.game-panel {
+  position: relative;
+  background: linear-gradient(175deg, #32245e 0%, #1d143d 48%, #130d2b 100%);
+  border: 2.5px solid rgba(246, 210, 139, 0.58);
+  box-shadow:
+    0 8px 0 #090517,
+    0 28px 60px -12px rgba(0, 0, 0, 0.85),
+    inset 0 2px 1px rgba(255, 245, 215, 0.28),
+    inset 0 -4px 12px rgba(10, 6, 24, 0.75);
+}
+
+.game-ribbon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 52%, #b45309 100%);
+  color: #241202;
+  border: 2px solid #fef3c7;
+  box-shadow:
+    0 4px 0 #78350f,
+    0 12px 24px -6px rgba(245, 158, 11, 0.65),
+    inset 0 2px 1px rgba(255, 255, 255, 0.8);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.game-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 58%, #9f1239 100%);
+  color: #ffffff;
+  border: 2px solid rgba(255, 228, 230, 0.85);
+  box-shadow:
+    0 3px 0 #881337,
+    0 8px 16px -4px rgba(225, 29, 72, 0.6),
+    inset 0 2px 1px rgba(255, 255, 255, 0.6);
+  transition: transform 110ms ease, box-shadow 110ms ease;
+}
+
+.game-close-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #881337;
+}
+
+.game-stat-tile {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(64, 49, 112, 0.82) 0%, rgba(28, 20, 58, 0.96) 100%);
+  border: 1.5px solid rgba(246, 210, 139, 0.34);
+  box-shadow:
+    0 4px 0 rgba(9, 6, 20, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.game-btn-violet {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #c084fc 0%, #9333ea 52%, #6b21a8 100%);
+  color: #ffffff;
+  border: 2px solid rgba(243, 232, 255, 0.65);
+  box-shadow:
+    0 4px 0 #4c1d95,
+    0 12px 24px -6px rgba(147, 51, 234, 0.6),
+    inset 0 2px 1px rgba(255, 255, 255, 0.6);
+  transition: transform 110ms ease, box-shadow 110ms ease;
+}
+
+.game-btn-violet::before,
+.game-btn-blue::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 2px;
+  height: 44%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.game-btn-violet:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #4c1d95;
+}
+
+.game-btn-blue {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 52%, #0369a1 100%);
+  color: #ffffff;
+  border: 2px solid rgba(224, 242, 254, 0.68);
+  box-shadow:
+    0 4px 0 #0c4a6e,
+    0 12px 24px -6px rgba(2, 132, 199, 0.55),
+    inset 0 2px 1px rgba(255, 255, 255, 0.65);
+  transition: transform 110ms ease, box-shadow 110ms ease;
+}
+
+.game-btn-blue:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0c4a6e;
+}
+
+@keyframes gameShimmer {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  55%,
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+.game-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: gameShimmer 3.6s ease-in-out infinite;
+  pointer-events: none;
+}

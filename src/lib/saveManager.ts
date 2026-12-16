@@ -201,3 +201,36 @@ export async function syncGameWithBackend(
       : undefined,
   });
 }
+
+export async function buyCoinShopItemOnBackend(
+  initData: string,
+  itemId: string
+): Promise<BackendLevelResponse> {
+  return postJson<BackendLevelResponse>('/api/shop', {
+    initData,
+    action: 'buy_coins',
+    itemId,
+  });
+}
+
+export async function createStarsInvoiceOnBackend(
+  initData: string,
+  itemId: string
+): Promise<{ ok: boolean; invoiceUrl: string }> {
+  return postJson<{ ok: boolean; invoiceUrl: string }>('/api/shop', {
+    initData,
+    action: 'create_stars_invoice',
+    itemId,
+  });
+}
+
+export async function claimStarsPurchaseOnBackend(
+  initData: string,
+  itemId: string
+): Promise<BackendLevelResponse> {
+  return postJson<BackendLevelResponse>('/api/shop', {
+    initData,
+    action: 'claim_stars_purchase',
+    itemId,
+  });
+}

@@ -34,15 +34,23 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
   const pct = Math.round((completedCount / room.slots.length) * 100);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center">
-      <div className="aura-card-gold relative flex max-h-[85dvh] w-full max-w-[420px] flex-col rounded-[30px] p-5">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-3.5 pt-8 backdrop-blur-md">
+      <div className="game-panel relative flex max-h-[84dvh] w-full max-w-[420px] flex-col rounded-[32px] px-4 pb-5 pt-7">
+        {/* Top Overlapping Sculpted Ribbon */}
+        <div className="pointer-events-none absolute inset-x-0 -top-5 flex justify-center">
+          <div className="game-ribbon text-xs font-black uppercase tracking-wider">
+            <Sparkles className="h-4 w-4" />
+            <span>Задания отсека</span>
+          </div>
+        </div>
+
         <button
           type="button"
           onClick={onClose}
           aria-label="Закрыть задания"
-          className="absolute right-4 top-4 rounded-full bg-white/10 p-1.5 text-white/80 active:scale-90"
+          className="game-close-btn absolute -right-2 -top-2 z-20"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4 stroke-[3]" />
         </button>
 
         {/* Chapter Header */}
