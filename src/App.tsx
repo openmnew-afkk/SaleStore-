@@ -1,16 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   CheckCircle2,
   Cloud,
   Coins,
   Crown,
-  Flame,
   Hammer,
   Heart,
   Home,
   Lock,
   Music,
   Palette,
+  Play,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -19,14 +19,17 @@ import {
   Volume2,
 } from 'lucide-react';
 import { BeforeAfterRoomStage } from './components/BeforeAfterRoomStage';
+import { Match3Screen } from './components/Match3Screen';
 import { GameProvider, useGame } from './context/GameContext';
+import { getLevelConfig } from './data/levels';
 import { MATCH3_SPRITES, MANSION_ROOMS, getRoomBlueprint } from './data/rooms';
+import { hapticImpact } from './lib/telegram';
 
 const STAGE_ROADMAP = [
   { id: 0, label: 'Этап 0 · Фундамент и сохранения Telegram', status: 'done' as const },
   { id: 1, label: 'Этап 1 · Арт Nano Banana (Гостиная + 12 спрайтов)', status: 'done' as const },
-  { id: 2, label: 'Этап 2 · Движок 60 FPS «Три в ряд»', status: 'next' as const },
-  { id: 3, label: 'Этап 3 · Спецэффекты, вибрация и музыка', status: 'upcoming' as const },
+  { id: 2, label: 'Этап 2 · Движок 60 FPS «Три в ряд»', status: 'done' as const },
+  { id: 3, label: 'Этап 3 · Спецэффекты, вибрация и музыка', status: 'next' as const },
   { id: 4, label: 'Этап 4 · Ремонт по зонам и смена мебели', status: 'upcoming' as const },
 ];
 
@@ -44,7 +47,44 @@ const AuraLobby: React.FC = () => {
     updateSettings,
     selectActiveRoom,
     syncNow,
+    startLevel,
   } = useGame();
+
+  const [activeScreen, setActiveScreen] = useState<'lobby' | 'match3'>('lobby');
+  const [playingLevel, setPlayingLevel] = useState<number>(profile.current_level);
+  const [launchBusy, setLaunchBusy] = useState(false);
+  const [launchError, setLaunchError] = useState<string | null>(null);
+
+  const handlePlayCurrentLevel = async (targetLevel?: number) => {
+    const levelNum = targetLevel ?? profile.current_level;
+    if (launchBusy) return;
+    setLaunchBusy(true);
+    setLaunchError(null);
+    hapticImpact('medium', profile.settings_json.haptics);
+
+    const res = await startLevel(levelNum);
+    setLaunchBusy(false);
+
+    if (!res.ok) {
+      setLaunchError(res.error || 'Недостаточно жизней');
+      return;
+    }
+
+    setPlayingLevel(levelNum);
+    setActiveScreen('match3');
+  };
+
+  if (activeScreen === 'match3') {
+    return (
+      <Match3Screen
+        levelNumber={playingLevel}
+        onExitToLobby={() => setActiveScreen('lobby')}
+        onSwitchLevel={(nextNum) => setPlayingLevel(nextNum)}
+      />
+    );
+  }
+
+  const nextLevelMeta = getLevelConfig(profile.current_level);
 
   const activeRoomMeta = getRoomBlueprint(profile.active_room_id);
   const displayName = user?.first_name || 'Дизайнер';
@@ -208,14 +248,31 @@ const AuraLobby: React.FC = () => {
                 ))}
               </div>
 
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <div className="text-[11px] text-[var(--aura-muted)]">
-                  Этап 1: Арт сцены «До и После» готов
-                </div>
-                <span className="aura-gold-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black">
-                  <Flame className="h-3.5 w-3.5" />
-                  Уровень {profile.current_level}
-                </span>
+              <div className="space-y-2 pt-1">
+                {launchError && (
+                  <p className="rounded-2xl border border-rose-400/35 bg-rose-500/20 px-3 py-2 text-center text-[11px] font-bold text-rose-200">
+                    {launchError}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  disabled={launchBusy}
+                  onClick={() => void handlePlayCurrentLevel(profile.current_level)}
+                  className="aura-gold-pill flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-sm font-black transition-transform active:scale-95 disabled:opacity-65"
+                >
+                  <span className="flex items-center gap-2">
+                    <Play className="h-4 w-4 fill-current" />
+                    <span>
+                      {launchBusy
+                        ? 'Запуск уровня...'
+                        : `Играть · Уровень ${profile.current_level}`}
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-black/15 px-2.5 py-0.5 text-[11px] font-extrabold">
+                    +{nextLevelMeta.rewardStars} ⭐
+                  </span>
+                </button>
               </div>
             </div>
           </section>

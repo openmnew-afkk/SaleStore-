@@ -1,0 +1,666 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  Coins,
+  Hammer,
+  Hand,
+  Heart,
+  Home,
+  Play,
+  RotateCcw,
+  Shuffle,
+  Sparkles,
+  Star,
+  X,
+} from 'lucide-react';
+import { useGame } from '../context/GameContext';
+import {
+  getLevelConfig,
+  type InGameBoosterType,
+} from '../data/levels';
+import {
+  Match3Engine,
+  type HapticEventKind,
+  type Match3HudSnapshot,
+} from '../game/match3Engine';
+import {
+  canvasPointToCell,
+  preloadMatch3Sprites,
+  renderMatch3Board,
+} from '../game/match3Renderer';
+import { hapticImpact, hapticNotification } from '../lib/telegram';
+
+interface Match3ScreenProps {
+  levelNumber: number;
+  onExitToLobby: () => void;
+  onSwitchLevel: (nextLevel: number) => void;
+}
+
+const BOOSTER_BUTTONS: Array<{
+  id: InGameBoosterType;
+  label: string;
+  hint: string;
+  Icon: React.ComponentType<{ className?: string }>;
+}> = [
+  {
+    id: 'hammer',
+    label: 'Молоток',
+    hint: 'Нажмите на любую клетку, чтобы разбить её',
+    Icon: Hammer,
+  },
+  {
+    id: 'glove',
+    label: 'Перчатка',
+    hint: 'Поменяйте местами любые 2 соседние фишки без траты хода',
+    Icon: Hand,
+  },
+  {
+    id: 'shuffle',
+    label: 'Микс',
+    hint: 'Перемешивает кристаллы на поле',
+    Icon: Shuffle,
+  },
+];
+
+export const Match3Screen: React.FC<Match3ScreenProps> = ({
+  levelNumber,
+  onExitToLobby,
+  onSwitchLevel,
+}) => {
+  const { user, profile, completeLevel, consumeBooster, startLevel } = useGame();
+  const levelConfig = useMemo(() => getLevelConfig(levelNumber), [levelNumber]);
+  const isAdmin = user?.role === 'admin';
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const engineRef = useRef<Match3Engine | null>(null);
+  const pointerRef = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    cell: { r: number; c: number } | null;
+    swiped: boolean;
+  } | null>(null);
+
+  const [runNonce, setRunNonce] = useState(0);
+  const [spritesReady, setSpritesReady] = useState(false);
+  const [hud, setHud] = useState<Match3HudSnapshot>(() => ({
+    level: levelConfig.level,
+    title: levelConfig.title,
+    movesLeft: levelConfig.moves,
+    movesUsed: 0,
+    score: 0,
+    combo: 0,
+    phase: 'idle',
+    activeTool: null,
+    bannerText: null,
+    goals: levelConfig.goals.map((g) => ({
+      type: g.type,
+      target: g.target,
+      remaining: g.target,
+      label: g.label,
+      sprite: g.sprite,
+    })),
+  }));
+
+  const [endReward, setEndReward] = useState<{
+    won: boolean;
+    starsEarned: number;
+    coinsEarned: number;
+    score: number;
+  } | null>(null);
+  const [showQuitConfirm, setShowQuitConfirm] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // Latest callbacks refs to avoid restarting engine when React state updates
+  const hapticsEnabledRef = useRef(profile.settings_json.haptics);
+  hapticsEnabledRef.current = profile.settings_json.haptics;
+
+  const completeLevelRef = useRef(completeLevel);
+  completeLevelRef.current = completeLevel;
+
+  const consumeBoosterRef = useRef(consumeBooster);
+  consumeBoosterRef.current = consumeBooster;
+
+  useEffect(() => {
+    let active = true;
+    void preloadMatch3Sprites().then(() => {
+      if (active) setSpritesReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    setEndReward(null);
+    setShowQuitConfirm(false);
+    setActionError(null);
+
+    const engine = new Match3Engine(levelConfig, {
+      onHudChange: (snap) => {
+        setHud(snap);
+      },
+      onHaptic: (kind: HapticEventKind) => {
+        const enabled = hapticsEnabledRef.current;
+        if (kind === 'success' || kind === 'warning' || kind === 'error') {
+          hapticNotification(kind, enabled);
+        } else {
+          hapticImpact(kind, enabled);
+        }
+      },
+      onBoosterConsumed: (booster) => {
+        void consumeBoosterRef.current(booster);
+      },
+      onLevelEnd: (result) => {
+        void completeLevelRef
+          .current({
+            levelNumber: levelConfig.level,
+            won: result.won,
+            movesLeft: result.movesLeft,
+            score: result.score,
+          })
+          .then((reward) => {
+            setEndReward({
+              won: result.won,
+              starsEarned: reward.starsEarned,
+              coinsEarned: reward.coinsEarned,
+              score: result.score,
+            });
+          });
+      },
+    });
+
+    engineRef.current = engine;
+    setHud(engine.getHudSnapshot());
+
+    return () => {
+      engineRef.current = null;
+    };
+  }, [levelConfig, runNonce]);
+
+  // 60 FPS Canvas loop + HiDPI resize handling
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let cssW = 340;
+    let cssH = 340;
+
+    const syncCanvasSize = () => {
+      const rect = container.getBoundingClientRect();
+      const size = Math.max(240, Math.min(rect.width, rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cssW = size;
+      cssH = size;
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
+      canvas.width = Math.round(size * dpr);
+      canvas.height = Math.round(size * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    syncCanvasSize();
+    const ro = new ResizeObserver(syncCanvasSize);
+    ro.observe(container);
+
+    let rafId = 0;
+    let prevMs = performance.now();
+
+    const frame = (nowMs: number) => {
+      const dt = (nowMs - prevMs) / 1000;
+      prevMs = nowMs;
+
+      const engine = engineRef.current;
+      if (engine) {
+        engine.update(dt);
+        renderMatch3Board(ctx, cssW, cssH, engine, nowMs / 1000);
+      }
+
+      rafId = window.requestAnimationFrame(frame);
+    };
+
+    rafId = window.requestAnimationFrame(frame);
+
+    return () => {
+      ro.disconnect();
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [spritesReady, levelConfig, runNonce]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    const engine = engineRef.current;
+    if (!canvas || !engine) return;
+
+    e.preventDefault();
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore capture error
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    const cell = canvasPointToCell(
+      e.clientX,
+      e.clientY,
+      rect,
+      engine.rows,
+      engine.cols
+    );
+
+    pointerRef.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      cell,
+      swiped: false,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const ptr = pointerRef.current;
+    const engine = engineRef.current;
+    if (!ptr || ptr.id !== e.pointerId || ptr.swiped || !ptr.cell || !engine) {
+      return;
+    }
+
+    const dx = e.clientX - ptr.x;
+    const dy = e.clientY - ptr.y;
+    if (Math.hypot(dx, dy) < 18) return;
+
+    ptr.swiped = true;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      engine.handleSwipe(ptr.cell.r, ptr.cell.c, 0, dx > 0 ? 1 : -1);
+    } else {
+      engine.handleSwipe(ptr.cell.r, ptr.cell.c, dy > 0 ? 1 : -1, 0);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const ptr = pointerRef.current;
+    const engine = engineRef.current;
+    const canvas = canvasRef.current;
+    if (!ptr || ptr.id !== e.pointerId) return;
+
+    pointerRef.current = null;
+    if (!ptr.swiped && ptr.cell && engine && canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const upCell = canvasPointToCell(
+        e.clientX,
+        e.clientY,
+        rect,
+        engine.rows,
+        engine.cols
+      );
+      if (upCell && upCell.r === ptr.cell.r && upCell.c === ptr.cell.c) {
+        engine.handleTapCell(upCell.r, upCell.c);
+      }
+    }
+  };
+
+  const handlePointerCancel = () => {
+    pointerRef.current = null;
+  };
+
+  const handleBoosterClick = (id: InGameBoosterType) => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const count = profile.boosters_json[id] ?? 0;
+    if (count <= 0 && !isAdmin) {
+      hapticNotification('warning', profile.settings_json.haptics);
+      setActionError('Бустер закончился — в следующих этапах откроется магазин!');
+      window.setTimeout(() => setActionError(null), 2200);
+      return;
+    }
+
+    if (id === 'shuffle') {
+      engine.triggerShuffleBooster();
+      return;
+    }
+
+    engine.setActiveTool(id);
+  };
+
+  const handleRequestExit = useCallback(() => {
+    if (
+      hud.movesUsed === 0 ||
+      hud.phase === 'won' ||
+      hud.phase === 'lost' ||
+      hud.phase === 'bonus_rain'
+    ) {
+      onExitToLobby();
+      return;
+    }
+    setShowQuitConfirm(true);
+  }, [hud.movesUsed, hud.phase, onExitToLobby]);
+
+  const handleConfirmAbandon = useCallback(async () => {
+    setShowQuitConfirm(false);
+    await completeLevel({
+      levelNumber: levelConfig.level,
+      won: false,
+      movesLeft: 0,
+      score: hud.score,
+    });
+    onExitToLobby();
+  }, [completeLevel, hud.score, levelConfig.level, onExitToLobby]);
+
+  const handleRetry = useCallback(async () => {
+    const res = await startLevel(levelConfig.level);
+    if (!res.ok) {
+      setActionError(res.error || 'Недостаточно жизней');
+      return;
+    }
+    setRunNonce((n) => n + 1);
+  }, [levelConfig.level, startLevel]);
+
+  const handleNextLevel = useCallback(async () => {
+    const nextNum = levelConfig.level + 1;
+    const res = await startLevel(nextNum);
+    if (!res.ok) {
+      setActionError(res.error || 'Недостаточно жизней');
+      return;
+    }
+    onSwitchLevel(nextNum);
+  }, [levelConfig.level, onSwitchLevel, startLevel]);
+
+  const activeToolMeta = BOOSTER_BUTTONS.find((b) => b.id === hud.activeTool);
+  const lowMoves = hud.movesLeft <= 5 && hud.phase === 'idle';
+
+  return (
+    <div className="aura-shell relative flex h-[100dvh] w-full select-none flex-col overflow-hidden">
+      {/* Blurred Active Mansion Backdrop */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25 blur-xl"
+        style={{ backgroundImage: "url('/assets/rooms/living_room/neo.jpg')" }}
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0D0A1A]/85 via-[#0D0A1A]/65 to-[#0D0A1A]/95" />
+
+      {/* Content Shell */}
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-[480px] flex-col justify-between px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-[max(10px,env(safe-area-inset-top))]">
+        {/* Top Match-3 HUD */}
+        <header className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={handleRequestExit}
+              aria-label="Выйти в особняк"
+              className="aura-card flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white transition-transform active:scale-90"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+
+            <div className="aura-card flex flex-1 items-center justify-between rounded-2xl px-3.5 py-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-black tracking-tight text-white">
+                    Уровень {hud.level}
+                  </span>
+                  {levelConfig.difficulty !== 'normal' && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                        levelConfig.difficulty === 'super_hard'
+                          ? 'bg-rose-500/25 text-rose-300'
+                          : 'bg-amber-500/25 text-[#F6D28B]'
+                      }`}
+                    >
+                      {levelConfig.difficulty === 'super_hard'
+                        ? 'Супер ×2⭐'
+                        : 'Сложный ×2⭐'}
+                    </span>
+                  )}
+                </div>
+                <p className="truncate text-[10px] font-medium text-[var(--aura-muted)]">
+                  {hud.title} · {hud.score.toLocaleString('ru-RU')} очк.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1 text-[11px] font-extrabold text-[#F6D28B]">
+                <Star className="h-3.5 w-3.5 fill-[#F6D28B]" />
+                <span>+{levelConfig.rewardStars}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Goals & Moves Strip */}
+          <div className="aura-card-gold flex items-center justify-between gap-2 rounded-3xl px-3.5 py-2.5">
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              {hud.goals.map((g) => {
+                const done = g.remaining === 0;
+                return (
+                  <div
+                    key={g.type}
+                    className={`flex items-center gap-1.5 rounded-2xl border px-2.5 py-1.5 transition-all ${
+                      done
+                        ? 'border-emerald-400/40 bg-emerald-500/20'
+                        : 'border-white/10 bg-black/35'
+                    }`}
+                  >
+                    <img
+                      src={g.sprite}
+                      alt={g.label}
+                      className="h-6 w-6 object-contain drop-shadow"
+                    />
+                    {done ? (
+                      <Check className="h-4 w-4 text-emerald-300" />
+                    ) : (
+                      <span className="text-xs font-black text-white">
+                        {g.remaining}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Moves Counter */}
+            <div
+              className={`flex shrink-0 flex-col items-center justify-center rounded-2xl border px-3.5 py-1.5 transition-colors ${
+                lowMoves
+                  ? 'animate-pulse border-rose-400/60 bg-rose-500/25 text-rose-200'
+                  : 'border-[#F6D28B]/40 bg-black/45 text-white'
+              }`}
+            >
+              <span className="text-[9px] font-bold uppercase tracking-wider opacity-75">
+                Ходы
+              </span>
+              <span className="text-xl font-black leading-none">
+                {hud.movesLeft}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        {/* Active Tool / Shuffle / Error Banner */}
+        <div className="my-1 flex min-h-[28px] items-center justify-center">
+          {actionError ? (
+            <div className="rounded-full border border-rose-400/40 bg-rose-500/20 px-3 py-1 text-[11px] font-bold text-rose-200 backdrop-blur-md">
+              {actionError}
+            </div>
+          ) : activeToolMeta ? (
+            <div className="flex items-center gap-2 rounded-full border border-[#F6D28B]/45 bg-[#2A1D45]/90 px-3 py-1 text-[11px] font-bold text-[#F6D28B] backdrop-blur-md">
+              <span>{activeToolMeta.hint}</span>
+              <button
+                type="button"
+                onClick={() => engineRef.current?.setActiveTool(null)}
+                className="rounded-full bg-white/10 p-0.5 text-white"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ) : hud.bannerText ? (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F6D28B]/45 bg-[#F6D28B]/20 px-3.5 py-1 text-[11px] font-extrabold text-[#F6D28B] backdrop-blur-md">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{hud.bannerText}</span>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Central 60 FPS Canvas Board */}
+        <div
+          ref={containerRef}
+          className="relative flex min-h-0 flex-1 items-center justify-center"
+        >
+          <div className="aura-card relative flex items-center justify-center rounded-[28px] p-1.5">
+            <canvas
+              ref={canvasRef}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerCancel}
+              style={{ touchAction: 'none' }}
+              className="block cursor-pointer rounded-[22px]"
+            />
+          </div>
+        </div>
+
+        {/* Bottom In-Game Boosters Dock */}
+        <footer className="mt-2 grid grid-cols-3 gap-2">
+          {BOOSTER_BUTTONS.map(({ id, label, Icon }) => {
+            const count = profile.boosters_json[id] ?? 0;
+            const isSelected = hud.activeTool === id;
+            const usable = count > 0 || isAdmin;
+
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleBoosterClick(id)}
+                className={`relative flex items-center justify-center gap-2 rounded-2xl border px-2.5 py-2.5 text-xs font-extrabold transition-all active:scale-95 ${
+                  isSelected
+                    ? 'border-[#F6D28B] bg-[#F6D28B]/25 text-[#F6D28B] shadow-[0_0_20px_rgba(246,210,139,0.35)]'
+                    : usable
+                    ? 'aura-card text-white'
+                    : 'aura-card opacity-55 text-[var(--aura-muted)]'
+                }`}
+              >
+                <Icon className="h-4 w-4 text-[#F6D28B]" />
+                <span>{label}</span>
+                <span className="rounded-full bg-black/50 px-1.5 py-0.5 text-[10px] font-black text-[#F6D28B]">
+                  {count > 0 ? count : isAdmin ? '∞' : '0'}
+                </span>
+              </button>
+            );
+          })}
+        </footer>
+      </div>
+
+      {/* Win / Loss Modal */}
+      {endReward && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-5 backdrop-blur-md">
+          <div className="aura-card-gold w-full max-w-[360px] space-y-4 rounded-[30px] p-6 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#FFF0C2] to-[#D49B45] text-[#1F1406] shadow-xl">
+              {endReward.won ? (
+                <Sparkles className="h-8 w-8" />
+              ) : (
+                <Heart className="h-8 w-8 fill-rose-600 text-rose-600" />
+              )}
+            </div>
+
+            <div>
+              <h2 className="text-2xl font-black tracking-tight text-white">
+                {endReward.won ? 'Блестящая победа!' : 'Ходы закончились'}
+              </h2>
+              <p className="mt-1 text-xs text-[var(--aura-muted)]">
+                {endReward.won
+                  ? `Уровень ${levelConfig.level} пройден · ${endReward.score.toLocaleString('ru-RU')} очк.`
+                  : `В запасе жизней: ${profile.lives}/5`}
+              </p>
+            </div>
+
+            {endReward.won && (
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-2xl border border-[#F6D28B]/30 bg-black/35 p-3">
+                  <div className="flex items-center justify-center gap-1 text-lg font-black text-[#F6D28B]">
+                    <Star className="h-5 w-5 fill-[#F6D28B]" />
+                    <span>+{endReward.starsEarned}</span>
+                  </div>
+                  <p className="mt-0.5 text-[10px] font-semibold text-[var(--aura-muted)]">
+                    Звёзды ремонта
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-[#F6D28B]/30 bg-black/35 p-3">
+                  <div className="flex items-center justify-center gap-1 text-lg font-black text-[#F6D28B]">
+                    <Coins className="h-5 w-5" />
+                    <span>+{endReward.coinsEarned}</span>
+                  </div>
+                  <p className="mt-0.5 text-[10px] font-semibold text-[var(--aura-muted)]">
+                    Золотые монеты
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2 pt-1">
+              {endReward.won ? (
+                <button
+                  type="button"
+                  onClick={() => void handleNextLevel()}
+                  className="aura-gold-pill flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black transition-transform active:scale-95"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  <span>Уровень {levelConfig.level + 1}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleRetry()}
+                  className="aura-gold-pill flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black transition-transform active:scale-95"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>Попробовать снова</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onExitToLobby}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 py-3 text-xs font-extrabold text-white transition-transform active:scale-95"
+              >
+                <Home className="h-4 w-4 text-[#F6D28B]" />
+                <span>В особняк</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quit Confirmation Modal */}
+      {showQuitConfirm && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-5 backdrop-blur-md">
+          <div className="aura-card w-full max-w-[340px] space-y-4 rounded-[28px] p-5 text-center">
+            <h3 className="text-lg font-black text-white">Выйти из уровня?</h3>
+            <p className="text-xs leading-relaxed text-[var(--aura-muted)]">
+              {isAdmin
+                ? 'Текущий прогресс уровня будет сброшен.'
+                : 'Вы уже начали партию — выход спишет 1 жизнь.'}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setShowQuitConfirm(false)}
+                className="aura-gold-pill rounded-2xl py-2.5 text-xs font-black active:scale-95"
+              >
+                Играть
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleConfirmAbandon()}
+                className="rounded-2xl border border-rose-400/35 bg-rose-500/20 py-2.5 text-xs font-extrabold text-rose-200 active:scale-95"
+              >
+                Выйти
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -8,11 +8,15 @@ import React, {
 } from 'react';
 import {
   authenticateGameBackend,
+  completeLevelOnBackend,
   createDefaultGuestEnvelope,
   loadFromTelegramCloud,
+  startLevelOnBackend,
   syncGameWithBackend,
+  useBoosterOnBackend,
   writeToTelegramCloud,
 } from '../lib/saveManager';
+import type { InGameBoosterType } from '../data/levels';
 import {
   getTelegramInitData,
   getTelegramUnsafeUser,
@@ -50,6 +54,14 @@ interface GameContextValue {
   updateSettings: (patch: Partial<GameSettings>) => Promise<void>;
   selectActiveRoom: (roomId: string) => Promise<void>;
   syncNow: () => Promise<void>;
+  startLevel: (levelNumber: number) => Promise<{ ok: boolean; error?: string }>;
+  completeLevel: (payload: {
+    levelNumber: number;
+    won: boolean;
+    movesLeft: number;
+    score: number;
+  }) => Promise<{ starsEarned: number; coinsEarned: number }>;
+  consumeBooster: (booster: InGameBoosterType) => Promise<boolean>;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -302,6 +314,225 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
     hapticNotification('success', profile.settings_json.haptics);
   }, [persistEnvelope, profile, rooms]);
 
+  const applyServerLevelResult = useCallback(
+    async (
+      nextUser: PlayerUser,
+      nextProfile: GameProfile,
+      nextRooms: RoomStateRecord[],
+      schemaPending?: boolean
+    ) => {
+      setUser(nextUser);
+      setProfile(nextProfile);
+      setRooms(nextRooms);
+      setDbSchemaPending(Boolean(schemaPending));
+      const nowIso = new Date().toISOString();
+      const source = await writeToTelegramCloud({
+        version: nextProfile.save_version,
+        savedAt: nowIso,
+        telegramId: nextUser.telegram_id,
+        profile: nextProfile,
+        rooms: nextRooms,
+      });
+      setCloudSource(source);
+      setLastSavedAt(nowIso);
+      setSyncStatus(schemaPending ? 'cloud_only' : 'synced');
+    },
+    []
+  );
+
+  const startLevel = useCallback(
+    async (levelNumber: number): Promise<{ ok: boolean; error?: string }> => {
+      const isAdmin = user?.role === 'admin';
+      const activeInit = initData || getTelegramInitData();
+
+      if (activeInit) {
+        try {
+          setSyncStatus('syncing');
+          const res = await startLevelOnBackend(activeInit, levelNumber);
+          await applyServerLevelResult(
+            res.user,
+            res.profile,
+            res.rooms,
+            res.dbSchemaPending
+          );
+          return { ok: true };
+        } catch (err) {
+          const msg =
+            err instanceof Error ? err.message : 'Не удалось запустить уровень';
+          setSyncStatus('cloud_only');
+          if (msg.includes('Недостаточно жизней')) {
+            hapticNotification('warning', profile.settings_json.haptics);
+            return { ok: false, error: msg };
+          }
+        }
+      }
+
+      if (profile.lives <= 0 && !isAdmin) {
+        hapticNotification('warning', profile.settings_json.haptics);
+        return {
+          ok: false,
+          error: 'Жизни закончились! Подождите восстановления.',
+        };
+      }
+
+      return { ok: true };
+    },
+    [
+      applyServerLevelResult,
+      initData,
+      profile.lives,
+      profile.settings_json.haptics,
+      user?.role,
+    ]
+  );
+
+  const completeLevel = useCallback(
+    async (payload: {
+      levelNumber: number;
+      won: boolean;
+      movesLeft: number;
+      score: number;
+    }): Promise<{ starsEarned: number; coinsEarned: number }> => {
+      const activeInit = initData || getTelegramInitData();
+
+      if (activeInit) {
+        try {
+          setSyncStatus('syncing');
+          const res = await completeLevelOnBackend(activeInit, payload);
+          await applyServerLevelResult(
+            res.user,
+            res.profile,
+            res.rooms,
+            res.dbSchemaPending
+          );
+          return {
+            starsEarned: res.reward?.stars ?? 0,
+            coinsEarned: res.reward?.coins ?? 0,
+          };
+        } catch {
+          setSyncStatus('cloud_only');
+        }
+      }
+
+      // Offline / browser preview fallback
+      const nowIso = new Date().toISOString();
+      const isAdmin = user?.role === 'admin';
+      let starsEarned = 0;
+      let coinsEarned = 0;
+      let nextProfile: GameProfile;
+
+      if (payload.won) {
+        const isHard = payload.levelNumber % 5 === 0;
+        starsEarned = isHard ? 2 : 1;
+        coinsEarned = Math.min(
+          450,
+          50 + Math.min(30, Math.max(0, payload.movesLeft)) * 10
+        );
+        const nextLevel =
+          payload.levelNumber === profile.current_level
+            ? profile.current_level + 1
+            : profile.current_level;
+        nextProfile = {
+          ...profile,
+          current_level: nextLevel,
+          stars: profile.stars + starsEarned,
+          coins: profile.coins + coinsEarned,
+          save_version: profile.save_version + 1,
+          updated_at: nowIso,
+        };
+      } else {
+        const nextLives = isAdmin
+          ? profile.lives
+          : Math.max(0, profile.lives - 1);
+        const nextLivesUpdatedAt =
+          !isAdmin && profile.lives >= MAX_LIVES && nextLives < MAX_LIVES
+            ? nowIso
+            : profile.lives_updated_at;
+        nextProfile = {
+          ...profile,
+          lives: nextLives,
+          lives_updated_at: nextLivesUpdatedAt,
+          save_version: profile.save_version + 1,
+          updated_at: nowIso,
+        };
+      }
+
+      setProfile(nextProfile);
+      const source = await writeToTelegramCloud({
+        version: nextProfile.save_version,
+        savedAt: nowIso,
+        telegramId: user?.telegram_id ?? null,
+        profile: nextProfile,
+        rooms,
+      });
+      setCloudSource(source);
+      setLastSavedAt(nowIso);
+      return { starsEarned, coinsEarned };
+    },
+    [
+      applyServerLevelResult,
+      initData,
+      profile,
+      rooms,
+      user?.role,
+      user?.telegram_id,
+    ]
+  );
+
+  const consumeBooster = useCallback(
+    async (booster: InGameBoosterType): Promise<boolean> => {
+      const current = profile.boosters_json[booster] ?? 0;
+      const isAdmin = user?.role === 'admin';
+      if (current <= 0 && !isAdmin) {
+        return false;
+      }
+
+      const activeInit = initData || getTelegramInitData();
+      if (activeInit) {
+        try {
+          const res = await useBoosterOnBackend(activeInit, booster);
+          await applyServerLevelResult(
+            res.user,
+            res.profile,
+            res.rooms,
+            res.dbSchemaPending
+          );
+          return true;
+        } catch {
+          // Fall through to local update if network blips
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextProfile: GameProfile = {
+        ...profile,
+        boosters_json: {
+          ...profile.boosters_json,
+          [booster]: current > 0 ? current - 1 : 0,
+        },
+        save_version: profile.save_version + 1,
+        updated_at: nowIso,
+      };
+      setProfile(nextProfile);
+      await writeToTelegramCloud({
+        version: nextProfile.save_version,
+        savedAt: nowIso,
+        telegramId: user?.telegram_id ?? null,
+        profile: nextProfile,
+        rooms,
+      });
+      return true;
+    },
+    [
+      applyServerLevelResult,
+      initData,
+      profile,
+      rooms,
+      user?.role,
+      user?.telegram_id,
+    ]
+  );
+
   const value = useMemo<GameContextValue>(
     () => ({
       user,
@@ -318,9 +549,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
       updateSettings,
       selectActiveRoom,
       syncNow,
+      startLevel,
+      completeLevel,
+      consumeBooster,
     }),
     [
       cloudSource,
+      completeLevel,
+      consumeBooster,
       dbSchemaPending,
       initData,
       isLoading,
@@ -330,6 +566,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
       profile,
       rooms,
       selectActiveRoom,
+      startLevel,
       syncNow,
       syncStatus,
       updateSettings,

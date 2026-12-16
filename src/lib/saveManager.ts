@@ -107,10 +107,58 @@ async function postJson<T>(
   return json;
 }
 
+export interface BackendLevelResponse extends BackendAuthSyncResponse {
+  reward?: {
+    stars: number;
+    coins: number;
+  };
+}
+
 export async function authenticateGameBackend(
   initData: string
 ): Promise<BackendAuthSyncResponse> {
   return postJson<BackendAuthSyncResponse>('/api/auth', { initData });
+}
+
+export async function startLevelOnBackend(
+  initData: string,
+  levelNumber: number
+): Promise<BackendLevelResponse> {
+  return postJson<BackendLevelResponse>('/api/level', {
+    initData,
+    action: 'start',
+    levelNumber,
+  });
+}
+
+export async function completeLevelOnBackend(
+  initData: string,
+  payload: {
+    levelNumber: number;
+    won: boolean;
+    movesLeft: number;
+    score: number;
+  }
+): Promise<BackendLevelResponse> {
+  return postJson<BackendLevelResponse>('/api/level', {
+    initData,
+    action: 'complete',
+    levelNumber: payload.levelNumber,
+    won: payload.won,
+    movesLeft: payload.movesLeft,
+    score: payload.score,
+  });
+}
+
+export async function useBoosterOnBackend(
+  initData: string,
+  booster: 'hammer' | 'glove' | 'shuffle'
+): Promise<BackendLevelResponse> {
+  return postJson<BackendLevelResponse>('/api/level', {
+    initData,
+    action: 'use_booster',
+    booster,
+  });
 }
 
 export async function syncGameWithBackend(
