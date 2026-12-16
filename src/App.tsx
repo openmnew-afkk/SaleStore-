@@ -300,30 +300,32 @@ const StarNestGame: React.FC = () => {
         <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-[480px] items-end justify-between gap-3 px-3 pb-[max(14px,env(safe-area-inset-bottom))]">
           <div className="pointer-events-auto flex items-end gap-2">
             {/* Quests Tablet Square Button */}
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.unlock();
-                soundEngine.play('ui_click');
-                hapticImpact('light', profile.settings_json.haptics);
-                setActiveModal('quests');
-              }}
-              className="playrix-square-btn relative flex h-[60px] w-[60px] flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
-            >
-              <img
-                src="/assets/ui/icon_quests.png"
-                alt="Задания"
-                className="h-8 w-8 object-contain drop-shadow"
-              />
-              <span className="playrix-text-outline text-[9.5px] font-black leading-none">
-                Задания
-              </span>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.play('ui_click');
+                  hapticImpact('light', profile.settings_json.haptics);
+                  setActiveModal('quests');
+                }}
+                className="playrix-square-btn flex h-[60px] w-[60px] flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
+              >
+                <img
+                  src="/assets/ui/icon_quests.png"
+                  alt="Задания"
+                  className="h-8 w-8 object-contain drop-shadow"
+                />
+                <span className="playrix-text-outline text-[9.5px] font-black leading-none">
+                  Задания
+                </span>
+              </button>
               {affordableQuestsCount > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white bg-emerald-500 px-1 text-[10px] font-black text-white shadow-md">
+                <span className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white bg-emerald-500 px-1 text-[10px] font-black text-white shadow-md">
                   {affordableQuestsCount}
                 </span>
               )}
-            </button>
+            </div>
 
             {/* Shop Square Button */}
             <button

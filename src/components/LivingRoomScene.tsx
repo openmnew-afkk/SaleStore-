@@ -1046,12 +1046,12 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         ctx.restore();
       }
 
-      // Max 2 Clean Glossy Task Beacons
+      // Max 2 Clean Glossy Task Beacons (hidden while preview picker is open)
       const pins: PinScreenPos[] = [];
       const slotsMap = curRoomState?.slots_json || {};
-      const nextTasks = curRoom.slots
-        .filter((s) => !slotsMap[s.id]?.activeStyle)
-        .slice(0, 2);
+      const nextTasks = latestPropsRef.current.previewSlot
+        ? []
+        : curRoom.slots.filter((s) => !slotsMap[s.id]?.activeStyle).slice(0, 2);
       const hmImg = hammerIconRef.current;
       const hmReady = Boolean(hmImg && hmImg.complete && hmImg.naturalWidth > 0);
 
