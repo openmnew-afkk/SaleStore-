@@ -69,15 +69,39 @@ export function getTelegramUnsafeUser(): Partial<PlayerUser> | null {
   }
 }
 
+function getNativeTgWebApp(): typeof WebApp {
+  try {
+    const winTg = (
+      window as unknown as {
+        Telegram?: { WebApp?: typeof WebApp };
+      }
+    ).Telegram?.WebApp;
+    return winTg || WebApp;
+  } catch {
+    return WebApp;
+  }
+}
+
 export function hapticImpact(
   style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft' = 'light',
   enabled = true
 ): void {
   if (!enabled) return;
   try {
-    WebApp.HapticFeedback?.impactOccurred(style);
+    const tg = getNativeTgWebApp();
+    if (tg.HapticFeedback && typeof tg.HapticFeedback.impactOccurred === 'function') {
+      tg.HapticFeedback.impactOccurred(style);
+    }
   } catch {
     // Ignore outside Telegram
+  }
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      const ms = style === 'heavy' ? 28 : style === 'medium' ? 18 : 10;
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // Ignore vibrate unsupported
   }
 }
 
@@ -87,18 +111,40 @@ export function hapticNotification(
 ): void {
   if (!enabled) return;
   try {
-    WebApp.HapticFeedback?.notificationOccurred(type);
+    const tg = getNativeTgWebApp();
+    if (tg.HapticFeedback && typeof tg.HapticFeedback.notificationOccurred === 'function') {
+      tg.HapticFeedback.notificationOccurred(type);
+    }
   } catch {
     // Ignore outside Telegram
+  }
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      const pattern =
+        type === 'success' ? [15, 40, 22] : type === 'warning' ? [20, 30, 20] : [35, 35, 35];
+      navigator.vibrate(pattern);
+    }
+  } catch {
+    // Ignore
   }
 }
 
 export function hapticSelection(enabled = true): void {
   if (!enabled) return;
   try {
-    WebApp.HapticFeedback?.selectionChanged();
+    const tg = getNativeTgWebApp();
+    if (tg.HapticFeedback && typeof tg.HapticFeedback.selectionChanged === 'function') {
+      tg.HapticFeedback.selectionChanged();
+    }
   } catch {
     // Ignore outside Telegram
+  }
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(8);
+    }
+  } catch {
+    // Ignore
   }
 }
 

@@ -161,6 +161,25 @@ export async function useBoosterOnBackend(
   });
 }
 
+export async function renovateSlotOnBackend(
+  initData: string,
+  payload: {
+    roomId: string;
+    slotId: string;
+    styleId: string;
+    costStars: number;
+  }
+): Promise<BackendLevelResponse> {
+  return postJson<BackendLevelResponse>('/api/level', {
+    initData,
+    action: 'renovate',
+    roomId: payload.roomId,
+    slotId: payload.slotId,
+    styleId: payload.styleId,
+    costStars: payload.costStars,
+  });
+}
+
 export async function syncGameWithBackend(
   initData: string,
   action: 'load' | 'save',

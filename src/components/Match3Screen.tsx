@@ -145,12 +145,6 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
     soundEngine.setMusicEnabled(profile.settings_json.music);
   }, [profile.settings_json.sound, profile.settings_json.music]);
 
-  useEffect(() => {
-    return () => {
-      soundEngine.stopAmbientLoop();
-    };
-  }, []);
-
   // Latest callbacks refs to avoid restarting engine when React state updates
   const hapticsEnabledRef = useRef(profile.settings_json.haptics);
   hapticsEnabledRef.current = profile.settings_json.haptics;

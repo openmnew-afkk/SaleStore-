@@ -1,9 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
+  DEFAULT_ROOM_IDS,
   ensureGameProfileAndRooms,
   isSchemaMissingError,
   MAX_LIVES,
   type BoostersInventory,
+  type RoomSlotState,
 } from './_lib/gameProfile.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import {
@@ -13,7 +15,7 @@ import {
   verifyTelegramInitData,
 } from './_lib/telegramAuth.js';
 
-type LevelAction = 'start' | 'complete' | 'use_booster';
+type LevelAction = 'start' | 'complete' | 'use_booster' | 'renovate';
 type BoosterKey = keyof BoostersInventory;
 
 interface LevelRequestBody {
@@ -24,6 +26,10 @@ interface LevelRequestBody {
   movesLeft?: unknown;
   score?: unknown;
   booster?: unknown;
+  roomId?: unknown;
+  slotId?: unknown;
+  styleId?: unknown;
+  costStars?: unknown;
 }
 
 const VALID_BOOSTERS = new Set<BoosterKey>(['hammer', 'glove', 'shuffle']);
@@ -61,7 +67,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const action: LevelAction | null =
     body.action === 'start' ||
     body.action === 'complete' ||
-    body.action === 'use_booster'
+    body.action === 'use_booster' ||
+    body.action === 'renovate'
       ? body.action
       : null;
 
@@ -179,6 +186,171 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         user: userRecord,
         profile: updatedProfile,
         rooms: initial.rooms,
+        dbSchemaPending: false,
+        serverTime: nowIso,
+      });
+    }
+
+    if (action === 'renovate') {
+      const roomId = typeof body.roomId === 'string' ? body.roomId : '';
+      const slotId = typeof body.slotId === 'string' ? body.slotId.trim() : '';
+      const styleId = typeof body.styleId === 'string' ? body.styleId.trim() : '';
+
+      const validRoomSet = new Set<string>(DEFAULT_ROOM_IDS);
+      if (!validRoomSet.has(roomId) || !slotId || !styleId) {
+        return res.status(400).json({ ok: false, error: 'Неверные параметры зоны ремонта' });
+      }
+
+      const roomIdx = initial.rooms.findIndex((r) => r.room_id === roomId);
+      const targetRoom = initial.rooms[roomIdx];
+      if (!targetRoom || !targetRoom.unlocked) {
+        return res.status(400).json({ ok: false, error: 'Комната ещё не открыта' });
+      }
+
+      const existingSlots = targetRoom.slots_json || {};
+      const existingSlot: RoomSlotState = existingSlots[slotId] || {
+        activeStyle: null,
+        unlockedStyles: [],
+      };
+      const alreadyUnlocked = existingSlot.unlockedStyles.includes(styleId);
+      const rawCost = Number(body.costStars);
+      const requestedCost = alreadyUnlocked
+        ? 0
+        : Number.isFinite(rawCost)
+        ? Math.max(1, Math.min(5, Math.trunc(rawCost)))
+        : 1;
+
+      const isAdmin = userRecord.role === 'admin';
+      if (profile.stars < requestedCost && !isAdmin) {
+        return res.status(400).json({
+          ok: false,
+          error: `Недостаточно звёзд! Нужно ещё ${requestedCost - profile.stars} ⭐`,
+          profile,
+        });
+      }
+
+      const actualSpend = Math.min(profile.stars, requestedCost);
+      const nextStars = profile.stars - actualSpend;
+      const nextSaveVersion = profile.save_version + 1;
+
+      const nextSlotState: RoomSlotState = {
+        activeStyle: styleId,
+        unlockedStyles: alreadyUnlocked
+          ? existingSlot.unlockedStyles
+          : [...existingSlot.unlockedStyles, styleId],
+      };
+
+      const nextSlotsJson: Record<string, RoomSlotState> = {
+        ...existingSlots,
+        [slotId]: nextSlotState,
+      };
+      const completedZones = Object.keys(nextSlotsJson).filter((k) =>
+        Boolean(nextSlotsJson[k]?.activeStyle)
+      ).length;
+      const roomCompleted = completedZones >= 7;
+
+      const updatedRooms = initial.rooms.map((r) => ({ ...r }));
+      updatedRooms[roomIdx] = {
+        ...targetRoom,
+        completed: roomCompleted,
+        slots_json: nextSlotsJson,
+        updated_at: nowIso,
+      };
+
+      const nextRoomMap: Record<string, string> = {
+        living_room: 'bedroom',
+        bedroom: 'conservatory',
+      };
+      const nextUnlockId = roomCompleted ? nextRoomMap[roomId] : undefined;
+      if (nextUnlockId) {
+        const unlockIdx = updatedRooms.findIndex((r) => r.room_id === nextUnlockId);
+        if (unlockIdx >= 0 && !updatedRooms[unlockIdx].unlocked) {
+          updatedRooms[unlockIdx] = {
+            ...updatedRooms[unlockIdx],
+            unlocked: true,
+            updated_at: nowIso,
+          };
+        }
+      }
+
+      const fallbackProfile = {
+        ...profile,
+        stars: nextStars,
+        save_version: nextSaveVersion,
+        updated_at: nowIso,
+      };
+
+      if (initial.dbSchemaPending) {
+        return res.status(200).json({
+          ok: true,
+          user: userRecord,
+          profile: fallbackProfile,
+          rooms: updatedRooms,
+          dbSchemaPending: true,
+          serverTime: nowIso,
+        });
+      }
+
+      const { data: savedProf, error: profUpdErr } = await supabase
+        .from('game_profiles')
+        .update({
+          stars: nextStars,
+          save_version: nextSaveVersion,
+          updated_at: nowIso,
+        })
+        .eq('user_id', userRecord.id)
+        .select('*')
+        .single();
+
+      if (profUpdErr && isSchemaMissingError(profUpdErr)) {
+        return res.status(200).json({
+          ok: true,
+          user: userRecord,
+          profile: fallbackProfile,
+          rooms: updatedRooms,
+          dbSchemaPending: true,
+          serverTime: nowIso,
+        });
+      }
+
+      const { data: savedRoom } = await supabase
+        .from('game_room_states')
+        .update({
+          slots_json: nextSlotsJson,
+          completed: roomCompleted,
+          updated_at: nowIso,
+        })
+        .eq('user_id', userRecord.id)
+        .eq('room_id', roomId)
+        .select('*')
+        .single();
+
+      if (savedRoom) {
+        updatedRooms[roomIdx] = savedRoom as (typeof updatedRooms)[number];
+      }
+
+      if (nextUnlockId) {
+        const { data: unlockedRow } = await supabase
+          .from('game_room_states')
+          .update({ unlocked: true, updated_at: nowIso })
+          .eq('user_id', userRecord.id)
+          .eq('room_id', nextUnlockId)
+          .select('*')
+          .single();
+
+        if (unlockedRow) {
+          const uIdx = updatedRooms.findIndex((r) => r.room_id === nextUnlockId);
+          if (uIdx >= 0) {
+            updatedRooms[uIdx] = unlockedRow as (typeof updatedRooms)[number];
+          }
+        }
+      }
+
+      return res.status(200).json({
+        ok: true,
+        user: userRecord,
+        profile: savedProf || fallbackProfile,
+        rooms: updatedRooms,
         dbSchemaPending: false,
         serverTime: nowIso,
       });

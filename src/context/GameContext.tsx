@@ -11,6 +11,7 @@ import {
   completeLevelOnBackend,
   createDefaultGuestEnvelope,
   loadFromTelegramCloud,
+  renovateSlotOnBackend,
   startLevelOnBackend,
   syncGameWithBackend,
   useBoosterOnBackend,
@@ -62,6 +63,12 @@ interface GameContextValue {
     score: number;
   }) => Promise<{ starsEarned: number; coinsEarned: number }>;
   consumeBooster: (booster: InGameBoosterType) => Promise<boolean>;
+  renovateSlot: (payload: {
+    roomId: string;
+    slotId: string;
+    styleId: string;
+    costStars: number;
+  }) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -533,6 +540,137 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
+  const renovateSlot = useCallback(
+    async (payload: {
+      roomId: string;
+      slotId: string;
+      styleId: string;
+      costStars: number;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      const isAdmin = user?.role === 'admin';
+      const activeInit = initData || getTelegramInitData();
+
+      if (activeInit) {
+        try {
+          setSyncStatus('syncing');
+          const res = await renovateSlotOnBackend(activeInit, payload);
+          await applyServerLevelResult(
+            res.user,
+            res.profile,
+            res.rooms,
+            res.dbSchemaPending
+          );
+          return { ok: true };
+        } catch (err) {
+          const msg =
+            err instanceof Error ? err.message : 'Не удалось выполнить ремонт';
+          setSyncStatus('cloud_only');
+          if (msg.includes('Недостаточно') || msg.includes('открыта')) {
+            hapticNotification('warning', profile.settings_json.haptics);
+            return { ok: false, error: msg };
+          }
+        }
+      }
+
+      const roomIdx = rooms.findIndex((r) => r.room_id === payload.roomId);
+      const room = rooms[roomIdx];
+      if (!room || !room.unlocked) {
+        return { ok: false, error: 'Комната ещё не открыта' };
+      }
+
+      const existingSlots = room.slots_json || {};
+      const existingSlot = existingSlots[payload.slotId] || {
+        activeStyle: null,
+        unlockedStyles: [],
+      };
+      const alreadyUnlocked = existingSlot.unlockedStyles.includes(
+        payload.styleId
+      );
+      const requiredStars = alreadyUnlocked ? 0 : Math.max(1, payload.costStars);
+
+      if (profile.stars < requiredStars && !isAdmin) {
+        hapticNotification('warning', profile.settings_json.haptics);
+        return {
+          ok: false,
+          error: `Недостаточно звёзд! Нужно ещё ${requiredStars - profile.stars} ⭐`,
+        };
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextStars = profile.stars - Math.min(profile.stars, requiredStars);
+      const nextSlots = {
+        ...existingSlots,
+        [payload.slotId]: {
+          activeStyle: payload.styleId,
+          unlockedStyles: alreadyUnlocked
+            ? existingSlot.unlockedStyles
+            : [...existingSlot.unlockedStyles, payload.styleId],
+        },
+      };
+      const completedZones = Object.keys(nextSlots).filter((k) =>
+        Boolean(nextSlots[k]?.activeStyle)
+      ).length;
+      const roomCompleted = completedZones >= 7;
+
+      const nextRooms = rooms.map((r, idx) =>
+        idx === roomIdx
+          ? {
+              ...r,
+              completed: roomCompleted,
+              slots_json: nextSlots,
+              updated_at: nowIso,
+            }
+          : r
+      );
+
+      if (roomCompleted) {
+        const nextRoomMap: Record<string, string> = {
+          living_room: 'bedroom',
+          bedroom: 'conservatory',
+        };
+        const unlockId = nextRoomMap[payload.roomId];
+        if (unlockId) {
+          const uIdx = nextRooms.findIndex((r) => r.room_id === unlockId);
+          if (uIdx >= 0) {
+            nextRooms[uIdx] = {
+              ...nextRooms[uIdx],
+              unlocked: true,
+              updated_at: nowIso,
+            };
+          }
+        }
+      }
+
+      const nextProfile: GameProfile = {
+        ...profile,
+        stars: nextStars,
+        save_version: profile.save_version + 1,
+        updated_at: nowIso,
+      };
+
+      setProfile(nextProfile);
+      setRooms(nextRooms);
+      const source = await writeToTelegramCloud({
+        version: nextProfile.save_version,
+        savedAt: nowIso,
+        telegramId: user?.telegram_id ?? null,
+        profile: nextProfile,
+        rooms: nextRooms,
+      });
+      setCloudSource(source);
+      setLastSavedAt(nowIso);
+      return { ok: true };
+    },
+    [
+      applyServerLevelResult,
+      initData,
+      profile,
+      rooms,
+      user?.role,
+      user?.telegram_id,
+    ]
+  );
+
   const value = useMemo<GameContextValue>(
     () => ({
       user,
@@ -552,6 +690,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
       startLevel,
       completeLevel,
       consumeBooster,
+      renovateSlot,
     }),
     [
       cloudSource,
@@ -564,6 +703,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
       lastSavedAt,
       nextLifeCountdown,
       profile,
+      renovateSlot,
       rooms,
       selectActiveRoom,
       startLevel,
