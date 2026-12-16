@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { BeforeAfterRoomStage } from './components/BeforeAfterRoomStage';
 import { Match3Screen } from './components/Match3Screen';
+import { SquadRosterCard } from './components/SquadRosterCard';
 import { GameProvider, useGame } from './context/GameContext';
 import { getLevelConfig } from './data/levels';
 import { MATCH3_SPRITES, MANSION_ROOMS, getRoomBlueprint } from './data/rooms';
@@ -27,10 +28,11 @@ import { hapticImpact } from './lib/telegram';
 
 const STAGE_ROADMAP = [
   { id: 0, label: 'Этап 0 · Фундамент и сохранения Telegram', status: 'done' as const },
-  { id: 1, label: 'Этап 1 · Арт Nano Banana (Гостиная + 12 спрайтов)', status: 'done' as const },
+  { id: 1, label: 'Этап 1 · Сцена «До и После» и 12 спрайтов', status: 'done' as const },
   { id: 2, label: 'Этап 2 · Движок 60 FPS «Три в ряд»', status: 'done' as const },
-  { id: 3, label: 'Этап 3 · Спецэффекты, вибрация и музыка', status: 'next' as const },
-  { id: 4, label: 'Этап 4 · Ремонт по зонам и смена мебели', status: 'upcoming' as const },
+  { id: 3, label: 'Этап 2.5 · Вселенная STAR NEST: Сола, Квинт, Брон, питомцы и гости', status: 'done' as const },
+  { id: 4, label: 'Этап 3 · 3D-перерисовка космо-каюты, Люми, Комета и спрайтов в Nano Banana', status: 'next' as const },
+  { id: 5, label: 'Этап 4 · Ремонт по зонам, звук и музыка', status: 'upcoming' as const },
 ];
 
 const AuraLobby: React.FC = () => {
@@ -138,7 +140,7 @@ const AuraLobby: React.FC = () => {
                   )}
                 </div>
                 <p className="truncate text-[10px] font-medium text-[var(--aura-muted)]">
-                  AURA HOME · Уровень {profile.current_level}
+                  STAR NEST · Уровень {profile.current_level}
                 </p>
               </div>
             </div>
@@ -228,8 +230,8 @@ const AuraLobby: React.FC = () => {
                   {activeRoomMeta.title}
                 </h1>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--aura-muted)]">
-                  {activeRoomMeta.subtitle}. Потяните золотую шторку ниже, чтобы
-                  сравнить сцену «До и После»!
+                  {activeRoomMeta.subtitle}. Скоро заменим этот фон на вашу
+                  мультяшную 3D-каюту STAR NEST «До и После»!
                 </p>
               </div>
 
@@ -277,6 +279,9 @@ const AuraLobby: React.FC = () => {
             </div>
           </section>
 
+          {/* Aliens Squad, Pets & Visiting Guests */}
+          <SquadRosterCard />
+
           {/* Match-3 3D Assets Showcase (Stage 1) */}
           <section className="aura-card space-y-3 rounded-3xl p-4">
             <div className="flex items-center justify-between">
@@ -317,7 +322,7 @@ const AuraLobby: React.FC = () => {
             <div className="flex items-center justify-between px-1">
               <h2 className="flex items-center gap-1.5 text-sm font-extrabold tracking-tight">
                 <Home className="h-4 w-4 text-[#F6D28B]" />
-                Первые 3 комнаты особняка
+                Локации Космо-Дома
               </h2>
               <span className="text-[11px] text-[var(--aura-muted)]">
                 Выбор локации
@@ -424,7 +429,7 @@ const AuraLobby: React.FC = () => {
           {/* Build Roadmap Status */}
           <section className="aura-card space-y-2.5 rounded-3xl p-4">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--aura-muted)]">
-              План сборки AURA HOME
+              План сборки STAR NEST
             </h2>
             <div className="space-y-2">
               {STAGE_ROADMAP.map((item) => (

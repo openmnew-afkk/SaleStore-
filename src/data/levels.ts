@@ -51,14 +51,14 @@ export const GEM_HEX: Record<GemColor, string> = {
 };
 
 export const GOAL_META: Record<GoalType, { label: string; sprite: string }> = {
-  red: { label: 'Рубины', sprite: '/assets/match3/gem_red.png' },
-  gold: { label: 'Янтарь', sprite: '/assets/match3/gem_gold.png' },
-  green: { label: 'Изумруд', sprite: '/assets/match3/gem_green.png' },
-  blue: { label: 'Сапфир', sprite: '/assets/match3/gem_blue.png' },
-  purple: { label: 'Аметист', sprite: '/assets/match3/gem_purple.png' },
-  pink: { label: 'Жемчуг', sprite: '/assets/match3/gem_pink.png' },
-  ice: { label: 'Лёд', sprite: '/assets/match3/blocker_ice.png' },
-  crate: { label: 'Ящики', sprite: '/assets/match3/blocker_crate.png' },
+  red: { label: 'Космо-рубины', sprite: '/assets/match3/gem_red.png' },
+  gold: { label: 'Кристаллы Солы', sprite: '/assets/match3/gem_gold.png' },
+  green: { label: 'Био-листья', sprite: '/assets/match3/gem_green.png' },
+  blue: { label: 'Сапфир-орбы', sprite: '/assets/match3/gem_blue.png' },
+  purple: { label: 'Кристаллы Брона', sprite: '/assets/match3/gem_purple.png' },
+  pink: { label: 'Звёздные плоды', sprite: '/assets/match3/gem_pink.png' },
+  ice: { label: 'Крио-слизь', sprite: '/assets/match3/blocker_ice.png' },
+  crate: { label: 'Космо-ящики', sprite: '/assets/match3/blocker_crate.png' },
 };
 
 function goal(type: GoalType, target: number): LevelGoal {
@@ -205,7 +205,7 @@ const LEVEL10_LAYOUT = [
 export const HANDCRAFTED_LEVELS: LevelConfig[] = [
   {
     level: 1,
-    title: 'Первая искра',
+    title: 'Искра Квинта',
     difficulty: 'normal',
     rows: 8,
     cols: 8,
@@ -218,7 +218,7 @@ export const HANDCRAFTED_LEVELS: LevelConfig[] = [
   },
   {
     level: 2,
-    title: 'Хрустальный иней',
+    title: 'Иней иллюминатора',
     difficulty: 'normal',
     rows: 8,
     cols: 8,
@@ -231,7 +231,7 @@ export const HANDCRAFTED_LEVELS: LevelConfig[] = [
   },
   {
     level: 3,
-    title: 'Старые ящики',
+    title: 'Контейнеры Грогга',
     difficulty: 'normal',
     rows: 8,
     cols: 8,
@@ -244,7 +244,7 @@ export const HANDCRAFTED_LEVELS: LevelConfig[] = [
   },
   {
     level: 4,
-    title: 'Ромб особняка',
+    title: 'Кристаллы Брона',
     difficulty: 'normal',
     rows: 8,
     cols: 8,
@@ -260,7 +260,7 @@ export const HANDCRAFTED_LEVELS: LevelConfig[] = [
   },
   {
     level: 5,
-    title: 'Зал камина',
+    title: 'Зал Звёздной Каюты',
     difficulty: 'hard',
     rows: 8,
     cols: 8,
@@ -276,7 +276,7 @@ export const HANDCRAFTED_LEVELS: LevelConfig[] = [
   },
   {
     level: 6,
-    title: 'Аметистовый вечер',
+    title: 'Аура Солы',
     difficulty: 'normal',
     rows: 8,
     cols: 8,
@@ -289,7 +289,7 @@ export const HANDCRAFTED_LEVELS: LevelConfig[] = [
   },
   {
     level: 7,
-    title: 'Зимний узор',
+    title: 'Следы Люми',
     difficulty: 'normal',
     rows: 8,
     cols: 8,
@@ -302,7 +302,7 @@ export const HANDCRAFTED_LEVELS: LevelConfig[] = [
   },
   {
     level: 8,
-    title: 'Сундуки предков',
+    title: 'Тайник Комета',
     difficulty: 'normal',
     rows: 8,
     cols: 8,
@@ -318,7 +318,7 @@ export const HANDCRAFTED_LEVELS: LevelConfig[] = [
   },
   {
     level: 9,
-    title: 'Звёздная мозаика',
+    title: 'Огни туманности',
     difficulty: 'normal',
     rows: 8,
     cols: 8,
@@ -335,7 +335,7 @@ export const HANDCRAFTED_LEVELS: LevelConfig[] = [
   },
   {
     level: 10,
-    title: 'Возрождение',
+    title: 'Взлёт STAR NEST',
     difficulty: 'super_hard',
     rows: 8,
     cols: 8,
@@ -362,12 +362,12 @@ const PROCEDURAL_TEMPLATES = [
 ];
 
 const PROCEDURAL_TITLES = [
-  'Золотая нить',
-  'Эхо камина',
-  'Сапфировый зал',
-  'Тайна эркера',
-  'Вечерний шёлк',
-  'Лунный витраж',
+  'Курс Солы',
+  'Турбо-схема Квинта',
+  'Мощь Брона',
+  'Сектор Люми',
+  'Прыжок Комета',
+  'Гости с орбиты',
 ];
 
 export function getLevelConfig(levelNumber: number): LevelConfig {

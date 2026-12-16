@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useGame } from '../context/GameContext';
+import { SQUAD_HEROES } from '../data/characters';
 import {
   getLevelConfig,
   type InGameBoosterType,
@@ -70,6 +71,10 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
 }) => {
   const { user, profile, completeLevel, consumeBooster, startLevel } = useGame();
   const levelConfig = useMemo(() => getLevelConfig(levelNumber), [levelNumber]);
+  const companionHero = useMemo(
+    () => SQUAD_HEROES[(levelConfig.level - 1) % SQUAD_HEROES.length],
+    [levelConfig.level]
+  );
   const isAdmin = user?.role === 'admin';
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -372,6 +377,31 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
 
   const activeToolMeta = BOOSTER_BUTTONS.find((b) => b.id === hud.activeTool);
   const lowMoves = hud.movesLeft <= 5 && hud.phase === 'idle';
+  const companionSpeech = useMemo(() => {
+    if (endReward?.won) {
+      return companionHero.matchWinQuotes[
+        levelConfig.level % companionHero.matchWinQuotes.length
+      ];
+    }
+    if (lowMoves) {
+      return companionHero.matchLowMovesQuotes[
+        hud.movesLeft % companionHero.matchLowMovesQuotes.length
+      ];
+    }
+    if (hud.combo >= 2) {
+      return companionHero.matchComboQuotes[
+        hud.combo % companionHero.matchComboQuotes.length
+      ];
+    }
+    return companionHero.lobbyQuotes[0];
+  }, [
+    companionHero,
+    endReward?.won,
+    hud.combo,
+    hud.movesLeft,
+    levelConfig.level,
+    lowMoves,
+  ]);
 
   return (
     <div className="aura-shell relative flex h-[100dvh] w-full select-none flex-col overflow-hidden">
@@ -477,8 +507,8 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
           </div>
         </header>
 
-        {/* Active Tool / Shuffle / Error Banner */}
-        <div className="my-1 flex min-h-[28px] items-center justify-center">
+        {/* Active Tool / Shuffle / Companion Helper Strip */}
+        <div className="my-1 flex min-h-[34px] items-center justify-center">
           {actionError ? (
             <div className="rounded-full border border-rose-400/40 bg-rose-500/20 px-3 py-1 text-[11px] font-bold text-rose-200 backdrop-blur-md">
               {actionError}
@@ -499,7 +529,23 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               <Sparkles className="h-3.5 w-3.5" />
               <span>{hud.bannerText}</span>
             </div>
-          ) : null}
+          ) : (
+            <div className="flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 backdrop-blur-md">
+              {companionHero.avatar && (
+                <img
+                  src={companionHero.avatar}
+                  alt={companionHero.name}
+                  className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-[#F6D28B]/60"
+                />
+              )}
+              <span className="truncate text-[10px] font-bold text-white/90">
+                <strong style={{ color: companionHero.accentHex }}>
+                  {companionHero.name}:
+                </strong>{' '}
+                {companionSpeech}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Central 60 FPS Canvas Board */}
@@ -625,7 +671,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                 className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 py-3 text-xs font-extrabold text-white transition-transform active:scale-95"
               >
                 <Home className="h-4 w-4 text-[#F6D28B]" />
-                <span>В особняк</span>
+                <span>На базу</span>
               </button>
             </div>
           </div>
