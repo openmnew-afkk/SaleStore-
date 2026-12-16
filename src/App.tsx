@@ -42,10 +42,20 @@ const StarNestGame: React.FC = () => {
   >('none');
   const [renovateTarget, setRenovateTarget] =
     useState<RoomSlotBlueprint | null>(null);
+  const [renovateRoomId, setRenovateRoomId] = useState<string | null>(null);
+  const [cameraRoomId, setCameraRoomId] = useState<string>(profile.active_room_id);
+  const [visibleRoomId, setVisibleRoomId] = useState<string>(profile.active_room_id);
+  const [cameraRequestNonce, setCameraRequestNonce] = useState(0);
   const [focusSlotId, setFocusSlotId] = useState<string | null>(null);
   const [recentRenovatedSlotId, setRecentRenovatedSlotId] = useState<
     string | null
   >(null);
+
+  const jumpCameraToRoom = (roomId: string) => {
+    setCameraRoomId(roomId);
+    setVisibleRoomId(roomId);
+    setCameraRequestNonce((n) => n + 1);
+  };
 
   useEffect(() => {
     soundEngine.initAutoUnlock();
@@ -111,9 +121,10 @@ const StarNestGame: React.FC = () => {
 
   const handleApplyStyle = async (styleId: string, costStars: number) => {
     if (!renovateTarget) return;
+    const targetRoomId = renovateRoomId ?? activeRoomMeta.id;
     const slotId = renovateTarget.id;
     const res = await renovateSlot({
-      roomId: activeRoomMeta.id,
+      roomId: targetRoomId,
       slotId,
       styleId,
       costStars,
@@ -126,11 +137,13 @@ const StarNestGame: React.FC = () => {
 
     soundEngine.play('renovate');
     hapticNotification('success', profile.settings_json.haptics);
-    setRecentRenovatedSlotId(slotId);
+    const fullKey = `${targetRoomId}:${slotId}`;
+    setRecentRenovatedSlotId(fullKey);
     setRenovateTarget(null);
+    setRenovateRoomId(null);
     window.setTimeout(() => {
-      setRecentRenovatedSlotId((cur) => (cur === slotId ? null : cur));
-    }, 1200);
+      setRecentRenovatedSlotId((cur) => (cur === fullKey ? null : cur));
+    }, 1400);
   };
 
   if (activeScreen === 'match3') {
@@ -149,17 +162,21 @@ const StarNestGame: React.FC = () => {
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0D0A1A]">
       {showSplash && <SplashLoader onComplete={() => setShowSplash(false)} />}
 
-      {/* Fullscreen Interactive 2.5D Living Room World */}
+      {/* Fullscreen Interactive 3-Room Panoramic Deck World */}
       <LivingRoomScene
-        room={activeRoomMeta}
-        roomState={activeRoomState}
+        allRooms={MANSION_ROOMS}
+        roomsState={rooms}
+        activeRoomId={cameraRoomId}
+        cameraRequestNonce={cameraRequestNonce}
         playerStars={profile.stars}
         isAdmin={isAdmin}
         hapticsEnabled={profile.settings_json.haptics}
         focusSlotId={focusSlotId}
         recentRenovatedSlotId={recentRenovatedSlotId}
-        onSelectSlot={(slot) => {
-          setFocusSlotId(slot.id);
+        onVisibleRoomChange={(rid) => setVisibleRoomId(rid)}
+        onSelectSlot={(rid, slot) => {
+          setFocusSlotId(`${rid}:${slot.id}`);
+          setRenovateRoomId(rid);
           setRenovateTarget(slot);
         }}
       />
@@ -238,9 +255,51 @@ const StarNestGame: React.FC = () => {
         </div>
       </header>
 
+      {/* Compact Room Quick-Switcher Bar beneath Top HUD */}
+      {!renovateTarget && (
+        <div className="pointer-events-none fixed inset-x-0 top-[calc(max(10px,env(safe-area-inset-top))+54px)] z-10 mx-auto flex max-w-[480px] justify-center px-3">
+          <div className="game-pill pointer-events-auto inline-flex items-center gap-1 rounded-full p-1">
+            {[
+              { id: 'living_room', shortLabel: 'Каюта' },
+              { id: 'bedroom', shortLabel: 'Оранжерея' },
+              { id: 'conservatory', shortLabel: 'Обсерватория' },
+            ].map((item) => {
+              const roomState = rooms.find((r) => r.room_id === item.id);
+              const unlocked = Boolean(roomState?.unlocked) || isAdmin;
+              const isCurrent = visibleRoomId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.play('ui_click');
+                    hapticImpact('light', profile.settings_json.haptics);
+                    jumpCameraToRoom(item.id);
+                    if (unlocked) {
+                      void selectActiveRoom(item.id);
+                    }
+                  }}
+                  className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black transition-all active:scale-95 ${
+                    isCurrent
+                      ? 'bg-[#F6D28B] text-[#241604] shadow-sm'
+                      : unlocked
+                      ? 'text-white/85 hover:text-white'
+                      : 'text-white/45'
+                  }`}
+                >
+                  {!unlocked && <Lock className="h-2.5 w-2.5 opacity-75" />}
+                  <span>{item.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Subtle Room Interaction Hint / Error Toast */}
       {toastMsg && (
-        <div className="pointer-events-none fixed inset-x-0 top-[76px] z-30 flex justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 top-[104px] z-30 flex justify-center px-4">
           <div className="rounded-full border border-[#F6D28B]/40 bg-[#18102B]/90 px-4 py-1.5 text-center text-xs font-bold text-white shadow-xl backdrop-blur-md">
             {toastMsg}
           </div>
@@ -349,12 +408,19 @@ const StarNestGame: React.FC = () => {
       {renovateTarget && (
         <RenovateSheet
           slot={renovateTarget}
-          slotState={activeRoomState?.slots_json?.[renovateTarget.id]}
+          slotState={
+            rooms.find(
+              (r) => r.room_id === (renovateRoomId ?? activeRoomMeta.id)
+            )?.slots_json?.[renovateTarget.id]
+          }
           playerStars={profile.stars}
           isAdmin={isAdmin}
           onApplyStyle={handleApplyStyle}
           onNeedStars={() => void handlePlayCurrentLevel(profile.current_level)}
-          onClose={() => setRenovateTarget(null)}
+          onClose={() => {
+            setRenovateTarget(null);
+            setRenovateRoomId(null);
+          }}
         />
       )}
 
@@ -373,7 +439,8 @@ const StarNestGame: React.FC = () => {
           onSelectSlotToRenovate={(slot) => {
             soundEngine.play('ui_click');
             setActiveModal('none');
-            setFocusSlotId(slot.id);
+            setFocusSlotId(`${activeRoomMeta.id}:${slot.id}`);
+            setRenovateRoomId(activeRoomMeta.id);
             setRenovateTarget(slot);
           }}
           onPlayMatch3={() => void handlePlayCurrentLevel(profile.current_level)}
@@ -433,11 +500,12 @@ const StarNestGame: React.FC = () => {
                     type="button"
                     onClick={() => {
                       soundEngine.play('ui_click');
+                      jumpCameraToRoom(room.id);
                       if (!unlocked) {
                         showToast(room.unlockRequirementText);
-                        return;
+                      } else {
+                        void selectActiveRoom(room.id);
                       }
-                      void selectActiveRoom(room.id);
                       setActiveModal('none');
                     }}
                     className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98] ${

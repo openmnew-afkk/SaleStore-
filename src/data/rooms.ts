@@ -59,9 +59,9 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
     title: 'Звёздная Каюта',
     subtitle: 'Главный отсек корабля Солы, Квинта и Брона после посадки',
     unlockRequirementText: 'Открыта с начала полёта',
-    beforeImage: '/assets/rooms/living_room/cabin_before_v2.jpg',
+    beforeImage: '/assets/rooms/deck/deck_before.jpg',
     afterImages: {
-      neo: '/assets/rooms/living_room/cabin_after_v2.jpg',
+      neo: '/assets/rooms/deck/deck_after.jpg',
     },
     slots: [
       { id: 'floor', title: 'Голо-пол отсека', order: 1, styles: makeThreeStyles('floor', 1, 250) },
@@ -79,6 +79,10 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
     title: 'Био-Оранжерея',
     subtitle: 'Светящиеся инопланетные джунгли и домик питомцев Люми и Комета',
     unlockRequirementText: 'Откроется после ремонта Звёздной Каюты',
+    beforeImage: '/assets/rooms/deck/deck_before.jpg',
+    afterImages: {
+      neo: '/assets/rooms/deck/deck_after.jpg',
+    },
     slots: [
       { id: 'floor', title: 'Био-тропа и мох', order: 1, styles: makeThreeStyles('bed_floor', 2, 300) },
       { id: 'walls', title: 'Стены со спорами света', order: 2, styles: makeThreeStyles('bed_walls', 2, 300) },
@@ -95,6 +99,10 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
     title: 'Лунная Обсерватория',
     subtitle: 'Стеклянный купол с телескопом и сценой для Леди Нимбы',
     unlockRequirementText: 'Откроется после Био-Оранжереи',
+    beforeImage: '/assets/rooms/deck/deck_before.jpg',
+    afterImages: {
+      neo: '/assets/rooms/deck/deck_after.jpg',
+    },
     slots: [
       { id: 'tiles', title: 'Звёздная карта пола', order: 1, styles: makeThreeStyles('con_tiles', 2, 350) },
       { id: 'dome', title: 'Голо-купол туманности', order: 2, styles: makeThreeStyles('con_dome', 3, 500) },
@@ -106,6 +114,12 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
     ],
   },
 ];
+
+export const ROOM_CAMERA_PAN: Record<string, number> = {
+  living_room: 0.08,
+  bedroom: 0.5,
+  conservatory: 0.92,
+};
 
 export function getRoomBlueprint(roomId: string): RoomBlueprint {
   return (

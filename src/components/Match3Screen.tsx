@@ -432,7 +432,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
       {/* Blurred Active Mansion Backdrop */}
       <div
         className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25 blur-xl"
-        style={{ backgroundImage: "url('/assets/rooms/living_room/cabin_after_v2.jpg')" }}
+        style={{ backgroundImage: "url('/assets/rooms/deck/deck_after.jpg')" }}
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0D0A1A]/85 via-[#0D0A1A]/65 to-[#0D0A1A]/95" />
 

@@ -19,6 +19,8 @@ export interface CharacterProfile {
   badgeText: string;
   avatar?: string;
   fullBodySprite?: string;
+  animSheet?: string;
+  animFrameCount?: number;
   unlocked: boolean;
   unlockHint: string;
   bio: string;
@@ -38,6 +40,8 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     badgeText: 'Капитан',
     avatar: '/assets/characters/sola_avatar.jpg',
     fullBodySprite: '/assets/characters/sola_full.png',
+    animSheet: '/assets/characters/sola_anim.png',
+    animFrameCount: 4,
     unlocked: true,
     unlockHint: 'С вами с первого дня миссии',
     bio: 'Мудрая трёхглазая предводительница экипажа. Видит идеальную планировку каюты на три хода вперёд.',
@@ -100,6 +104,8 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     badgeText: 'Защитник',
     avatar: '/assets/characters/bron_avatar.jpg',
     fullBodySprite: '/assets/characters/bron_full.png',
+    animSheet: '/assets/characters/bron_anim.png',
+    animFrameCount: 4,
     unlocked: true,
     unlockHint: 'Надёжная опора команды',
     bio: 'Огромное доброе сердце, крепкая броня и светящийся кристальный ирокез. Ломает космические ящики одним взглядом.',
@@ -131,6 +137,8 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     badgeText: 'Питомец · Кот',
     avatar: '/assets/characters/lumi_avatar.jpg',
     fullBodySprite: '/assets/characters/lumi_full.png',
+    animSheet: '/assets/characters/lumi_anim.png',
+    animFrameCount: 4,
     unlocked: true,
     unlockHint: 'Гуляет по Звёздной Каюте и ловит сны',
     bio: 'Изящный инопланетный кот с бирюзовой шерстью, светящимися антеннками на ушах и хвостом, оставляющим звёздную пыль.',
@@ -151,6 +159,8 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     badgeText: 'Питомец · Пёс',
     avatar: '/assets/characters/komet_avatar.jpg',
     fullBodySprite: '/assets/characters/komet_full.png',
+    animSheet: '/assets/characters/komet_anim.png',
+    animFrameCount: 4,
     unlocked: true,
     unlockHint: 'Носится по голо-полу и заряжает команду позитивом',
     bio: 'Весёлый щенок из созвездия Пса: носится по невесомости, приносит Брону космические палки и заряжает кристаллы радостью.',
