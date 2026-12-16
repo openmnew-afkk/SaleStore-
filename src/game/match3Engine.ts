@@ -714,8 +714,6 @@ export class Match3Engine {
           r: boosterPos.r,
           c: boosterPos.c,
           special: boosterKind,
-          targetColor:
-            boosterKind === 'rainbow' ? this.pickMostCommonColor() : undefined,
         });
         this.processDetonationQueue(extraQueue, new Set());
       }
