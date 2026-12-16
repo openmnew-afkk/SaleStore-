@@ -1,121 +1,73 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { ALIEN_PETS, SQUAD_HEROES, type CharacterProfile } from '../data/characters';
-import {
-  DECK_STYLE_IMAGES,
-  DECK_ZONE_SPOTS,
-  ROOM_CAMERA_PAN,
-  resolveStyleVariant,
-  type DeckStyleVariant,
-  type DeckZoneSpot,
-} from '../data/rooms';
+import { ROOM_ZONE_SPOTS, type RoomZoneSpot } from '../data/rooms';
 import { soundEngine } from '../game/soundEngine';
 import { hapticImpact } from '../lib/telegram';
 import type { RoomBlueprint, RoomSlotBlueprint, RoomStateRecord } from '../types/game';
 
 interface LivingRoomSceneProps {
-  allRooms: RoomBlueprint[];
-  roomsState: RoomStateRecord[];
-  activeRoomId: string;
-  cameraRequestNonce: number;
+  room: RoomBlueprint;
+  roomState: RoomStateRecord | undefined;
   playerStars: number;
   isAdmin: boolean;
   hapticsEnabled: boolean;
   focusSlotId: string | null;
-  previewSlot: { roomId: string; slotId: string; styleId: string } | null;
+  previewSlot: { slotId: string; styleId: string } | null;
   recentRenovatedSlotId: string | null;
-  onVisibleRoomChange?: (roomId: string) => void;
-  onSelectSlot: (roomId: string, slot: RoomSlotBlueprint) => void;
+  onSelectSlot: (slot: RoomSlotBlueprint) => void;
 }
 
-interface WaypointNode {
+interface FloorWaypoint {
   id: string;
   nx: number;
   ny: number;
   activityEmoji?: string;
-  roomId: string;
 }
 
-const DECK_NODES: WaypointNode[] = [
-  { id: 'cabin_left', nx: 0.135, ny: 0.655, activityEmoji: '🪐', roomId: 'living_room' },
-  { id: 'cabin_center', nx: 0.205, ny: 0.65, activityEmoji: '☕', roomId: 'living_room' },
-  { id: 'cabin_fireplace', nx: 0.235, ny: 0.605, activityEmoji: '🔥', roomId: 'living_room' },
-  { id: 'cabin_front', nx: 0.25, ny: 0.72, roomId: 'living_room' },
-
-  { id: 'arch_1_2_l', nx: 0.285, ny: 0.715, roomId: 'living_room' },
-  { id: 'arch_1_2', nx: 0.318, ny: 0.708, roomId: 'bedroom' },
-  { id: 'arch_1_2_r', nx: 0.365, ny: 0.725, roomId: 'bedroom' },
-
-  { id: 'green_south', nx: 0.465, ny: 0.765, activityEmoji: '✨', roomId: 'bedroom' },
-  { id: 'green_center', nx: 0.505, ny: 0.68, activityEmoji: '🌿', roomId: 'bedroom' },
-  { id: 'green_table', nx: 0.53, ny: 0.595, activityEmoji: '🧪', roomId: 'bedroom' },
-  { id: 'green_east', nx: 0.595, ny: 0.79, roomId: 'bedroom' },
-
-  { id: 'arch_2_3', nx: 0.685, ny: 0.755, roomId: 'conservatory' },
-
-  { id: 'obs_entry', nx: 0.74, ny: 0.765, roomId: 'conservatory' },
-  { id: 'obs_telescope', nx: 0.775, ny: 0.69, activityEmoji: '🔭', roomId: 'conservatory' },
-  { id: 'obs_center', nx: 0.825, ny: 0.725, activityEmoji: '🌙', roomId: 'conservatory' },
-  { id: 'obs_lounge', nx: 0.865, ny: 0.665, activityEmoji: '💫', roomId: 'conservatory' },
-  { id: 'obs_crystal', nx: 0.9, ny: 0.71, activityEmoji: '💎', roomId: 'conservatory' },
+// Foreground unobstructed floor path of cabin_after_v2.jpg (strictly in front of sofa, table & pet bed)
+const FLOOR_NODES: FloorWaypoint[] = [
+  { id: 'left', nx: 0.19, ny: 0.84, activityEmoji: '🪐' },
+  { id: 'center_l', nx: 0.35, ny: 0.87, activityEmoji: '☕' },
+  { id: 'center', nx: 0.51, ny: 0.88, activityEmoji: '✨' },
+  { id: 'center_r', nx: 0.67, ny: 0.86, activityEmoji: '🐾' },
+  { id: 'right', nx: 0.82, ny: 0.83, activityEmoji: '💎' },
+  { id: 'hearth', nx: 0.76, ny: 0.77, activityEmoji: '🔥' },
 ];
 
-const NODE_BY_ID: Record<string, WaypointNode> = Object.fromEntries(
-  DECK_NODES.map((n) => [n.id, n])
+const FLOOR_BY_ID: Record<string, FloorWaypoint> = Object.fromEntries(
+  FLOOR_NODES.map((n) => [n.id, n])
 );
 
-const DECK_EDGES: Array<[string, string]> = [
-  ['cabin_left', 'cabin_center'],
-  ['cabin_left', 'cabin_front'],
-  ['cabin_center', 'cabin_fireplace'],
-  ['cabin_center', 'cabin_front'],
-  ['cabin_fireplace', 'cabin_front'],
-  ['cabin_front', 'arch_1_2_l'],
-  ['arch_1_2_l', 'arch_1_2'],
-  ['arch_1_2', 'arch_1_2_r'],
-  ['arch_1_2_r', 'green_south'],
-  ['green_south', 'green_center'],
-  ['green_center', 'green_table'],
-  ['green_south', 'green_east'],
-  ['green_center', 'green_east'],
-  ['green_east', 'arch_2_3'],
-  ['arch_2_3', 'obs_entry'],
-  ['obs_entry', 'obs_telescope'],
-  ['obs_entry', 'obs_center'],
-  ['obs_telescope', 'obs_center'],
-  ['obs_center', 'obs_lounge'],
-  ['obs_center', 'obs_crystal'],
-  ['obs_lounge', 'obs_crystal'],
+const FLOOR_EDGES: Array<[string, string]> = [
+  ['left', 'center_l'],
+  ['center_l', 'center'],
+  ['center', 'center_r'],
+  ['center_r', 'right'],
+  ['center_r', 'hearth'],
+  ['right', 'hearth'],
 ];
 
 const ADJACENCY: Record<string, string[]> = {};
-for (const node of DECK_NODES) {
-  ADJACENCY[node.id] = [];
-}
-for (const [a, b] of DECK_EDGES) {
+for (const n of FLOOR_NODES) ADJACENCY[n.id] = [];
+for (const [a, b] of FLOOR_EDGES) {
   ADJACENCY[a]?.push(b);
   ADJACENCY[b]?.push(a);
 }
 
-const DESTINATION_NODES = DECK_NODES.filter((n) => Boolean(n.activityEmoji)).map(
-  (n) => n.id
-);
-
-function findShortestNodePath(startId: string, endId: string): string[] {
+function findPath(startId: string, endId: string): string[] {
   if (startId === endId) return [endId];
-  const queue: string[] = [startId];
+  const q: string[] = [startId];
   const parent: Record<string, string | null> = { [startId]: null };
-
-  while (queue.length > 0) {
-    const cur = queue.shift()!;
+  while (q.length > 0) {
+    const cur = q.shift()!;
     if (cur === endId) break;
-    for (const next of ADJACENCY[cur] || []) {
-      if (!(next in parent)) {
-        parent[next] = cur;
-        queue.push(next);
+    for (const nxt of ADJACENCY[cur] || []) {
+      if (!(nxt in parent)) {
+        parent[nxt] = cur;
+        q.push(nxt);
       }
     }
   }
-
   if (!(endId in parent)) return [endId];
   const path: string[] = [];
   let trace: string | null = endId;
@@ -129,65 +81,18 @@ function findShortestNodePath(startId: string, endId: string): string[] {
 
 const WALK_SEQUENCE = [0, 1, 2, 1] as const;
 
-const ROOM_CONTEXT_QUOTES: Record<string, string[]> = {
-  living_room: [
-    'В Звёздной Каюте так тепло от камина!',
-    'Посмотри в иллюминатор — кольца Сатурна сегодня сияют!',
-    'Отличное место, чтобы передохнуть после уровней.',
-  ],
-  bedroom: [
-    'Био-растения светятся ярче с каждой звездой!',
-    'Фонтан в Оранжерее поёт почти как флейта.',
-    'Люми обожает мягкий космический мох под лапами.',
-  ],
-  conservatory: [
-    'В Обсерватории видны созвездия далёких галактик!',
-    'Настроить бы телескоп прямо на пояс астероидов...',
-    'В лунном кресле так спокойно качаться!',
-  ],
-};
-
-const PAIR_DIALOGUES: Array<{
-  aId: string;
-  bId: string;
-  lineA: string;
-  lineB: string;
-}> = [
+const SOLA_BRON_DIALOGUES: Array<{ lineA: string; lineB: string }> = [
   {
-    aId: 'sola',
-    bId: 'kvint',
-    lineA: 'Квинт, ты снова подкрутил плазму в камине?',
-    lineB: 'Всего на пару процентов — зато как греет!',
+    lineA: 'Брон, как тебе уют в нашей каюте?',
+    lineB: 'Шикарно, Сола! А диван-облако вообще супер!',
   },
   {
-    aId: 'kvint',
-    bId: 'bron',
-    lineA: 'Брон, подай кристальный ключ, я доработаю призму!',
-    lineB: 'Держи, механик! Только не взорви диван.',
+    lineA: 'Люми снова занял лучшую подушку у камина.',
+    lineB: 'Это кошачья привилегия на борту STAR NEST!',
   },
   {
-    aId: 'sola',
-    bId: 'bron',
-    lineA: 'Как думаешь, какой стиль лучше подойдёт этому отсеку?',
-    lineB: 'Золотой уют хорош, но Аметист-Люкс смотрится мощно!',
-  },
-  {
-    aId: 'kvint',
-    bId: 'sola',
-    lineA: 'Сола, я засёк редкий метеорит за иллюминатором!',
-    lineB: 'Отлично, заглянем в Обсерваторию чуть позже.',
-  },
-  {
-    aId: 'bron',
-    bId: 'sola',
-    lineA: 'Люми опять уснул прямо посреди ковра.',
-    lineB: 'Пусть отдыхает, ему нужны силы для телепатии!',
-  },
-  {
-    aId: 'bron',
-    bId: 'kvint',
-    lineA: 'Поспорим, я соберу 5 кристаллов быстрее твоих 4 рук?',
-    lineB: 'Принято! Ставлю запасной турбо-дрон!',
+    lineA: 'Скоро заменим всю мебель на эксклюзивную!',
+    lineB: 'Уже готов тащить новые элементы на палубу!',
   },
 ];
 
@@ -212,6 +117,13 @@ interface WalkingActor {
   spriteH: number;
 }
 
+interface PopAnimation {
+  slotId: string;
+  styleId: string;
+  progress: number;
+  duration: number;
+}
+
 interface SceneParticle {
   x: number;
   y: number;
@@ -221,22 +133,19 @@ interface SceneParticle {
   color: string;
   life: number;
   maxLife: number;
-  kind: 'mote' | 'ember' | 'burst' | 'ring';
-}
-
-interface FloatingBanner {
-  x: number;
-  y: number;
-  text: string;
-  life: number;
-  maxLife: number;
+  kind: 'mote' | 'ember' | 'puff' | 'spark';
 }
 
 interface PinScreenPos {
-  roomId: string;
   slot: RoomSlotBlueprint;
   x: number;
   y: number;
+}
+
+function easeOutBack(t: number): number {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
 function drawRoundedRect(
@@ -282,114 +191,90 @@ function wrapTextLines(
 }
 
 export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
-  allRooms,
-  roomsState,
-  activeRoomId,
-  cameraRequestNonce,
+  room,
+  roomState,
   playerStars,
   isAdmin,
   hapticsEnabled,
   focusSlotId,
   previewSlot,
   recentRenovatedSlotId,
-  onVisibleRoomChange,
   onSelectSlot,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const beforeImgRef = useRef<HTMLImageElement | null>(null);
-  const styleImgsRef = useRef<Partial<Record<DeckStyleVariant, HTMLImageElement>>>({});
+  const afterImgRef = useRef<HTMLImageElement | null>(null);
   const compositeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const spriteImgCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const extractedPatchCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const animSheetCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
-  const fullBodyCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const hammerIconRef = useRef<HTMLImageElement | null>(null);
-  const floatingBannersRef = useRef<FloatingBanner[]>([]);
-  const dialogueCooldownRef = useRef<number>(4);
+  const popAnimRef = useRef<PopAnimation | null>(null);
+  const dialogueCooldownRef = useRef<number>(5);
+  const prevPreviewKeyRef = useRef<string | null>(null);
 
   const cameraRef = useRef({
-    panNorm: ROOM_CAMERA_PAN[activeRoomId] ?? 0.08,
-    targetPanNorm: (ROOM_CAMERA_PAN[activeRoomId] ?? 0.08) as number | null,
+    panNorm: 0.5,
+    targetPanNorm: 0.5 as number | null,
     vx: 0,
-    zoom: 1,
-    targetZoom: 1,
-    focusResetTimer: 0,
-    drawW: 1600,
-    drawH: 900,
+    drawW: 900,
+    drawH: 1200,
     originX: 0,
     originY: 0,
-    lastReportedRoom: activeRoomId,
   });
 
-  const initialCrew = [...SQUAD_HEROES, ...ALIEN_PETS];
-  const initialNodes = [
-    'cabin_center',
-    'cabin_fireplace',
-    'green_center',
-    'cabin_left',
-    'obs_center',
-  ];
+  // Only characters with real 4-frame walk animations walk on stage until Шаг Б adds Kvint's sheet!
+  const walkableCrew = [...SQUAD_HEROES, ...ALIEN_PETS].filter((c) =>
+    Boolean(c.animSheet)
+  );
+  const startNodes = ['center_l', 'hearth', 'left', 'right'];
 
   const actorsRef = useRef<WalkingActor[]>(
-    initialCrew.map((char, idx) => {
-      const startNodeId = initialNodes[idx] || 'cabin_center';
-      const node = NODE_BY_ID[startNodeId] || DECK_NODES[0];
+    walkableCrew.map((char, idx) => {
+      const nodeId = startNodes[idx] || 'center';
+      const node = FLOOR_BY_ID[nodeId] || FLOOR_NODES[0];
       return {
         char,
         xNorm: node.nx,
         yNorm: node.ny,
-        currentNodeId: startNodeId,
-        recentNodes: [startNodeId],
+        currentNodeId: nodeId,
+        recentNodes: [nodeId],
         pathQueue: [],
-        speed: char.group === 'pet' ? 0.042 : 0.03 + (idx % 2) * 0.004,
-        waitTimer: 2.2 + idx * 1.4,
-        walkTime: idx * 0.7,
+        speed: char.group === 'pet' ? 0.052 : 0.04 + (idx % 2) * 0.006,
+        waitTimer: 2.0 + idx * 1.3,
+        walkTime: idx * 0.9,
         facingLeft: idx % 2 === 1,
         quoteIndex: 0,
         speechText: idx === 0 ? char.lobbyQuotes[0] : null,
-        speechTimer: idx === 0 ? 4.4 : 0,
+        speechTimer: idx === 0 ? 4.2 : 0,
         pendingReply: null,
         customEmoji: null,
         screenX: 0,
         screenY: 0,
-        spriteH: char.group === 'pet' ? 70 : 112,
+        spriteH: char.group === 'pet' ? 88 : 148,
       };
     })
   );
 
   const particlesRef = useRef<SceneParticle[]>(
-    Array.from({ length: 24 }, (_, i) => {
+    Array.from({ length: 18 }, (_, i) => {
       const isEmber = i < 6;
-      const roomOffset = i % 3 === 0 ? 0.2 : i % 3 === 1 ? 0.52 : 0.82;
       return {
         x: isEmber
-          ? 0.205 + (Math.random() - 0.5) * 0.025
-          : roomOffset + (Math.random() - 0.5) * 0.22,
-        y: isEmber ? 0.49 - Math.random() * 0.05 : 0.22 + Math.random() * 0.48,
-        vx: isEmber ? (Math.random() - 0.5) * 0.004 : ((i % 2 === 0 ? 1 : -1) * 0.003),
-        vy: isEmber ? -0.028 - Math.random() * 0.014 : -0.007 - (i % 4) * 0.002,
-        size: isEmber ? 1.8 + (i % 2) : 1.6 + (i % 2),
-        color: isEmber
-          ? '#FDBA74'
-          : roomOffset < 0.35
-          ? '#F6D28B'
-          : roomOffset < 0.7
-          ? '#2DD4BF'
-          : '#C084FC',
+          ? 0.74 + (Math.random() - 0.5) * 0.06
+          : 0.14 + Math.random() * 0.72,
+        y: isEmber ? 0.52 - Math.random() * 0.05 : 0.2 + Math.random() * 0.65,
+        vx: isEmber ? (Math.random() - 0.5) * 0.008 : (i % 2 === 0 ? 1 : -1) * 0.004,
+        vy: isEmber ? -0.04 - Math.random() * 0.02 : -0.01 - (i % 3) * 0.003,
+        size: isEmber ? 2 + (i % 2) : 1.8 + (i % 2),
+        color: isEmber ? '#FDBA74' : i % 2 === 0 ? '#F6D28B' : '#C084FC',
         life: 1,
         maxLife: 1,
         kind: isEmber ? ('ember' as const) : ('mote' as const),
       };
     })
-  );
-
-  const bgStarsRef = useRef(
-    Array.from({ length: 42 }, (_, i) => ({
-      x: ((i * 73) % 97) / 97,
-      y: ((i * 41) % 89) / 89,
-      r: 0.9 + (i % 3) * 0.55,
-      phase: i * 0.8,
-    }))
   );
 
   const pinHitboxesRef = useRef<PinScreenPos[]>([]);
@@ -403,49 +288,131 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   } | null>(null);
 
   const latestPropsRef = useRef({
-    allRooms,
-    roomsState,
+    room,
+    roomState,
     playerStars,
     isAdmin,
     hapticsEnabled,
     previewSlot,
-    onVisibleRoomChange,
     onSelectSlot,
   });
   latestPropsRef.current = {
-    allRooms,
-    roomsState,
+    room,
+    roomState,
     playerStars,
     isAdmin,
     hapticsEnabled,
     previewSlot,
-    onVisibleRoomChange,
     onSelectSlot,
   };
 
   const completedKey = useMemo(() => {
-    const baseKey = allRooms
-      .map((room) => {
-        const st = roomsState.find((r) => r.room_id === room.id);
-        const slots = st?.slots_json || {};
-        return room.slots
-          .map((s) => `${room.id}:${s.id}=${slots[s.id]?.activeStyle || ''}`)
-          .join(',');
-      })
+    const slots = roomState?.slots_json || {};
+    const base = room.slots
+      .map((s) => `${s.id}:${slots[s.id]?.activeStyle || ''}`)
       .join('|');
-    const prevKey = previewSlot
-      ? `|PREVIEW=${previewSlot.roomId}:${previewSlot.slotId}:${previewSlot.styleId}`
-      : '';
-    return baseKey + prevKey;
-  }, [allRooms, roomsState, previewSlot]);
+    const prev = previewSlot ? `|P=${previewSlot.slotId}:${previewSlot.styleId}` : '';
+    return base + prev;
+  }, [room.slots, roomState?.slots_json, previewSlot]);
 
-  const rebuildComposite = () => {
+  const spawnFurniturePop = (slotId: string, styleId: string, strong = false) => {
+    const spot = ROOM_ZONE_SPOTS[`${room.id}:${slotId}`];
+    popAnimRef.current = {
+      slotId,
+      styleId,
+      progress: 0,
+      duration: strong ? 0.62 : 0.48,
+    };
+    if (!spot) return;
+
+    // Soft white/cream construction dust puffs around furniture
+    const puffCount = strong ? 18 : 12;
+    for (let i = 0; i < puffCount; i++) {
+      const ang = (Math.PI * 2 * i) / puffCount + Math.random() * 0.3;
+      const spd = 0.05 + Math.random() * 0.08;
+      particlesRef.current.push({
+        x: spot.nx + (Math.random() - 0.5) * spot.rx * 0.35,
+        y: spot.ny + (Math.random() - 0.5) * spot.ry * 0.35,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.02,
+        size: 10 + Math.random() * 12,
+        color: '#FFF7E8',
+        life: 0.48 + Math.random() * 0.25,
+        maxLife: 0.72,
+        kind: 'puff',
+      });
+    }
+
+    // Golden sparks
+    const sparkCount = strong ? 26 : 14;
+    for (let i = 0; i < sparkCount; i++) {
+      const ang = (Math.PI * 2 * i) / sparkCount + Math.random() * 0.25;
+      const spd = 0.08 + Math.random() * 0.14;
+      particlesRef.current.push({
+        x: spot.nx,
+        y: spot.ny,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.04,
+        size: 3 + Math.random() * 3.5,
+        color: i % 2 === 0 ? '#FFE066' : '#FFFFFF',
+        life: 0.65 + Math.random() * 0.3,
+        maxLife: 0.95,
+        kind: 'spark',
+      });
+    }
+  };
+
+  // Extract feathered zone patch from `afterImg` into an offscreen layer sprite so pop-in animates cleanly!
+  const getOrExtractZonePatch = (slotId: string): HTMLCanvasElement | null => {
+    const cacheKey = `${room.id}:${slotId}`;
+    const existing = extractedPatchCacheRef.current.get(cacheKey);
+    if (existing) return existing;
+
+    const afterImg = afterImgRef.current;
+    const spot = ROOM_ZONE_SPOTS[cacheKey];
+    if (!afterImg || !afterImg.complete || !spot) return null;
+
+    const w = afterImg.naturalWidth || 900;
+    const h = afterImg.naturalHeight || 1200;
+    const patchW = Math.max(40, Math.round(spot.rx * 2 * w));
+    const patchH = Math.max(40, Math.round(spot.ry * 2 * h));
+    const left = Math.round(spot.nx * w - patchW / 2);
+    const top = Math.round(spot.ny * h - patchH / 2);
+
+    const patch = document.createElement('canvas');
+    patch.width = patchW;
+    patch.height = patchH;
+    const pctx = patch.getContext('2d');
+    if (!pctx) return null;
+
+    pctx.save();
+    pctx.translate(patchW / 2, patchH / 2);
+    const r = Math.max(patchW, patchH) / 2;
+    pctx.scale((patchW / 2) / r, (patchH / 2) / r);
+    const grad = pctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.7, 'rgba(255,255,255,0.95)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    pctx.fillStyle = grad;
+    pctx.beginPath();
+    pctx.arc(0, 0, r, 0, Math.PI * 2);
+    pctx.fill();
+    pctx.restore();
+
+    pctx.globalCompositeOperation = 'source-in';
+    pctx.drawImage(afterImg, left, top, patchW, patchH, 0, 0, patchW, patchH);
+
+    extractedPatchCacheRef.current.set(cacheKey, patch);
+    return patch;
+  };
+
+  const rebuildComposite = (excludeSlotId?: string) => {
     const beforeImg = beforeImgRef.current;
-    const defaultAfter = styleImgsRef.current.scandi || styleImgsRef.current.neo;
-    if (!beforeImg || !defaultAfter) return;
+    const afterImg = afterImgRef.current;
+    if (!beforeImg || !afterImg) return;
 
-    const w = defaultAfter.naturalWidth || 1600;
-    const h = defaultAfter.naturalHeight || 900;
+    const w = afterImg.naturalWidth || 900;
+    const h = afterImg.naturalHeight || 1200;
 
     if (!compositeCanvasRef.current) {
       compositeCanvasRef.current = document.createElement('canvas');
@@ -456,91 +423,73 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     const cctx = comp.getContext('2d');
     if (!cctx) return;
 
-    // 1. Base cold abandoned 3-room cutaway
+    // 1. Base unrenovated room
     cctx.drawImage(beforeImg, 0, 0, w, h);
 
-    // Collect slots to composite per style variant (including live style preview!)
-    const {
-      allRooms: curRooms,
-      roomsState: curStates,
-      previewSlot: curPreview,
-    } = latestPropsRef.current;
+    const { room: curRoom, roomState: curState, previewSlot: curPreview } =
+      latestPropsRef.current;
+    const slotsMap = curState?.slots_json || {};
 
-    const byVariant: Record<DeckStyleVariant, DeckZoneSpot[]> = {
-      scandi: [],
-      neo: [],
-      luxe: [],
-    };
+    // 2. Draw repaired layers in depth order (with optional spriteUrl per style)
+    const activeLayers: Array<{
+      slotId: string;
+      styleId: string;
+      spot: RoomZoneSpot;
+    }> = [];
 
-    curRooms.forEach((room) => {
-      const state = curStates.find((r) => r.room_id === room.id);
-      const slotsMap = state?.slots_json || {};
-      room.slots.forEach((slot) => {
-        const isPreviewing =
-          curPreview &&
-          curPreview.roomId === room.id &&
-          curPreview.slotId === slot.id;
-        const styleId = isPreviewing
-          ? curPreview!.styleId
-          : slotsMap[slot.id]?.activeStyle;
-        if (!styleId) return;
-        const spot = DECK_ZONE_SPOTS[`${room.id}:${slot.id}`];
-        if (!spot) return;
-        byVariant[resolveStyleVariant(styleId)].push(spot);
-      });
+    curRoom.slots.forEach((slot) => {
+      if (excludeSlotId && slot.id === excludeSlotId) return;
+      const isPrev = curPreview && curPreview.slotId === slot.id;
+      const styleId = isPrev
+        ? curPreview!.styleId
+        : slotsMap[slot.id]?.activeStyle;
+      if (!styleId) return;
+      const spot = ROOM_ZONE_SPOTS[`${curRoom.id}:${slot.id}`];
+      if (!spot) return;
+      activeLayers.push({ slotId: slot.id, styleId, spot });
     });
 
-    // Reusable scratch canvases
-    const maskCanvas = document.createElement('canvas');
-    maskCanvas.width = w;
-    maskCanvas.height = h;
-    const mctx = maskCanvas.getContext('2d');
-    const overlayCanvas = document.createElement('canvas');
-    overlayCanvas.width = w;
-    overlayCanvas.height = h;
-    const octx = overlayCanvas.getContext('2d');
-    if (!mctx || !octx) return;
+    activeLayers.sort((a, b) => a.spot.zY - b.spot.zY);
 
-    (['scandi', 'neo', 'luxe'] as DeckStyleVariant[]).forEach((variant) => {
-      const spots = byVariant[variant];
-      if (spots.length === 0) return;
-      const styleImg = styleImgsRef.current[variant] || defaultAfter;
-      if (!styleImg) return;
+    for (const layer of activeLayers) {
+      const slotMeta = curRoom.slots.find((s) => s.id === layer.slotId);
+      const styleMeta = slotMeta?.styles.find((st) => st.id === layer.styleId);
+      const spriteImg = styleMeta?.spriteUrl
+        ? spriteImgCacheRef.current.get(styleMeta.spriteUrl)
+        : null;
 
-      mctx.clearRect(0, 0, w, h);
-      spots.forEach((spot) => {
-        const cx = spot.nx * w;
-        const cy = spot.ny * h;
-        const r = Math.max(spot.rx * w, spot.ry * h);
-
-        mctx.save();
-        mctx.translate(cx, cy);
-        mctx.scale((spot.rx * w) / r, (spot.ry * h) / r);
-        const grad = mctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
-        grad.addColorStop(0, 'rgba(255,255,255,1)');
-        grad.addColorStop(0.68, 'rgba(255,255,255,0.95)');
-        grad.addColorStop(1, 'rgba(255,255,255,0)');
-        mctx.fillStyle = grad;
-        mctx.beginPath();
-        mctx.arc(0, 0, r, 0, Math.PI * 2);
-        mctx.fill();
-        mctx.restore();
-      });
-
-      octx.globalCompositeOperation = 'source-over';
-      octx.clearRect(0, 0, w, h);
-      octx.drawImage(maskCanvas, 0, 0);
-      octx.globalCompositeOperation = 'source-in';
-      octx.drawImage(styleImg, 0, 0, w, h);
-
-      cctx.drawImage(overlayCanvas, 0, 0);
-    });
+      if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
+        const sw = layer.spot.rx * 2 * w;
+        const sh = layer.spot.ry * 2 * h;
+        cctx.drawImage(
+          spriteImg,
+          layer.spot.nx * w - sw / 2,
+          layer.spot.ny * h - sh / 2,
+          sw,
+          sh
+        );
+      } else {
+        const patch = getOrExtractZonePatch(layer.slotId);
+        if (patch) {
+          cctx.drawImage(
+            patch,
+            layer.spot.nx * w - patch.width / 2,
+            layer.spot.ny * h - patch.height / 2
+          );
+        }
+      }
+    }
   };
 
-  // Load panoramic deck art (before + 3 styles), walk strips, and 3D hammer badge
+  // Load room base art, optional per-style sprites, walk sheets & 3D hammer badge
   useEffect(() => {
-    const beforeSrc = '/assets/rooms/deck/deck_before.jpg';
+    const beforeSrc =
+      room.beforeImage || '/assets/rooms/living_room/cabin_before_v2.jpg';
+    const afterSrc =
+      room.afterImages?.neo || '/assets/rooms/living_room/cabin_after_v2.jpg';
+
     let mounted = true;
+    extractedPatchCacheRef.current.clear();
 
     const loadImg = (src: string) =>
       new Promise<HTMLImageElement>((resolve) => {
@@ -550,17 +499,23 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         img.src = src;
       });
 
-    void Promise.all([
-      loadImg(beforeSrc),
-      loadImg(DECK_STYLE_IMAGES.scandi),
-      loadImg(DECK_STYLE_IMAGES.neo),
-      loadImg(DECK_STYLE_IMAGES.luxe),
-    ]).then(([b, sc, ne, lx]) => {
+    void Promise.all([loadImg(beforeSrc), loadImg(afterSrc)]).then(([b, a]) => {
       if (!mounted) return;
       beforeImgRef.current = b;
-      styleImgsRef.current = { scandi: sc, neo: ne, luxe: lx };
-      rebuildComposite();
+      afterImgRef.current = a;
+      rebuildComposite(popAnimRef.current?.slotId);
     });
+
+    for (const slot of room.slots) {
+      for (const st of slot.styles) {
+        if (st.spriteUrl && !spriteImgCacheRef.current.has(st.spriteUrl)) {
+          const sp = new Image();
+          sp.onload = () => rebuildComposite(popAnimRef.current?.slotId);
+          sp.src = st.spriteUrl;
+          spriteImgCacheRef.current.set(st.spriteUrl, sp);
+        }
+      }
+    }
 
     if (!hammerIconRef.current) {
       const hm = new Image();
@@ -568,141 +523,72 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       hammerIconRef.current = hm;
     }
 
-    for (const actorChar of [...SQUAD_HEROES, ...ALIEN_PETS]) {
-      if (actorChar.animSheet && !animSheetCacheRef.current.has(actorChar.id)) {
+    for (const char of walkableCrew) {
+      if (char.animSheet && !animSheetCacheRef.current.has(char.id)) {
         const sheet = new Image();
-        sheet.src = actorChar.animSheet;
-        animSheetCacheRef.current.set(actorChar.id, sheet);
-      }
-      if (actorChar.fullBodySprite && !fullBodyCacheRef.current.has(actorChar.id)) {
-        const fb = new Image();
-        fb.src = actorChar.fullBodySprite;
-        fullBodyCacheRef.current.set(actorChar.id, fb);
+        sheet.src = char.animSheet;
+        animSheetCacheRef.current.set(char.id, sheet);
       }
     }
 
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [room.id, room.beforeImage, room.afterImages?.neo]);
 
   useEffect(() => {
-    rebuildComposite();
+    rebuildComposite(popAnimRef.current?.slotId);
   }, [completedKey]);
 
-  // Explicit room switch request (tabs/modals)
+  // Trigger live spring pop-in animation whenever user selects a furniture option in RenovateSheet
   useEffect(() => {
-    if (cameraRequestNonce === 0) return;
-    const targetPan = ROOM_CAMERA_PAN[activeRoomId];
-    if (typeof targetPan === 'number') {
-      cameraRef.current.targetPanNorm = targetPan;
-      cameraRef.current.vx = 0;
+    if (!previewSlot) {
+      prevPreviewKeyRef.current = null;
+      return;
     }
-  }, [activeRoomId, cameraRequestNonce]);
+    const key = `${previewSlot.slotId}:${previewSlot.styleId}`;
+    if (prevPreviewKeyRef.current !== key) {
+      prevPreviewKeyRef.current = key;
+      spawnFurniturePop(previewSlot.slotId, previewSlot.styleId, false);
+      rebuildComposite(previewSlot.slotId);
+    }
+  }, [previewSlot]);
 
-  // Smooth camera glide to focused slot (zoom gently in)
+  // Smooth pan to focused slot
   useEffect(() => {
     if (!focusSlotId) return;
-    const directSpot =
-      DECK_ZONE_SPOTS[focusSlotId] ||
-      DECK_ZONE_SPOTS[`${activeRoomId}:${focusSlotId}`];
-    if (directSpot) {
-      // Map normalized X [0.12..0.88] onto panNorm [0..1]
-      const pan = Math.max(0, Math.min(1, (directSpot.nx - 0.14) / 0.72));
-      cameraRef.current.targetPanNorm = pan;
-      cameraRef.current.targetZoom = 1.07;
-      cameraRef.current.focusResetTimer = 1.8;
+    const spot = ROOM_ZONE_SPOTS[`${room.id}:${focusSlotId}`];
+    if (spot) {
+      cameraRef.current.targetPanNorm = Math.max(0, Math.min(1, spot.nx));
     }
-  }, [focusSlotId, activeRoomId]);
+  }, [focusSlotId, room.id]);
 
-  // Renovation celebration: nearest crew hero walks to zone, double ring + fireworks + toast banner!
+  // Fireworks + celebratory spring pop-in on confirm
   useEffect(() => {
     if (!recentRenovatedSlotId) return;
-    const spot =
-      DECK_ZONE_SPOTS[recentRenovatedSlotId] ||
-      DECK_ZONE_SPOTS[`${activeRoomId}:${recentRenovatedSlotId}`] || {
-        nx: 0.25,
-        ny: 0.65,
-        node: 'cabin_center',
-      };
+    const spot = ROOM_ZONE_SPOTS[`${room.id}:${recentRenovatedSlotId}`];
+    if (spot) {
+      cameraRef.current.targetPanNorm = Math.max(0, Math.min(1, spot.nx));
+    }
+    const styleId = roomState?.slots_json?.[recentRenovatedSlotId]?.activeStyle || '';
+    spawnFurniturePop(recentRenovatedSlotId, styleId, true);
+    rebuildComposite(recentRenovatedSlotId);
 
-    const pan = Math.max(0, Math.min(1, (spot.nx - 0.14) / 0.72));
-    cameraRef.current.targetPanNorm = pan;
-    cameraRef.current.targetZoom = 1.1;
-    cameraRef.current.focusResetTimer = 2.4;
-
-    particlesRef.current.push(
-      {
-        x: spot.nx,
-        y: spot.ny,
-        vx: 0,
-        vy: 0,
-        size: 0.085,
-        color: '#F6D28B',
-        life: 0.85,
-        maxLife: 0.85,
-        kind: 'ring',
-      },
-      {
-        x: spot.nx,
-        y: spot.ny,
-        vx: 0,
-        vy: 0,
-        size: 0.055,
-        color: '#38BDF8',
-        life: 0.65,
-        maxLife: 0.65,
-        kind: 'ring',
+    const cheering = actorsRef.current[0];
+    if (cheering) {
+      cheering.pendingReply = null;
+      if (spot?.node) {
+        cheering.pathQueue = findPath(cheering.currentNodeId, spot.node);
+        cheering.recentNodes = [...cheering.recentNodes.slice(-2), spot.node];
       }
-    );
-
-    for (let i = 0; i < 36; i++) {
-      const ang = (Math.PI * 2 * i) / 36 + Math.random() * 0.2;
-      const spd = 0.045 + Math.random() * 0.095;
-      particlesRef.current.push({
-        x: spot.nx,
-        y: spot.ny,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 0.035,
-        size: 3 + Math.random() * 3.8,
-        color: i % 3 === 0 ? '#FFFFFF' : i % 2 === 0 ? '#F6D28B' : '#38BDF8',
-        life: 0.85 + Math.random() * 0.4,
-        maxLife: 1.25,
-        kind: 'burst',
-      });
+      cheering.waitTimer = 4.6;
+      cheering.speechText =
+        cheering.char.matchWinQuotes[0] || 'Как же круто смотрится!';
+      cheering.speechTimer = 4.2;
     }
+  }, [recentRenovatedSlotId]);
 
-    floatingBannersRef.current.push({
-      x: spot.nx,
-      y: spot.ny - 0.03,
-      text: '✨ Стиль установлен!',
-      life: 1.7,
-      maxLife: 1.7,
-    });
-
-    // Closest squad hero (Sola, Kvint, or Bron) walks over to inspect & cheer
-    const squadActors = actorsRef.current.filter((a) => a.char.group === 'squad');
-    let closest = squadActors[0];
-    let bestDist = Infinity;
-    for (const a of squadActors) {
-      const d = Math.hypot(a.xNorm - spot.nx, a.yNorm - spot.ny);
-      if (d < bestDist) {
-        bestDist = d;
-        closest = a;
-      }
-    }
-    if (closest) {
-      closest.pendingReply = null;
-      closest.pathQueue = findShortestNodePath(closest.currentNodeId, spot.node);
-      closest.recentNodes = [...closest.recentNodes.slice(-3), spot.node];
-      closest.waitTimer = 5.2;
-      closest.speechText =
-        closest.char.matchWinQuotes[0] || 'Прекрасно! Космо-Дом оживает!';
-      closest.speechTimer = 4.4;
-    }
-  }, [recentRenovatedSlotId, activeRoomId]);
-
-  // 60 FPS Isometric Multi-Room Render + Sprite Sheet Walk Loop
+  // 60 FPS Render & Unscripted Walk Loop
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
@@ -739,104 +625,92 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
       const cam = cameraRef.current;
       const {
-        allRooms: curRooms,
-        roomsState: curStates,
+        room: curRoom,
+        roomState: curRoomState,
         playerStars: starsNow,
         isAdmin: adminNow,
-        previewSlot: curPreview,
-        onVisibleRoomChange: reportRoom,
       } = latestPropsRef.current;
 
-      // Focus zoom ease-in / return
-      if (cam.focusResetTimer > 0) {
-        cam.focusResetTimer = Math.max(0, cam.focusResetTimer - dt);
-        if (cam.focusResetTimer === 0) cam.targetZoom = 1;
-      }
-      cam.zoom += (cam.targetZoom - cam.zoom) * Math.min(1, dt * 4.5);
-
-      // Panoramic 16:9 framing (~3 screens across smoothly)
-      const baseH = Math.max(viewH * 0.88, 600);
-      const drawH = baseH * cam.zoom;
-      const drawW = drawH * (16 / 9);
+      const isWideRoom = curRoom.id !== 'living_room';
+      const imgW = isWideRoom ? 1600 : 900;
+      const imgH = isWideRoom ? 900 : 1200;
+      const ratio = imgW / imgH;
+      const drawW = Math.max(viewW * 1.24, viewH * ratio);
+      const drawH = drawW / ratio;
       cam.drawW = drawW;
       cam.drawH = drawH;
 
       if (cam.targetPanNorm !== null) {
         const diff = cam.targetPanNorm - cam.panNorm;
-        cam.panNorm += diff * Math.min(1, dt * 5.2);
-        if (Math.abs(diff) < 0.003) {
+        cam.panNorm += diff * Math.min(1, dt * 6);
+        if (Math.abs(diff) < 0.004) {
           cam.panNorm = cam.targetPanNorm;
           cam.targetPanNorm = null;
         }
       } else if (!dragRef.current?.active && Math.abs(cam.vx) > 0.001) {
         cam.panNorm += cam.vx * dt;
-        cam.vx *= Math.pow(0.035, dt);
+        cam.vx *= Math.pow(0.04, dt);
       }
       cam.panNorm = Math.max(0, Math.min(1, cam.panNorm));
 
-      // Report centered room whenever pan crosses room boundaries
-      const visibleRoomId =
-        cam.panNorm < 0.34
-          ? 'living_room'
-          : cam.panNorm < 0.68
-          ? 'bedroom'
-          : 'conservatory';
-      if (visibleRoomId !== cam.lastReportedRoom) {
-        cam.lastReportedRoom = visibleRoomId;
-        reportRoom?.(visibleRoomId);
-      }
-
       const maxPanX = Math.max(0, drawW - viewW);
       const originX = -maxPanX * cam.panNorm;
-      const originY = (viewH - drawH) * 0.52;
+      const originY = viewH > drawH ? (viewH - drawH) / 2 : (viewH - drawH) * 0.42;
       cam.originX = originX;
       cam.originY = originY;
 
-      // Update unscripted non-repetitive BFS walking actors & 2-line social dialogues
+      // Advance active pop-in animation
+      if (popAnimRef.current) {
+        popAnimRef.current.progress += dt / popAnimRef.current.duration;
+        if (popAnimRef.current.progress >= 1) {
+          popAnimRef.current = null;
+          rebuildComposite();
+        }
+      }
+
+      // Unscripted AI for 4 real-walk characters
       dialogueCooldownRef.current = Math.max(0, dialogueCooldownRef.current - dt);
       for (const actor of actorsRef.current) {
         if (actor.speechTimer > 0) {
           actor.speechTimer -= dt;
           if (actor.speechTimer <= 0) actor.speechText = null;
         }
-
         if (actor.pendingReply) {
           actor.pendingReply.delay -= dt;
           if (actor.pendingReply.delay <= 0) {
             actor.speechText = actor.pendingReply.text;
-            actor.speechTimer = 4.2;
+            actor.speechTimer = 4.0;
             actor.pendingReply = null;
           }
         }
 
         if (actor.pathQueue.length > 0) {
           actor.customEmoji = null;
-          const nextNodeId = actor.pathQueue[0];
-          const targetNode = NODE_BY_ID[nextNodeId];
-          if (!targetNode) {
+          const nextId = actor.pathQueue[0];
+          const node = FLOOR_BY_ID[nextId];
+          if (!node) {
             actor.pathQueue.shift();
           } else {
-            const dx = targetNode.nx - actor.xNorm;
-            const dy = targetNode.ny - actor.yNorm;
+            const dx = node.nx - actor.xNorm;
+            const dy = node.ny - actor.yNorm;
             const dist = Math.hypot(dx, dy);
 
-            if (dist > 0.004) {
-              // Gentle organic deceleration on final approach
+            if (dist > 0.005) {
               const ease =
                 actor.pathQueue.length === 1
-                  ? Math.max(0.45, Math.min(1, dist / 0.04))
+                  ? Math.max(0.45, Math.min(1, dist / 0.06))
                   : 1;
               const step = Math.min(dist, actor.speed * ease * dt);
-              if (Math.abs(dx) > 0.0012) {
+              if (Math.abs(dx) > 0.002) {
                 actor.facingLeft = dx < 0;
               }
               actor.xNorm += (dx / dist) * step;
               actor.yNorm += (dy / dist) * step;
-              actor.walkTime += dt * ease * (actor.char.group === 'pet' ? 9.5 : 7.5);
+              actor.walkTime += dt * ease * (actor.char.group === 'pet' ? 9.2 : 7.4);
             } else {
-              actor.xNorm = targetNode.nx;
-              actor.yNorm = targetNode.ny;
-              actor.currentNodeId = nextNodeId;
+              actor.xNorm = node.nx;
+              actor.yNorm = node.ny;
+              actor.currentNodeId = nextId;
               actor.pathQueue.shift();
             }
           }
@@ -844,227 +718,188 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
           actor.waitTimer -= dt;
           if (actor.waitTimer <= 0) {
             actor.customEmoji = null;
-            const freshNodes = DESTINATION_NODES.filter(
+            const candidates = FLOOR_NODES.map((n) => n.id).filter(
               (id) => id !== actor.currentNodeId && !actor.recentNodes.includes(id)
             );
-            const fallbackNodes = DESTINATION_NODES.filter(
+            const fallback = FLOOR_NODES.map((n) => n.id).filter(
               (id) => id !== actor.currentNodeId
             );
-            const pool = freshNodes.length > 0 ? freshNodes : fallbackNodes;
+            const pool = candidates.length > 0 ? candidates : fallback;
+            let destId = pool[Math.floor(Math.random() * pool.length)] || 'center';
 
-            let destId = pool[Math.floor(Math.random() * pool.length)] || 'cabin_center';
-
-            // Pets sometimes excitedly trot over to greet a crew member or nap
             if (actor.char.group === 'pet') {
               const roll = Math.random();
-              if (roll < 0.35) {
-                const squadFriends = actorsRef.current.filter(
+              if (roll < 0.32) {
+                const heroes = actorsRef.current.filter(
                   (a) => a.char.group === 'squad' && a.currentNodeId !== actor.currentNodeId
                 );
-                const targetFriend =
-                  squadFriends[Math.floor(Math.random() * squadFriends.length)];
-                if (targetFriend) {
-                  destId = targetFriend.currentNodeId;
+                const pick = heroes[Math.floor(Math.random() * heroes.length)];
+                if (pick) {
+                  destId = pick.currentNodeId;
                   actor.customEmoji = '🐾';
                 }
-              } else if (roll < 0.6) {
+              } else if (roll < 0.56) {
                 actor.customEmoji = '💤';
-                actor.waitTimer = 7.5 + Math.random() * 4.5;
+                actor.waitTimer = 6.5 + Math.random() * 4.5;
               }
             }
 
             if (actor.waitTimer <= 0) {
-              actor.pathQueue = findShortestNodePath(actor.currentNodeId, destId);
-              actor.recentNodes = [...actor.recentNodes.slice(-3), destId];
-              actor.waitTimer = 4.5 + Math.random() * 6.8;
-
-              const destRoom = NODE_BY_ID[destId]?.roomId || 'living_room';
-              if (!actor.speechText && Math.random() < 0.28) {
-                const roomLines =
-                  actor.char.group === 'squad'
-                    ? ROOM_CONTEXT_QUOTES[destRoom] || actor.char.lobbyQuotes
-                    : actor.char.lobbyQuotes;
-                const combined = [...roomLines, ...actor.char.lobbyQuotes];
-                actor.speechText =
-                  combined[actor.quoteIndex % combined.length];
-                actor.quoteIndex++;
-                actor.speechTimer = 4.0;
-              }
+              actor.pathQueue = findPath(actor.currentNodeId, destId);
+              actor.recentNodes = [...actor.recentNodes.slice(-2), destId];
+              actor.waitTimer = 4.2 + Math.random() * 5.8;
             }
           }
         }
       }
 
-      // Trigger occasional 2-line mini-dialogue when two idle squad heroes meet in the same room
+      // Occasional pair mini-dialogue between Sola & Bron
       if (dialogueCooldownRef.current <= 0) {
-        const idleSquad = actorsRef.current.filter(
-          (a) =>
-            a.char.group === 'squad' &&
-            a.pathQueue.length === 0 &&
-            !a.speechText &&
-            !a.pendingReply
-        );
-        if (idleSquad.length >= 2) {
-          for (let i = 0; i < idleSquad.length; i++) {
-            for (let j = i + 1; j < idleSquad.length; j++) {
-              const a = idleSquad[i];
-              const b = idleSquad[j];
-              const roomA = NODE_BY_ID[a.currentNodeId]?.roomId;
-              const roomB = NODE_BY_ID[b.currentNodeId]?.roomId;
-              if (roomA && roomA === roomB && Math.hypot(a.xNorm - b.xNorm, a.yNorm - b.yNorm) < 0.26) {
-                const pair = PAIR_DIALOGUES.find(
-                  (d) =>
-                    (d.aId === a.char.id && d.bId === b.char.id) ||
-                    (d.aId === b.char.id && d.bId === a.char.id)
-                );
-                if (pair) {
-                  const first = pair.aId === a.char.id ? a : b;
-                  const second = first === a ? b : a;
-                  first.facingLeft = second.xNorm < first.xNorm;
-                  second.facingLeft = first.xNorm < second.xNorm;
-                  first.waitTimer = Math.max(first.waitTimer, 6.2);
-                  second.waitTimer = Math.max(second.waitTimer, 7.2);
-                  first.speechText = pair.lineA;
-                  first.speechTimer = 3.6;
-                  second.pendingReply = { text: pair.lineB, delay: 2.5 };
-                  dialogueCooldownRef.current = 18;
-                  break;
-                }
-              }
-            }
-            if (dialogueCooldownRef.current > 0) break;
-          }
+        const sola = actorsRef.current.find((a) => a.char.id === 'sola');
+        const bron = actorsRef.current.find((a) => a.char.id === 'bron');
+        if (
+          sola &&
+          bron &&
+          sola.pathQueue.length === 0 &&
+          bron.pathQueue.length === 0 &&
+          !sola.speechText &&
+          !bron.speechText
+        ) {
+          const dlg =
+            SOLA_BRON_DIALOGUES[
+              Math.floor(Math.random() * SOLA_BRON_DIALOGUES.length)
+            ];
+          sola.facingLeft = bron.xNorm < sola.xNorm;
+          bron.facingLeft = sola.xNorm < bron.xNorm;
+          sola.waitTimer = Math.max(sola.waitTimer, 6.2);
+          bron.waitTimer = Math.max(bron.waitTimer, 7.2);
+          sola.speechText = dlg.lineA;
+          sola.speechTimer = 3.5;
+          bron.pendingReply = { text: dlg.lineB, delay: 2.3 };
+          dialogueCooldownRef.current = 18;
         }
       }
 
-      // Update embers & ambient stardust / bio-spores
+      // Update particles (dust puffs, sparkles, embers, motes)
       const fireplaceDone = Boolean(
-        curStates.find((r) => r.room_id === 'living_room')?.slots_json?.fireplace
-          ?.activeStyle
+        curRoomState?.slots_json?.fireplace?.activeStyle
       );
       const nextParticles: SceneParticle[] = [];
       for (const p of particlesRef.current) {
         if (p.kind === 'ember') {
-          p.x += (p.vx + Math.sin(tSec * 4 + p.y * 40) * 0.0015) * dt;
+          p.x += (p.vx + Math.sin(tSec * 4.2 + p.y * 35) * 0.002) * dt;
           p.y += p.vy * dt;
-          if (p.y < 0.39) {
-            p.y = 0.495;
-            p.x = 0.205 + (Math.random() - 0.5) * 0.022;
+          if (p.y < 0.36) {
+            p.y = 0.52;
+            p.x = 0.74 + (Math.random() - 0.5) * 0.05;
           }
           nextParticles.push(p);
         } else if (p.kind === 'mote') {
           p.x += p.vx * dt;
           p.y += p.vy * dt;
-          if (p.y < 0.14) {
-            p.y = 0.72;
-          }
+          if (p.y < 0.1) p.y = 0.85;
           nextParticles.push(p);
         } else {
           p.life -= dt;
           p.x += p.vx * dt;
           p.y += p.vy * dt;
-          if (p.kind === 'burst') p.vy += 0.18 * dt;
+          if (p.kind === 'puff') {
+            p.size += 18 * dt;
+          } else {
+            p.vy += 0.22 * dt;
+          }
           if (p.life > 0) nextParticles.push(p);
         }
       }
       particlesRef.current = nextParticles;
 
-      // === RENDER SCENE ===
-      // 1. Deep space backdrop (#141A2B matching cutaway periphery)
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
-      bgGrad.addColorStop(0, '#0E1220');
-      bgGrad.addColorStop(0.5, '#141A2B');
-      bgGrad.addColorStop(1, '#0C101C');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, viewW, viewH);
+      // === RENDER ===
+      ctx.clearRect(0, 0, viewW, viewH);
 
-      // Subtle parallax background stars outside cutaway
-      for (const s of bgStarsRef.current) {
-        const sx =
-          ((s.x * viewW * 1.4 - cam.panNorm * viewW * 0.35 + viewW * 2) %
-            viewW);
-        const sy = s.y * viewH;
-        const alpha = 0.25 + 0.45 * Math.abs(Math.sin(tSec * 1.4 + s.phase));
-        ctx.fillStyle = `rgba(226, 232, 255, ${alpha.toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 2. Unified 3-Room Composite Deck (Before -> Selected Style per zone)
       const comp = compositeCanvasRef.current;
       if (comp) {
         ctx.drawImage(comp, originX, originY, drawW, drawH);
+      } else {
+        ctx.fillStyle = '#0D0A1A';
+        ctx.fillRect(0, 0, viewW, viewH);
       }
 
-      // Live golden selection halo when previewing a style in RenovateSheet
-      if (curPreview) {
-        const pSpot = DECK_ZONE_SPOTS[`${curPreview.roomId}:${curPreview.slotId}`];
+      // Active Spring Pop-In Furniture Layer (Gardenscapes bounce!)
+      const activePop = popAnimRef.current;
+      if (activePop) {
+        const pSpot = ROOM_ZONE_SPOTS[`${curRoom.id}:${activePop.slotId}`];
         if (pSpot) {
-          const sx = originX + pSpot.nx * drawW;
-          const sy = originY + pSpot.ny * drawH;
-          const pulse = 0.55 + 0.35 * Math.sin(tSec * 5.2);
-          ctx.save();
-          ctx.translate(sx, sy);
-          ctx.scale(1, pSpot.ry / Math.max(0.01, pSpot.rx));
-          ctx.strokeStyle = `rgba(246, 210, 139, ${pulse.toFixed(2)})`;
-          ctx.lineWidth = 3;
-          ctx.setLineDash([8, 6]);
-          ctx.lineDashOffset = -tSec * 24;
-          ctx.beginPath();
-          ctx.arc(0, 0, pSpot.rx * drawW * 0.72, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
+          const patch = getOrExtractZonePatch(activePop.slotId);
+          if (patch) {
+            const natW = afterImgRef.current?.naturalWidth || imgW;
+            const natH = afterImgRef.current?.naturalHeight || imgH;
+            const pw = (patch.width / natW) * drawW;
+            const ph = (patch.height / natH) * drawH;
+            const cx = originX + pSpot.nx * drawW;
+            const cy = originY + pSpot.ny * drawH;
+            const rawScale = easeOutBack(Math.min(1, activePop.progress));
+            const s = 0.36 + 0.64 * rawScale;
+            const lift = (1 - Math.min(1, activePop.progress)) * -14;
+
+            ctx.save();
+            ctx.translate(cx, cy + lift);
+            ctx.scale(s, s);
+            ctx.shadowColor = 'rgba(255, 224, 120, 0.7)';
+            ctx.shadowBlur = 18;
+            ctx.drawImage(patch, -pw / 2, -ph / 2, pw, ph);
+            ctx.restore();
+          }
         }
       }
 
-      // Fireplace warm ambient pulse when repaired
-      if (fireplaceDone) {
-        const fx = originX + 0.205 * drawW;
-        const fy = originY + 0.485 * drawH;
-        const flicker = 0.22 + 0.08 * Math.sin(tSec * 9.5);
-        const fireGlow = ctx.createRadialGradient(fx, fy, 4, fx, fy, drawW * 0.065);
+      // Warm fireplace light pulse
+      if (fireplaceDone && curRoom.id === 'living_room') {
+        const fx = originX + 0.74 * drawW;
+        const fy = originY + 0.51 * drawH;
+        const flicker = 0.24 + 0.08 * Math.sin(tSec * 9);
+        const fireGlow = ctx.createRadialGradient(fx, fy, 6, fx, fy, drawW * 0.12);
         fireGlow.addColorStop(0, `rgba(251, 146, 60, ${flicker.toFixed(2)})`);
         fireGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.fillStyle = fireGlow;
         ctx.beginPath();
-        ctx.arc(fx, fy, drawW * 0.065, 0, Math.PI * 2);
+        ctx.arc(fx, fy, drawW * 0.12, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // 3. Ambient Stardust / Embers / Fireworks
+      // Soft edge scrims for airy top HUD & bottom Playrix buttons
+      const topGrad = ctx.createLinearGradient(0, 0, 0, 105);
+      topGrad.addColorStop(0, 'rgba(9, 6, 20, 0.68)');
+      topGrad.addColorStop(1, 'rgba(9, 6, 20, 0)');
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, viewW, 105);
+
+      const botGrad = ctx.createLinearGradient(0, viewH - 125, 0, viewH);
+      botGrad.addColorStop(0, 'rgba(9, 6, 20, 0)');
+      botGrad.addColorStop(1, 'rgba(9, 6, 20, 0.72)');
+      ctx.fillStyle = botGrad;
+      ctx.fillRect(0, viewH - 125, viewW, 125);
+
+      // Dust puffs & sparkles
       for (const p of particlesRef.current) {
         if (p.kind === 'ember' && !fireplaceDone) continue;
         const px = originX + p.x * drawW;
         const py = originY + p.y * drawH;
         ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        if (p.kind === 'mote') {
-          const pulse = 0.24 + 0.26 * Math.sin(tSec * 2 + p.x * 24);
-          ctx.globalAlpha = pulse;
+        if (p.kind === 'puff') {
+          ctx.globalAlpha = Math.max(0, (p.life / p.maxLife) * 0.45);
           ctx.fillStyle = p.color;
           ctx.beginPath();
           ctx.arc(px, py, p.size, 0, Math.PI * 2);
           ctx.fill();
-        } else if (p.kind === 'ember') {
-          ctx.globalAlpha = 0.72;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(px, py, p.size, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (p.kind === 'ring') {
-          const prog = 1 - p.life / p.maxLife;
-          ctx.globalAlpha = p.life / p.maxLife;
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = 3.5;
-          ctx.beginPath();
-          ctx.arc(px, py, prog * p.size * drawW, 0, Math.PI * 2);
-          ctx.stroke();
         } else {
-          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha =
+            p.kind === 'mote'
+              ? 0.24 + 0.25 * Math.sin(tSec * 2 + p.x * 20)
+              : Math.max(0, p.life / p.maxLife);
           ctx.fillStyle = p.color;
           ctx.beginPath();
           ctx.arc(px, py, p.size, 0, Math.PI * 2);
@@ -1073,55 +908,44 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         ctx.restore();
       }
 
-      // 4. Draw Walking Heroes & Pets sorted by floor Y depth
-      const sortedActors = [...actorsRef.current].sort(
-        (a, b) => a.yNorm - b.yNorm
-      );
+      // Draw 4 Real-Walk Characters sorted by depth
+      const sortedActors = [...actorsRef.current].sort((a, b) => a.yNorm - b.yNorm);
       for (const actor of sortedActors) {
         const ax = originX + actor.xNorm * drawW;
         const footY = originY + actor.yNorm * drawH;
         const isMoving = actor.pathQueue.length > 0;
 
-        // Proportioned cleanly to pass underneath open illuminated archways
         const baseRatio =
           actor.char.id === 'sola'
-            ? 0.165
+            ? 0.185
             : actor.char.id === 'bron'
-            ? 0.158
-            : actor.char.id === 'kvint'
-            ? 0.125
+            ? 0.175
             : actor.char.id === 'lumi'
-            ? 0.092
-            : 0.095;
+            ? 0.102
+            : 0.106;
         const depthScale = Math.max(
           0.92,
-          Math.min(1.12, 0.94 + ((actor.yNorm - 0.59) / 0.21) * 0.18)
+          Math.min(1.12, 0.94 + ((actor.yNorm - 0.77) / 0.11) * 0.16)
         );
         const targetH = Math.round(drawH * baseRatio * depthScale);
 
-        const animSheet = animSheetCacheRef.current.get(actor.char.id);
-        const hasSheet = Boolean(
-          animSheet &&
-            animSheet.complete &&
-            animSheet.naturalWidth >= 1024 &&
-            animSheet.naturalHeight >= 256
+        const sheet = animSheetCacheRef.current.get(actor.char.id);
+        const sheetReady = Boolean(
+          sheet && sheet.complete && sheet.naturalWidth >= 1024
         );
-
-        let drawW_char = Math.round(targetH * 0.85);
-        let drawH_char = targetH;
 
         actor.screenX = ax;
         actor.screenY = footY - targetH * 0.5;
         actor.spriteH = targetH;
 
         ctx.save();
-        // Grounded floor contact shadow
+        // Ground contact shadow
         ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
         ctx.beginPath();
         ctx.ellipse(
           ax,
-          footY + 1,
-          Math.max(15, targetH * 0.28),
+          footY + 2,
+          Math.max(16, targetH * 0.28),
           Math.max(5, targetH * 0.09),
           0,
           0,
@@ -1129,19 +953,15 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         );
         ctx.fill();
 
-        if (hasSheet && animSheet) {
-          // Real 4-frame sprite strip (no jumping / no cardboard rotation!)
+        if (sheetReady && sheet) {
           const frameIdx = isMoving
             ? WALK_SEQUENCE[Math.floor(actor.walkTime) % WALK_SEQUENCE.length]
-            : 3; // Frame 3 = calm standing / sitting idle pose
+            : 3;
           const sx = frameIdx * 256;
-          drawW_char = targetH; // 256x256 square frame
-
-          // Gentle chest breathing ONLY while standing idle (0.8%)
           const breathe = isMoving
             ? 1
             : 1 + Math.sin(tSec * 2.4 + actor.walkTime) * 0.008;
-          drawH_char = targetH * breathe;
+          const frameH = targetH * breathe;
 
           ctx.save();
           ctx.translate(ax, footY);
@@ -1149,79 +969,34 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
             ctx.scale(-1, 1);
           }
           ctx.drawImage(
-            animSheet,
+            sheet,
             sx,
             0,
             256,
             256,
-            -drawW_char / 2,
-            -drawH_char + targetH * 0.03,
-            drawW_char,
-            drawH_char
+            -targetH / 2,
+            -frameH + targetH * 0.03,
+            targetH,
+            frameH
           );
           ctx.restore();
-        } else {
-          // Smooth anti-gravity hover-glide for Kvint (no bouncing!)
-          const fb = fullBodyCacheRef.current.get(actor.char.id);
-          if (fb && fb.complete && fb.naturalWidth > 0) {
-            const aspect = fb.naturalWidth / fb.naturalHeight;
-            drawW_char = Math.round(targetH * aspect);
-            const hoverOffset = isMoving
-              ? 3.5 + Math.sin(tSec * 4.5 + actor.walkTime) * 2.0
-              : 0;
-
-            if (isMoving) {
-              // Subtle cyan anti-gravity disc glow under hovering Kvint
-              ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-              ctx.beginPath();
-              ctx.ellipse(
-                ax,
-                footY - 1,
-                Math.max(14, drawW_char * 0.35),
-                4,
-                0,
-                0,
-                Math.PI * 2
-              );
-              ctx.fill();
-            }
-
-            ctx.save();
-            ctx.translate(ax, footY - hoverOffset);
-            // Kvint sprite naturally faces slightly left; mirror when facing right
-            if (!actor.facingLeft) {
-              ctx.scale(-1, 1);
-            }
-            const breathe = isMoving
-              ? 1
-              : 1 + Math.sin(tSec * 2.4 + actor.walkTime) * 0.01;
-            ctx.drawImage(
-              fb,
-              -drawW_char / 2,
-              -targetH * breathe,
-              drawW_char,
-              targetH * breathe
-            );
-            ctx.restore();
-          }
         }
 
-        // Subtle floating contextual activity / pet emoji pill when idle (no name clutter!)
+        // Subtle activity pill when idle (only when no dialogue open)
         if (!isMoving && !actor.speechText) {
-          const anchorNode = NODE_BY_ID[actor.currentNodeId];
-          const displayEmoji = actor.customEmoji || anchorNode?.activityEmoji;
+          const displayEmoji =
+            actor.customEmoji || FLOOR_BY_ID[actor.currentNodeId]?.activityEmoji;
           if (displayEmoji && actor.waitTimer < 4.5) {
-            const pillAlpha = Math.min(0.9, actor.waitTimer * 0.65);
             const py = footY - targetH - 12 + Math.sin(tSec * 2.2 + ax) * 2;
             ctx.save();
-            ctx.globalAlpha = pillAlpha;
-            drawRoundedRect(ctx, ax - 13, py - 11, 26, 20, 10);
-            ctx.fillStyle = 'rgba(18, 16, 36, 0.78)';
+            ctx.globalAlpha = Math.min(0.92, actor.waitTimer * 0.65);
+            drawRoundedRect(ctx, ax - 14, py - 11, 28, 21, 10.5);
+            ctx.fillStyle = '#FFFDF8';
             ctx.fill();
-            ctx.strokeStyle = `${actor.char.accentHex}80`;
-            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = actor.char.accentHex;
+            ctx.lineWidth = 1.8;
             ctx.stroke();
-            ctx.font = '11px Inter, sans-serif';
+            ctx.font = '12px Inter, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(displayEmoji, ax, py);
@@ -1229,173 +1004,120 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
           }
         }
 
-        // Clean comic speech bubble above head (with character name label)
+        // Playrix-style warm cream comic speech bubble
         if (actor.speechText) {
-          ctx.font = '700 11px Inter, sans-serif';
-          const lines = wrapTextLines(ctx, actor.speechText, 164);
-          const lineH = 14;
+          ctx.font = '700 11.5px Inter, sans-serif';
+          const lines = wrapTextLines(ctx, actor.speechText, 170);
+          const lineH = 14.5;
           const bw = Math.max(
-            ctx.measureText(actor.char.name).width + 24,
-            Math.max(...lines.map((ln) => ctx.measureText(ln).width)) + 20
+            ctx.measureText(actor.char.name).width + 26,
+            Math.max(...lines.map((ln) => ctx.measureText(ln).width)) + 22
           );
-          const bh = lines.length * lineH + 26;
+          const bh = lines.length * lineH + 27;
           const bx = Math.max(10, Math.min(viewW - bw - 10, ax - bw / 2));
-          const by = Math.max(108, footY - targetH - bh - 8);
+          const by = Math.max(82, footY - targetH - bh - 10);
 
           ctx.save();
-          ctx.globalAlpha = Math.min(1, actor.speechTimer * 1.4);
-          drawRoundedRect(ctx, bx, by, bw, bh, 12);
-          ctx.fillStyle = 'rgba(255, 252, 245, 0.96)';
+          ctx.globalAlpha = Math.min(1, actor.speechTimer * 1.5);
+          ctx.shadowColor = 'rgba(0,0,0,0.35)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 4;
+          drawRoundedRect(ctx, bx, by, bw, bh, 14);
+          ctx.fillStyle = '#FFFDF8';
           ctx.fill();
-          ctx.strokeStyle = actor.char.accentHex;
+          ctx.shadowColor = 'transparent';
+          ctx.strokeStyle = '#E2CFA9';
           ctx.lineWidth = 2;
           ctx.stroke();
 
           ctx.font = '900 9.5px Inter, sans-serif';
-          ctx.fillStyle = '#6D28D9';
+          ctx.fillStyle = '#7C3AED';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
-          ctx.fillText(actor.char.name.toUpperCase(), bx + 10, by + 6);
+          ctx.fillText(actor.char.name.toUpperCase(), bx + 11, by + 6);
 
           ctx.font = '700 11px Inter, sans-serif';
-          ctx.fillStyle = '#18102B';
+          ctx.fillStyle = '#2C1D48';
           lines.forEach((ln, li) => {
-            ctx.fillText(ln, bx + 10, by + 19 + li * lineH);
+            ctx.fillText(ln, bx + 11, by + 19 + li * lineH);
           });
           ctx.restore();
         }
-
         ctx.restore();
       }
 
-      // 5. Top/bottom subtle gradient scrims for HUD legibility
-      const topGrad = ctx.createLinearGradient(0, 0, 0, 118);
-      topGrad.addColorStop(0, 'rgba(9, 11, 22, 0.72)');
-      topGrad.addColorStop(1, 'rgba(9, 11, 22, 0)');
-      ctx.fillStyle = topGrad;
-      ctx.fillRect(0, 0, viewW, 118);
-
-      const botGrad = ctx.createLinearGradient(0, viewH - 120, 0, viewH);
-      botGrad.addColorStop(0, 'rgba(9, 11, 22, 0)');
-      botGrad.addColorStop(1, 'rgba(9, 11, 22, 0.78)');
-      ctx.fillStyle = botGrad;
-      ctx.fillRect(0, viewH - 120, viewW, 120);
-
-      // Floating renovation toast banners
-      const nextBanners: FloatingBanner[] = [];
-      for (const b of floatingBannersRef.current) {
-        b.life -= dt;
-        b.y -= 0.025 * dt;
-        if (b.life > 0) {
-          nextBanners.push(b);
-          const bx = originX + b.x * drawW;
-          const by = originY + b.y * drawH;
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, (b.life / b.maxLife) * 2.2);
-          ctx.font = '900 13px Inter, sans-serif';
-          const tw = ctx.measureText(b.text).width + 24;
-          drawRoundedRect(ctx, bx - tw / 2, by - 14, tw, 28, 14);
-          ctx.fillStyle = 'rgba(20, 12, 42, 0.9)';
-          ctx.fill();
-          ctx.strokeStyle = '#F6D28B';
-          ctx.lineWidth = 1.8;
-          ctx.stroke();
-          ctx.fillStyle = '#FEF08A';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(b.text, bx, by);
-          ctx.restore();
-        }
-      }
-      floatingBannersRef.current = nextBanners;
-
-      // 6. Clean Playrix Active Task Beacons (max 2 active incomplete tasks across unlocked rooms)
-      const activeTasks: Array<{
-        roomId: string;
-        slot: RoomSlotBlueprint;
-        spot: DeckZoneSpot;
-      }> = [];
-      for (const room of curRooms) {
-        const st = curStates.find((r) => r.room_id === room.id);
-        if (!st?.unlocked && !adminNow) continue;
-        const sMap = st?.slots_json || {};
-        for (const slot of room.slots) {
-          if (sMap[slot.id]?.activeStyle) continue;
-          const spot = DECK_ZONE_SPOTS[`${room.id}:${slot.id}`];
-          if (!spot) continue;
-          activeTasks.push({ roomId: room.id, slot, spot });
-          if (activeTasks.length >= 2) break;
-        }
-        if (activeTasks.length >= 2) break;
-      }
-
+      // Max 2 Clean Glossy Task Beacons
       const pins: PinScreenPos[] = [];
+      const slotsMap = curRoomState?.slots_json || {};
+      const nextTasks = curRoom.slots
+        .filter((s) => !slotsMap[s.id]?.activeStyle)
+        .slice(0, 2);
       const hmImg = hammerIconRef.current;
       const hmReady = Boolean(hmImg && hmImg.complete && hmImg.naturalWidth > 0);
 
-      for (const task of activeTasks) {
-        const floatY = Math.sin(tSec * 2.8 + task.slot.order) * 3.5;
-        const px = originX + task.spot.nx * drawW;
-        const py = originY + task.spot.ny * drawH + floatY;
-        pins.push({ roomId: task.roomId, slot: task.slot, x: px, y: py });
+      for (const slot of nextTasks) {
+        const spot = ROOM_ZONE_SPOTS[`${curRoom.id}:${slot.id}`];
+        if (!spot) continue;
+        const floatY = Math.sin(tSec * 2.8 + slot.order) * 3.5;
+        const px = originX + spot.nx * drawW;
+        const py = originY + spot.ny * drawH + floatY;
+        pins.push({ slot, x: px, y: py });
 
-        const cost = task.slot.styles[0].costStars;
+        const cost = slot.styles[0].costStars;
         const canAfford = adminNow || starsNow >= cost;
 
         ctx.save();
-        // Radar ring when affordable
         if (canAfford) {
-          const pulseProg = (tSec * 0.85 + task.slot.order * 0.3) % 1;
-          ctx.globalAlpha = (1 - pulseProg) * 0.58;
+          const pulseProg = (tSec * 0.85 + slot.order * 0.3) % 1;
+          ctx.globalAlpha = (1 - pulseProg) * 0.6;
           ctx.strokeStyle = '#34D399';
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.arc(px, py, 21 + pulseProg * 15, 0, Math.PI * 2);
+          ctx.arc(px, py, 22 + pulseProg * 14, 0, Math.PI * 2);
           ctx.stroke();
           ctx.globalAlpha = 1;
         }
 
-        // Playrix 3D rounded badge with soft shadow
         ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
         ctx.shadowBlur = 10;
         ctx.shadowOffsetY = 4;
         ctx.beginPath();
-        ctx.arc(px, py, 21, 0, Math.PI * 2);
+        ctx.arc(px, py, 22, 0, Math.PI * 2);
         const grad = ctx.createLinearGradient(px - 20, py - 20, px + 20, py + 20);
         if (canAfford) {
-          grad.addColorStop(0, '#FFF3C4');
+          grad.addColorStop(0, '#FFF8DB');
           grad.addColorStop(0.55, '#F6D28B');
-          grad.addColorStop(1, '#D49B45');
+          grad.addColorStop(1, '#D97706');
         } else {
-          grad.addColorStop(0, '#3C2D6B');
-          grad.addColorStop(1, '#1F163D');
+          grad.addColorStop(0, '#5B439E');
+          grad.addColorStop(1, '#2B1B59');
         }
         ctx.fillStyle = grad;
         ctx.fill();
         ctx.shadowColor = 'transparent';
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = canAfford ? '#FFFFFF' : 'rgba(246, 210, 139, 0.55)';
+        ctx.strokeStyle = '#FFFDF5';
         ctx.stroke();
 
         if (hmReady && hmImg) {
-          ctx.drawImage(hmImg, px - 13, py - 14, 26, 26);
+          ctx.drawImage(hmImg, px - 14, py - 15, 28, 28);
         }
 
-        // Bottom star cost pill
-        const tagW = 30;
-        const tagH = 15;
-        drawRoundedRect(ctx, px - tagW / 2, py + 12, tagW, tagH, 7.5);
-        ctx.fillStyle = canAfford ? '#059669' : '#18102B';
+        // Bottom star price pill
+        const tagW = 32;
+        const tagH = 16;
+        drawRoundedRect(ctx, px - tagW / 2, py + 13, tagW, tagH, 8);
+        ctx.fillStyle = canAfford ? '#16A34A' : '#1E143B';
         ctx.fill();
-        ctx.strokeStyle = canAfford ? '#A7F3D0' : 'rgba(246, 210, 139, 0.5)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#FFF8DB';
+        ctx.lineWidth = 1.4;
         ctx.stroke();
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '900 10px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`${cost}★`, px, py + 19.8);
+        ctx.fillText(`${cost}★`, px, py + 21.2);
         ctx.restore();
       }
       pinHitboxesRef.current = pins;
@@ -1409,7 +1131,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       ro.disconnect();
       window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [room.id]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     soundEngine.unlock();
@@ -1457,21 +1179,19 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       const tx = e.clientX - rect.left;
       const ty = e.clientY - rect.top;
 
-      // 1. Active Playrix task beacons
       for (const pin of pinHitboxesRef.current) {
         if (Math.hypot(tx - pin.x, ty - pin.y) <= 32) {
           soundEngine.play('ui_click');
           hapticImpact('light', latestPropsRef.current.hapticsEnabled);
-          latestPropsRef.current.onSelectSlot(pin.roomId, pin.slot);
+          latestPropsRef.current.onSelectSlot(pin.slot);
           return;
         }
       }
 
-      // 2. Tap any walking hero or pet for quote
       for (const actor of actorsRef.current) {
         if (
-          Math.abs(tx - actor.screenX) <= 34 &&
-          Math.abs(ty - actor.screenY) <= Math.max(38, actor.spriteH * 0.55)
+          Math.abs(tx - actor.screenX) <= 38 &&
+          Math.abs(ty - actor.screenY) <= Math.max(44, actor.spriteH * 0.55)
         ) {
           soundEngine.play('ui_click');
           hapticImpact('light', latestPropsRef.current.hapticsEnabled);
@@ -1480,7 +1200,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
               actor.quoteIndex % actor.char.lobbyQuotes.length
             ];
           actor.quoteIndex++;
-          actor.speechTimer = 4.4;
+          actor.speechTimer = 4.2;
           return;
         }
       }
@@ -1490,7 +1210,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full overflow-hidden select-none bg-[#141A2B]"
+      className="relative h-full w-full overflow-hidden select-none bg-[#0D0A1A]"
     >
       <canvas
         ref={canvasRef}

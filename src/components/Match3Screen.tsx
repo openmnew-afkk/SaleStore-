@@ -432,7 +432,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
       {/* Blurred Active Mansion Backdrop */}
       <div
         className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25 blur-xl"
-        style={{ backgroundImage: "url('/assets/rooms/deck/deck_after.jpg')" }}
+        style={{ backgroundImage: "url('/assets/rooms/living_room/cabin_after_v2.jpg')" }}
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0D0A1A]/85 via-[#0D0A1A]/65 to-[#0D0A1A]/95" />
 
@@ -709,7 +709,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleNextLevel()}
-                  className="game-btn-play flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black"
+                  className="playrix-btn-green game-shimmer flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black"
                 >
                   <Play className="h-4 w-4 fill-current" />
                   <span>Уровень {levelConfig.level + 1}</span>
@@ -718,7 +718,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleRetry()}
-                  className="game-btn-gold flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black"
+                  className="playrix-btn-amber flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black"
                 >
                   <RotateCcw className="h-4 w-4" />
                   <span>Попробовать снова</span>
@@ -728,14 +728,14 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               <button
                 type="button"
                 onClick={onExitToLobby}
-                className="game-btn-dock flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-extrabold text-white"
+                className="playrix-btn-blue flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-black text-white"
               >
                 <img
                   src="/assets/ui/icon_rooms.png"
                   alt="На базу"
                   className="h-5 w-5 object-contain"
                 />
-                <span>На базу</span>
+                <span>В каюту</span>
               </button>
             </div>
           </div>
@@ -756,7 +756,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setShowQuitConfirm(false)}
-                className="game-btn-play rounded-2xl py-2.5 text-xs font-black"
+                className="playrix-btn-green rounded-2xl py-2.5 text-xs font-black"
               >
                 Играть
               </button>

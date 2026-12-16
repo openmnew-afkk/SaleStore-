@@ -333,3 +333,184 @@ body,
   animation: gameShimmer 3.6s ease-in-out infinite;
   pointer-events: none;
 }
+
+/* === Playrix / Gardenscapes Warm Ivory & Glossy 3D UI System === */
+.playrix-text-outline {
+  text-shadow:
+    0 2px 0 rgba(18, 12, 34, 0.72),
+    0 0 8px rgba(18, 12, 34, 0.32);
+}
+
+.playrix-frame {
+  position: relative;
+  background: linear-gradient(180deg, #6246a8 0%, #3d2875 55%, #271754 100%);
+  border: 3px solid #f6d28b;
+  border-radius: 30px;
+  padding: 10px;
+  box-shadow:
+    0 10px 0 #160c36,
+    0 28px 60px -10px rgba(0, 0, 0, 0.85),
+    inset 0 2px 2px rgba(255, 250, 230, 0.55);
+}
+
+.playrix-parchment {
+  background: linear-gradient(180deg, #fffdf8 0%, #f7ebd4 100%);
+  color: #2c1d48;
+  border-radius: 20px;
+  border: 1.5px solid rgba(212, 165, 92, 0.55);
+  box-shadow:
+    inset 0 3px 8px rgba(139, 98, 42, 0.14),
+    0 2px 0 rgba(255, 255, 255, 0.25);
+}
+
+.playrix-ribbon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 210px;
+  padding: 9px 26px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff099 0%, #f7b733 52%, #d97706 100%);
+  color: #3b1c03;
+  border: 2.5px solid #fff8db;
+  box-shadow:
+    0 5px 0 #92400e,
+    0 12px 24px -6px rgba(217, 119, 6, 0.68),
+    inset 0 2px 1px rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.playrix-card-inset {
+  background: linear-gradient(180deg, #ffffff 0%, #faf0dd 100%);
+  border: 1.5px solid #e2cfa9;
+  box-shadow:
+    0 3px 0 #d5be96,
+    inset 0 1px 0 #ffffff;
+}
+
+.playrix-btn-green,
+.playrix-btn-amber,
+.playrix-btn-blue,
+.playrix-btn-violet,
+.playrix-btn-red {
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  transition: transform 100ms ease, box-shadow 100ms ease;
+}
+
+.playrix-btn-green::before,
+.playrix-btn-amber::before,
+.playrix-btn-blue::before,
+.playrix-btn-violet::before,
+.playrix-btn-red::before,
+.playrix-square-btn::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 2px;
+  height: 45%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.playrix-btn-green {
+  background: linear-gradient(180deg, #65ea7c 0%, #22c55e 52%, #15803d 100%);
+  border: 2px solid #dcfce7;
+  box-shadow:
+    0 4px 0 #14532d,
+    0 10px 22px -6px rgba(22, 163, 74, 0.55),
+    inset 0 2px 1px rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1.5px 0 rgba(10, 48, 22, 0.7);
+}
+.playrix-btn-green:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #14532d;
+}
+
+.playrix-btn-amber {
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 54%, #b45309 100%);
+  color: #3b1c03;
+  border: 2px solid #fef9c3;
+  box-shadow:
+    0 4px 0 #78350f,
+    0 10px 20px -6px rgba(217, 119, 6, 0.55),
+    inset 0 2px 1px rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.playrix-btn-amber:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #78350f;
+}
+
+.playrix-btn-blue {
+  background: linear-gradient(180deg, #60a5fa 0%, #2563eb 54%, #1d4ed8 100%);
+  border: 2px solid #dbeafe;
+  box-shadow:
+    0 4px 0 #1e3a8a,
+    0 10px 20px -6px rgba(37, 99, 235, 0.55),
+    inset 0 2px 1px rgba(255, 255, 255, 0.7);
+  text-shadow: 0 1.5px 0 rgba(15, 23, 66, 0.65);
+}
+.playrix-btn-blue:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1e3a8a;
+}
+
+.playrix-btn-violet {
+  background: linear-gradient(180deg, #c084fc 0%, #9333ea 54%, #6b21a8 100%);
+  border: 2px solid #f3e8ff;
+  box-shadow:
+    0 4px 0 #4c1d95,
+    0 10px 20px -6px rgba(147, 51, 234, 0.55),
+    inset 0 2px 1px rgba(255, 255, 255, 0.7);
+  text-shadow: 0 1.5px 0 rgba(46, 16, 101, 0.7);
+}
+.playrix-btn-violet:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #4c1d95;
+}
+
+.playrix-btn-red {
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 56%, #9f1239 100%);
+  border: 2px solid #ffe4e6;
+  box-shadow:
+    0 4px 0 #881337,
+    0 10px 18px -6px rgba(225, 29, 72, 0.55),
+    inset 0 2px 1px rgba(255, 255, 255, 0.68);
+  text-shadow: 0 1.5px 0 rgba(76, 5, 25, 0.7);
+}
+.playrix-btn-red:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #881337;
+}
+
+.playrix-hud-pill {
+  background: linear-gradient(180deg, rgba(46, 33, 86, 0.9) 0%, rgba(22, 15, 48, 0.95) 100%);
+  border: 2px solid rgba(246, 210, 139, 0.62);
+  box-shadow:
+    0 3px 0 rgba(12, 7, 26, 0.88),
+    0 8px 18px -6px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(10px);
+}
+
+.playrix-square-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #6b52b5 0%, #442f85 56%, #2c1c61 100%);
+  border: 2.5px solid #f6d28b;
+  box-shadow:
+    0 4px 0 #180e3b,
+    0 12px 22px -6px rgba(0, 0, 0, 0.72),
+    inset 0 2px 1px rgba(255, 250, 230, 0.45);
+  transition: transform 100ms ease, box-shadow 100ms ease;
+}
+.playrix-square-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #180e3b;
+}

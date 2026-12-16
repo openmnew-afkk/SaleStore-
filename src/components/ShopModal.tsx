@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, X } from 'lucide-react';
+import { GameButton, GameModalFrame } from './ui/GamePrimitives';
 import { useGame } from '../context/GameContext';
 import { SHOP_ITEMS, type ShopItem } from '../data/shop';
 import { soundEngine } from '../game/soundEngine';
@@ -40,90 +40,73 @@ export const ShopModal: React.FC<ShopModalProps> = ({
       setFeedback({ type: 'ok', text: res.message || `${item.title} получен!` });
     } else {
       soundEngine.play('invalid');
-      setFeedback({ type: 'err', text: res.error || 'Не удалось выполнить покупку' });
+      setFeedback({
+        type: 'err',
+        text: res.error || 'Не удалось выполнить покупку',
+      });
     }
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-3.5 pt-8 backdrop-blur-md">
-      <div className="game-panel relative flex max-h-[86dvh] w-full max-w-[420px] flex-col rounded-[32px] px-4 pb-4 pt-7">
-        {/* Top Overlapping Sculpted Ribbon */}
-        <div className="pointer-events-none absolute inset-x-0 -top-5 flex justify-center">
-          <div className="game-ribbon text-xs font-black uppercase tracking-wider">
-            <Sparkles className="h-4 w-4" />
-            <span>Магазин STAR NEST</span>
-          </div>
-        </div>
-
-        {/* Glossy Ruby Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Закрыть магазин"
-          className="game-close-btn absolute -right-2 -top-2 z-20"
-        >
-          <X className="h-4 w-4 stroke-[3]" />
-        </button>
-
+    <GameModalFrame title="Магазин STAR NEST" onClose={onClose}>
+      <div className="space-y-3">
         {/* Current Balances Strip */}
         <div className="grid grid-cols-3 gap-2">
-          <div className="game-stat-tile flex items-center justify-center gap-1.5 rounded-2xl py-2">
+          <div className="playrix-card-inset flex items-center justify-center gap-1.5 rounded-2xl py-2">
             <img src="/assets/ui/icon_coin.png" alt="Монеты" className="h-5 w-5 object-contain" />
-            <span className="text-xs font-black text-white">{profile.coins}</span>
+            <span className="text-xs font-black text-[#2C1D48]">{profile.coins}</span>
           </div>
-          <div className="game-stat-tile flex items-center justify-center gap-1.5 rounded-2xl py-2">
+          <div className="playrix-card-inset flex items-center justify-center gap-1.5 rounded-2xl py-2">
             <img src="/assets/ui/icon_star.png" alt="Звёзды" className="h-5 w-5 object-contain" />
-            <span className="text-xs font-black text-[#F6D28B]">{profile.stars}</span>
+            <span className="text-xs font-black text-[#B45309]">{profile.stars}</span>
           </div>
-          <div className="game-stat-tile flex items-center justify-center gap-1.5 rounded-2xl py-2">
+          <div className="playrix-card-inset flex items-center justify-center gap-1.5 rounded-2xl py-2">
             <img src="/assets/ui/icon_heart.png" alt="Жизни" className="h-5 w-5 object-contain" />
-            <span className="text-xs font-black text-rose-200">{profile.lives}/5</span>
+            <span className="text-xs font-black text-rose-600">{profile.lives}/5</span>
           </div>
         </div>
 
-        {/* Currency Switcher Tabs */}
-        <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-black/45 p-1">
-          <button
+        {/* Glossy Tab Switcher */}
+        <div className="grid grid-cols-2 gap-2">
+          <GameButton
             type="button"
+            variant={tab === 'coins' ? 'amber' : 'blue'}
             onClick={() => {
               soundEngine.play('ui_click');
               setTab('coins');
               setFeedback(null);
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black transition-all ${
-              tab === 'coins'
-                ? 'game-btn-gold'
-                : 'text-white/75 hover:text-white'
+            className={`flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-black ${
+              tab === 'coins' ? '' : 'opacity-65'
             }`}
           >
             <img src="/assets/ui/icon_coin.png" alt="Монеты" className="h-4 w-4 object-contain" />
             <span>За монеты</span>
-          </button>
+          </GameButton>
 
-          <button
+          <GameButton
             type="button"
+            variant={tab === 'stars' ? 'violet' : 'blue'}
             onClick={() => {
               soundEngine.play('ui_click');
               setTab('stars');
               setFeedback(null);
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black transition-all ${
-              tab === 'stars'
-                ? 'game-btn-violet'
-                : 'text-white/75 hover:text-white'
+            className={`flex items-center justify-center gap-1 rounded-2xl py-2 text-xs font-black ${
+              tab === 'stars' ? '' : 'opacity-65'
             }`}
           >
             <span>⭐ Telegram Stars</span>
-          </button>
+          </GameButton>
         </div>
 
         {/* Feedback Toast */}
         {feedback && (
           <div
-            className={`mt-2.5 rounded-2xl border px-3 py-2 text-center text-xs font-extrabold ${
+            className={`rounded-2xl border px-3 py-2 text-center text-xs font-extrabold ${
               feedback.type === 'ok'
-                ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-                : 'border-rose-400/50 bg-rose-500/20 text-rose-200'
+                ? 'border-emerald-300 bg-emerald-100 text-emerald-800'
+                : 'border-rose-300 bg-rose-100 text-rose-800'
             }`}
           >
             {feedback.text}
@@ -131,7 +114,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
         )}
 
         {/* Shop Cards */}
-        <div className="mt-3 flex-1 space-y-2.5 overflow-y-auto pr-0.5 no-scrollbar">
+        <div className="space-y-2.5">
           {visibleItems.map((item) => {
             const isBusy = busyId === item.id;
             const isStars = item.currency === 'stars';
@@ -139,10 +122,10 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             return (
               <div
                 key={item.id}
-                className="game-stat-tile flex items-center justify-between gap-2.5 rounded-2xl p-3"
+                className="playrix-card-inset flex items-center justify-between gap-2.5 rounded-2xl p-3"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#F6D28B]/35 bg-black/40">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#E2CFA9] bg-[#F5E8CE]">
                     <img
                       src={item.icon}
                       alt={item.title}
@@ -151,28 +134,27 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <h3 className="truncate text-xs font-black text-white">
+                      <h3 className="truncate text-xs font-black text-[#2C1D48]">
                         {item.title}
                       </h3>
                       {item.badge && (
-                        <span className="rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-1.5 py-0.5 text-[9px] font-black uppercase text-[#241202]">
+                        <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-[#3B1C03]">
                           {item.badge}
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-white/75">
+                    <p className="mt-0.5 line-clamp-2 text-[10px] font-semibold leading-snug text-[#6E5C8A]">
                       {item.subtitle}
                     </p>
                   </div>
                 </div>
 
-                <button
+                <GameButton
                   type="button"
                   disabled={Boolean(busyId)}
+                  variant={isStars ? 'violet' : 'amber'}
                   onClick={() => void handleBuy(item)}
-                  className={`flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-xs font-black disabled:opacity-60 ${
-                    isStars ? 'game-btn-violet' : 'game-btn-gold'
-                  }`}
+                  className="flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-xs font-black disabled:opacity-60"
                 >
                   {isBusy ? (
                     <span>...</span>
@@ -188,18 +170,18 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                       />
                     </>
                   )}
-                </button>
+                </GameButton>
               </div>
             );
           })}
 
           {tab === 'stars' && !isTelegram && (
-            <p className="rounded-2xl border border-white/10 bg-black/35 p-2.5 text-center text-[10px] leading-relaxed text-white/70">
-              Оплата в Telegram Stars открывается в официальном приложении Telegram и мгновенно зачисляет награды в облачный профиль.
+            <p className="playrix-card-inset rounded-2xl p-2.5 text-center text-[10px] font-bold leading-relaxed text-[#6E5C8A]">
+              Оплата в Telegram Stars открывается в приложении Telegram и мгновенно зачисляет награды в облачный профиль.
             </p>
           )}
         </div>
       </div>
-    </div>
+    </GameModalFrame>
   );
 };

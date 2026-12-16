@@ -59,6 +59,7 @@ export interface FurnitureStyleOption {
   accentHex: string;
   costStars: number;
   altCoins: number;
+  spriteUrl?: string;
 }
 
 export interface RoomSlotBlueprint {
