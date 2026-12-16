@@ -2,17 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Check,
-  Coins,
-  Hammer,
-  Hand,
-  Heart,
   HelpCircle,
-  Home,
   Play,
   RotateCcw,
-  Shuffle,
   Sparkles,
-  Star,
   X,
 } from 'lucide-react';
 import { Match3TutorialModal } from './Match3TutorialModal';
@@ -47,25 +40,25 @@ const BOOSTER_BUTTONS: Array<{
   id: InGameBoosterType;
   label: string;
   hint: string;
-  Icon: React.ComponentType<{ className?: string }>;
+  iconSrc: string;
 }> = [
   {
     id: 'hammer',
     label: 'Молоток',
     hint: 'Нажмите на любую клетку, чтобы разбить её',
-    Icon: Hammer,
+    iconSrc: '/assets/ui/icon_hammer.png',
   },
   {
     id: 'glove',
     label: 'Перчатка',
     hint: 'Поменяйте местами любые 2 соседние фишки без траты хода',
-    Icon: Hand,
+    iconSrc: '/assets/ui/icon_glove.png',
   },
   {
     id: 'shuffle',
     label: 'Микс',
     hint: 'Перемешивает кристаллы на поле',
-    Icon: Shuffle,
+    iconSrc: '/assets/ui/icon_shuffle.png',
   },
 ];
 
@@ -439,7 +432,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
       {/* Blurred Active Mansion Backdrop */}
       <div
         className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25 blur-xl"
-        style={{ backgroundImage: "url('/assets/rooms/living_room/neo.jpg')" }}
+        style={{ backgroundImage: "url('/assets/rooms/living_room/cabin_after_v2.jpg')" }}
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0D0A1A]/85 via-[#0D0A1A]/65 to-[#0D0A1A]/95" />
 
@@ -483,7 +476,11 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               </div>
 
               <div className="flex items-center gap-1 text-[11px] font-extrabold text-[#F6D28B]">
-                <Star className="h-3.5 w-3.5 fill-[#F6D28B]" />
+                <img
+                  src="/assets/ui/icon_star.png"
+                  alt="Звёзды"
+                  className="h-4 w-4 object-contain"
+                />
                 <span>+{levelConfig.rewardStars}</span>
               </div>
             </div>
@@ -611,7 +608,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
 
         {/* Bottom In-Game Boosters Dock */}
         <footer className="mt-2 grid grid-cols-3 gap-2">
-          {BOOSTER_BUTTONS.map(({ id, label, Icon }) => {
+          {BOOSTER_BUTTONS.map(({ id, label, iconSrc }) => {
             const count = profile.boosters_json[id] ?? 0;
             const isSelected = hud.activeTool === id;
             const usable = count > 0 || isAdmin;
@@ -621,17 +618,21 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                 key={id}
                 type="button"
                 onClick={() => handleBoosterClick(id)}
-                className={`relative flex items-center justify-center gap-2 rounded-2xl border px-2.5 py-2.5 text-xs font-extrabold transition-all active:scale-95 ${
+                className={`game-btn-dock relative flex items-center justify-center gap-1.5 rounded-2xl px-2 py-2.5 text-xs font-extrabold ${
                   isSelected
-                    ? 'border-[#F6D28B] bg-[#F6D28B]/25 text-[#F6D28B] shadow-[0_0_20px_rgba(246,210,139,0.35)]'
+                    ? '!border-[#F6D28B] !bg-[#3D286B] text-[#F6D28B] shadow-[0_0_20px_rgba(246,210,139,0.45)]'
                     : usable
-                    ? 'aura-card text-white'
-                    : 'aura-card opacity-55 text-[var(--aura-muted)]'
+                    ? 'text-white'
+                    : 'opacity-55 text-[var(--aura-muted)]'
                 }`}
               >
-                <Icon className="h-4 w-4 text-[#F6D28B]" />
-                <span>{label}</span>
-                <span className="rounded-full bg-black/50 px-1.5 py-0.5 text-[10px] font-black text-[#F6D28B]">
+                <img
+                  src={iconSrc}
+                  alt={label}
+                  className="h-6 w-6 shrink-0 object-contain drop-shadow"
+                />
+                <span className="truncate">{label}</span>
+                <span className="rounded-full bg-black/45 px-1.5 py-0.5 text-[10px] font-black text-[#F6D28B]">
                   {count > 0 ? count : isAdmin ? '∞' : '0'}
                 </span>
               </button>
@@ -644,11 +645,19 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
       {endReward && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-5 backdrop-blur-md">
           <div className="aura-card-gold w-full max-w-[360px] space-y-4 rounded-[30px] p-6 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#FFF0C2] to-[#D49B45] text-[#1F1406] shadow-xl">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#FFF0C2]/25 to-[#D49B45]/30 ring-2 ring-[#F6D28B]/40 shadow-xl">
               {endReward.won ? (
-                <Sparkles className="h-8 w-8" />
+                <img
+                  src="/assets/ui/icon_star.png"
+                  alt="Победа"
+                  className="h-11 w-11 object-contain drop-shadow"
+                />
               ) : (
-                <Heart className="h-8 w-8 fill-rose-600 text-rose-600" />
+                <img
+                  src="/assets/ui/icon_heart.png"
+                  alt="Жизнь"
+                  className="h-11 w-11 object-contain drop-shadow"
+                />
               )}
             </div>
 
@@ -666,8 +675,12 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
             {endReward.won && (
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-2xl border border-[#F6D28B]/30 bg-black/35 p-3">
-                  <div className="flex items-center justify-center gap-1 text-lg font-black text-[#F6D28B]">
-                    <Star className="h-5 w-5 fill-[#F6D28B]" />
+                  <div className="flex items-center justify-center gap-1.5 text-lg font-black text-[#F6D28B]">
+                    <img
+                      src="/assets/ui/icon_star.png"
+                      alt="Звёзды"
+                      className="h-5 w-5 object-contain"
+                    />
                     <span>+{endReward.starsEarned}</span>
                   </div>
                   <p className="mt-0.5 text-[10px] font-semibold text-[var(--aura-muted)]">
@@ -676,8 +689,12 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                 </div>
 
                 <div className="rounded-2xl border border-[#F6D28B]/30 bg-black/35 p-3">
-                  <div className="flex items-center justify-center gap-1 text-lg font-black text-[#F6D28B]">
-                    <Coins className="h-5 w-5" />
+                  <div className="flex items-center justify-center gap-1.5 text-lg font-black text-[#F6D28B]">
+                    <img
+                      src="/assets/ui/icon_coin.png"
+                      alt="Монеты"
+                      className="h-5 w-5 object-contain"
+                    />
                     <span>+{endReward.coinsEarned}</span>
                   </div>
                   <p className="mt-0.5 text-[10px] font-semibold text-[var(--aura-muted)]">
@@ -687,12 +704,12 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               </div>
             )}
 
-            <div className="space-y-2 pt-1">
+            <div className="space-y-2.5 pt-1">
               {endReward.won ? (
                 <button
                   type="button"
                   onClick={() => void handleNextLevel()}
-                  className="aura-gold-pill flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black transition-transform active:scale-95"
+                  className="game-btn-play flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black"
                 >
                   <Play className="h-4 w-4 fill-current" />
                   <span>Уровень {levelConfig.level + 1}</span>
@@ -701,7 +718,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleRetry()}
-                  className="aura-gold-pill flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black transition-transform active:scale-95"
+                  className="game-btn-gold flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black"
                 >
                   <RotateCcw className="h-4 w-4" />
                   <span>Попробовать снова</span>
@@ -711,9 +728,13 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               <button
                 type="button"
                 onClick={onExitToLobby}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 py-3 text-xs font-extrabold text-white transition-transform active:scale-95"
+                className="game-btn-dock flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-extrabold text-white"
               >
-                <Home className="h-4 w-4 text-[#F6D28B]" />
+                <img
+                  src="/assets/ui/icon_rooms.png"
+                  alt="На базу"
+                  className="h-5 w-5 object-contain"
+                />
                 <span>На базу</span>
               </button>
             </div>
@@ -735,7 +756,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setShowQuitConfirm(false)}
-                className="aura-gold-pill rounded-2xl py-2.5 text-xs font-black active:scale-95"
+                className="game-btn-play rounded-2xl py-2.5 text-xs font-black"
               >
                 Играть
               </button>

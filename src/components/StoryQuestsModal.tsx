@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Hammer, Play, Sparkles, Star, X } from 'lucide-react';
+import { CheckCircle2, Play, Sparkles, X } from 'lucide-react';
 import { getCharacterById } from '../data/characters';
 import type {
   RoomBlueprint,
@@ -112,7 +112,11 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
                     {done ? (
                       <CheckCircle2 className="h-5 w-5" />
                     ) : (
-                      <Hammer className="h-4 w-4" />
+                      <img
+                        src="/assets/ui/icon_hammer.png"
+                        alt="Ремонт"
+                        className="h-5 w-5 object-contain"
+                      />
                     )}
                   </div>
                   <div className="min-w-0">
@@ -139,22 +143,31 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectSlotToRenovate(slot)}
-                    className="aura-gold-pill inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-black active:scale-95"
+                    className="game-btn-gold inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-black"
                   >
                     <span>Починить</span>
                     <span className="inline-flex items-center gap-0.5">
                       {cost}
-                      <Star className="h-3 w-3 fill-current" />
+                      <img
+                        src="/assets/ui/icon_star.png"
+                        alt="★"
+                        className="h-3.5 w-3.5 object-contain"
+                      />
                     </span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={onPlayMatch3}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#F6D28B]/40 bg-[#F6D28B]/15 px-3 py-1.5 text-[11px] font-extrabold text-[#F6D28B] active:scale-95"
+                    className="game-btn-play inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-black"
                   >
                     <Play className="h-3 w-3 fill-current" />
-                    <span>Добыть ⭐</span>
+                    <span>Добыть</span>
+                    <img
+                      src="/assets/ui/icon_star.png"
+                      alt="★"
+                      className="h-3.5 w-3.5 object-contain"
+                    />
                   </button>
                 )}
               </div>

@@ -5,18 +5,18 @@ import type {
 } from '../types/game';
 
 export const MATCH3_SPRITES: Match3SpriteItem[] = [
-  { id: 'gem_red', label: 'Космо-рубин', kind: 'gem', src: '/assets/match3/gem_red.png' },
-  { id: 'gem_gold', label: 'Звезда Солы', kind: 'gem', src: '/assets/match3/gem_gold.png' },
-  { id: 'gem_green', label: 'Био-изумруд', kind: 'gem', src: '/assets/match3/gem_green.png' },
-  { id: 'gem_blue', label: 'Сапфир-орб', kind: 'gem', src: '/assets/match3/gem_blue.png' },
-  { id: 'gem_purple', label: 'Кристалл Брона', kind: 'gem', src: '/assets/match3/gem_purple.png' },
-  { id: 'gem_pink', label: 'Жемчуг туманности', kind: 'gem', src: '/assets/match3/gem_pink.png' },
-  { id: 'booster_rocket', label: 'Плазма-ракета', kind: 'booster', src: '/assets/match3/booster_rocket.png' },
-  { id: 'booster_bomb', label: 'Грави-бомба', kind: 'booster', src: '/assets/match3/booster_bomb.png' },
-  { id: 'booster_rainbow', label: 'Чёрная призма', kind: 'booster', src: '/assets/match3/booster_rainbow.png' },
-  { id: 'booster_plane', label: 'Мини-дрон', kind: 'booster', src: '/assets/match3/booster_plane.png' },
-  { id: 'blocker_ice', label: 'Крио-лёд', kind: 'blocker', src: '/assets/match3/blocker_ice.png' },
-  { id: 'blocker_crate', label: 'Космо-ящик', kind: 'blocker', src: '/assets/match3/blocker_crate.png' },
+  { id: 'gem_red', label: 'Космо-рубин', kind: 'gem', src: '/assets/match3/star_gem_red.png' },
+  { id: 'gem_gold', label: 'Звезда Солы', kind: 'gem', src: '/assets/match3/star_gem_gold.png' },
+  { id: 'gem_green', label: 'Био-изумруд', kind: 'gem', src: '/assets/match3/star_gem_green.png' },
+  { id: 'gem_blue', label: 'Сапфир-орб', kind: 'gem', src: '/assets/match3/star_gem_blue.png' },
+  { id: 'gem_purple', label: 'Кристалл Брона', kind: 'gem', src: '/assets/match3/star_gem_purple.png' },
+  { id: 'gem_pink', label: 'Жемчуг туманности', kind: 'gem', src: '/assets/match3/star_gem_pink.png' },
+  { id: 'booster_rocket', label: 'Плазма-ракета', kind: 'booster', src: '/assets/match3/star_booster_rocket.png' },
+  { id: 'booster_bomb', label: 'Грави-бомба', kind: 'booster', src: '/assets/match3/star_booster_bomb.png' },
+  { id: 'booster_rainbow', label: 'Чёрная призма', kind: 'booster', src: '/assets/match3/star_booster_rainbow.png' },
+  { id: 'booster_plane', label: 'Мини-дрон', kind: 'booster', src: '/assets/match3/star_booster_plane.png' },
+  { id: 'blocker_ice', label: 'Крио-лёд', kind: 'blocker', src: '/assets/match3/star_blocker_ice.png' },
+  { id: 'blocker_crate', label: 'Космо-ящик', kind: 'blocker', src: '/assets/match3/star_blocker_crate.png' },
 ];
 
 function makeThreeStyles(
@@ -59,9 +59,9 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
     title: 'Звёздная Каюта',
     subtitle: 'Главный отсек корабля Солы, Квинта и Брона после посадки',
     unlockRequirementText: 'Открыта с начала полёта',
-    beforeImage: '/assets/rooms/living_room/before.jpg',
+    beforeImage: '/assets/rooms/living_room/cabin_before_v2.jpg',
     afterImages: {
-      neo: '/assets/rooms/living_room/neo.jpg',
+      neo: '/assets/rooms/living_room/cabin_after_v2.jpg',
     },
     slots: [
       { id: 'floor', title: 'Голо-пол отсека', order: 1, styles: makeThreeStyles('floor', 1, 250) },

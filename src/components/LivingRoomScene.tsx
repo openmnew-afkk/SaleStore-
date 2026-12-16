@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { SQUAD_HEROES, type CharacterProfile } from '../data/characters';
+import { ALIEN_PETS, SQUAD_HEROES, type CharacterProfile } from '../data/characters';
 import { soundEngine } from '../game/soundEngine';
 import { hapticImpact } from '../lib/telegram';
 import type { RoomBlueprint, RoomSlotBlueprint, RoomStateRecord } from '../types/game';
@@ -24,13 +24,13 @@ interface ZoneSpot {
 }
 
 const ZONE_SPOTS: Record<string, ZoneSpot> = {
-  chandelier: { id: 'chandelier', nx: 0.5, ny: 0.16, rx: 0.25, ry: 0.15 },
-  window: { id: 'window', nx: 0.23, ny: 0.36, rx: 0.23, ry: 0.24 },
-  walls: { id: 'walls', nx: 0.52, ny: 0.3, rx: 0.36, ry: 0.26 },
-  fireplace: { id: 'fireplace', nx: 0.77, ny: 0.49, rx: 0.23, ry: 0.23 },
-  sofa: { id: 'sofa', nx: 0.49, ny: 0.6, rx: 0.29, ry: 0.18 },
-  rug: { id: 'rug', nx: 0.49, ny: 0.75, rx: 0.32, ry: 0.16 },
-  floor: { id: 'floor', nx: 0.5, ny: 0.87, rx: 0.48, ry: 0.19 },
+  chandelier: { id: 'chandelier', nx: 0.5, ny: 0.17, rx: 0.24, ry: 0.14 },
+  window: { id: 'window', nx: 0.22, ny: 0.41, rx: 0.22, ry: 0.22 },
+  walls: { id: 'walls', nx: 0.54, ny: 0.34, rx: 0.36, ry: 0.22 },
+  fireplace: { id: 'fireplace', nx: 0.75, ny: 0.47, rx: 0.22, ry: 0.24 },
+  sofa: { id: 'sofa', nx: 0.37, ny: 0.61, rx: 0.25, ry: 0.16 },
+  rug: { id: 'rug', nx: 0.62, ny: 0.72, rx: 0.32, ry: 0.16 },
+  floor: { id: 'floor', nx: 0.48, ny: 0.88, rx: 0.48, ry: 0.18 },
   tiles: { id: 'tiles', nx: 0.5, ny: 0.87, rx: 0.48, ry: 0.19 },
   dome: { id: 'dome', nx: 0.5, ny: 0.16, rx: 0.26, ry: 0.16 },
   bed: { id: 'bed', nx: 0.49, ny: 0.6, rx: 0.3, ry: 0.19 },
@@ -54,11 +54,13 @@ interface WalkingActor {
   waitTimer: number;
   walkPhase: number;
   hopTimer: number;
+  facingLeft: boolean;
   quoteIndex: number;
   speechText: string | null;
   speechTimer: number;
   screenX: number;
   screenY: number;
+  spriteH: number;
 }
 
 interface SceneParticle {
@@ -138,6 +140,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   const afterImgRef = useRef<HTMLImageElement | null>(null);
   const compositeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const avatarCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const fullBodyCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
   const cameraRef = useRef({
     panNorm: 0.5, // 0..1 horizontal scroll
@@ -150,22 +153,28 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   });
 
   const actorsRef = useRef<WalkingActor[]>(
-    SQUAD_HEROES.map((char, idx) => ({
-      char,
-      xNorm: 0.25 + idx * 0.25,
-      yNorm: idx === 1 ? 0.67 : 0.73,
-      targetX: 0.25 + idx * 0.25,
-      targetY: idx === 1 ? 0.67 : 0.73,
-      speed: 0.045 + idx * 0.008,
-      waitTimer: 0.8 + idx * 1.1,
-      walkPhase: idx * 2,
-      hopTimer: 0,
-      quoteIndex: 0,
-      speechText: idx === 0 ? char.lobbyQuotes[0] : null,
-      speechTimer: idx === 0 ? 4.2 : 0,
-      screenX: 0,
-      screenY: 0,
-    }))
+    [...SQUAD_HEROES, ...ALIEN_PETS].map((char, idx) => {
+      const startX = [0.42, 0.24, 0.64, 0.78, 0.32][idx] ?? 0.5;
+      const startY = [0.79, 0.76, 0.78, 0.83, 0.84][idx] ?? 0.79;
+      return {
+        char,
+        xNorm: startX,
+        yNorm: startY,
+        targetX: startX,
+        targetY: startY,
+        speed: char.group === 'pet' ? 0.056 : 0.042 + idx * 0.005,
+        waitTimer: 0.7 + idx * 0.9,
+        walkPhase: idx * 1.7,
+        hopTimer: 0,
+        facingLeft: idx % 2 === 1,
+        quoteIndex: 0,
+        speechText: idx === 0 ? char.lobbyQuotes[0] : null,
+        speechTimer: idx === 0 ? 4.2 : 0,
+        screenX: 0,
+        screenY: 0,
+        spriteH: char.group === 'pet' ? 88 : 138,
+      };
+    })
   );
 
   const particlesRef = useRef<SceneParticle[]>(
@@ -296,10 +305,10 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     cctx.drawImage(overlayCanvas, 0, 0);
   };
 
-  // Load room art & character avatars
+  // Load room art & character full-body / avatar sprites
   useEffect(() => {
-    const beforeSrc = room.beforeImage || '/assets/rooms/living_room/before.jpg';
-    const afterSrc = room.afterImages?.neo || '/assets/rooms/living_room/neo.jpg';
+    const beforeSrc = room.beforeImage || '/assets/rooms/living_room/cabin_before_v2.jpg';
+    const afterSrc = room.afterImages?.neo || '/assets/rooms/living_room/cabin_after_v2.jpg';
 
     let mounted = true;
 
@@ -318,11 +327,16 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       rebuildComposite();
     });
 
-    for (const hero of SQUAD_HEROES) {
-      if (hero.avatar && !avatarCacheRef.current.has(hero.id)) {
+    for (const actorChar of [...SQUAD_HEROES, ...ALIEN_PETS]) {
+      if (actorChar.avatar && !avatarCacheRef.current.has(actorChar.id)) {
         const av = new Image();
-        av.src = hero.avatar;
-        avatarCacheRef.current.set(hero.id, av);
+        av.src = actorChar.avatar;
+        avatarCacheRef.current.set(actorChar.id, av);
+      }
+      if (actorChar.fullBodySprite && !fullBodyCacheRef.current.has(actorChar.id)) {
+        const fb = new Image();
+        fb.src = actorChar.fullBodySprite;
+        fullBodyCacheRef.current.set(actorChar.id, fb);
       }
     }
 
@@ -476,15 +490,18 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
         if (dist > 0.01) {
           const step = Math.min(dist, actor.speed * dt);
+          if (Math.abs(dx) > 0.002) {
+            actor.facingLeft = dx < 0;
+          }
           actor.xNorm += (dx / dist) * step;
           actor.yNorm += (dy / dist) * step;
-          actor.walkPhase += dt * 9;
+          actor.walkPhase += dt * (actor.char.group === 'pet' ? 11.5 : 8.5);
         } else {
           actor.waitTimer -= dt;
           if (actor.waitTimer <= 0) {
-            actor.targetX = 0.18 + Math.random() * 0.64;
-            actor.targetY = 0.66 + Math.random() * 0.13;
-            actor.waitTimer = 2.4 + Math.random() * 3.0;
+            actor.targetX = 0.16 + Math.random() * 0.68;
+            actor.targetY = 0.73 + Math.random() * 0.12;
+            actor.waitTimer = 2.2 + Math.random() * 2.8;
             if (!actor.speechText && Math.random() < 0.35) {
               actor.speechText =
                 actor.char.lobbyQuotes[
@@ -574,96 +591,153 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         ctx.restore();
       }
 
-      // 3. Draw Walking Heroes sorted by Y depth
+      // 3. Draw Walking Full-Body Heroes & Pets sorted by Y depth
       const sortedActors = [...actorsRef.current].sort(
         (a, b) => a.yNorm - b.yNorm
       );
       for (const actor of sortedActors) {
         const ax = originX + actor.xNorm * drawW;
+        const footY = originY + actor.yNorm * drawH;
         const isMoving =
           Math.hypot(actor.targetX - actor.xNorm, actor.targetY - actor.yNorm) >
           0.01;
         const bob = isMoving ? Math.abs(Math.sin(actor.walkPhase)) * 5 : 0;
         const hop =
           actor.hopTimer > 0
-            ? Math.sin((actor.hopTimer / 0.45) * Math.PI) * 18
+            ? Math.sin((actor.hopTimer / 0.45) * Math.PI) * 20
             : 0;
-        const ay = originY + actor.yNorm * drawH - bob - hop;
-        actor.screenX = ax;
-        actor.screenY = ay;
 
-        const r = actor.char.id === 'bron' ? 28 : actor.char.id === 'sola' ? 26 : 24;
+        const baseRatio =
+          actor.char.id === 'sola'
+            ? 0.158
+            : actor.char.id === 'bron'
+            ? 0.152
+            : actor.char.id === 'kvint'
+            ? 0.128
+            : actor.char.id === 'lumi'
+            ? 0.088
+            : 0.092;
+        const depthScale = Math.max(
+          0.84,
+          Math.min(1.16, 0.86 + ((actor.yNorm - 0.72) / 0.14) * 0.28)
+        );
+        const fullImg = fullBodyCacheRef.current.get(actor.char.id);
+        const hasFullBody = Boolean(
+          fullImg && fullImg.complete && fullImg.naturalWidth > 0 && fullImg.naturalHeight > 0
+        );
+        const spriteH = Math.round(drawH * baseRatio * depthScale);
+        const aspect = hasFullBody
+          ? fullImg!.naturalWidth / fullImg!.naturalHeight
+          : 0.65;
+        const spriteW = Math.round(spriteH * aspect);
+        const liftedFootY = footY - bob - hop;
+
+        actor.screenX = ax;
+        actor.screenY = liftedFootY - spriteH * 0.5;
+        actor.spriteH = spriteH;
 
         ctx.save();
-        // Ground contact shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+        // Ground contact shadow anchored at actual floor position
+        const shadowScale = Math.max(0.55, 1 - hop / 48);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.46)';
         ctx.beginPath();
         ctx.ellipse(
           ax,
-          originY + actor.yNorm * drawH + r + 4,
-          r * 0.9,
-          r * 0.3,
+          footY + 2,
+          Math.max(18, spriteW * 0.44) * shadowScale,
+          Math.max(6, spriteW * 0.14) * shadowScale,
           0,
           0,
           Math.PI * 2
         );
         ctx.fill();
 
-        // Glowing halo
-        const glow = ctx.createRadialGradient(ax, ay, r * 0.4, ax, ay, r * 1.45);
-        glow.addColorStop(0, `${actor.char.accentHex}66`);
+        // Subtle aura under feet
+        const glow = ctx.createRadialGradient(
+          ax,
+          liftedFootY - spriteH * 0.35,
+          spriteW * 0.15,
+          ax,
+          liftedFootY - spriteH * 0.35,
+          Math.max(spriteW, spriteH) * 0.7
+        );
+        glow.addColorStop(0, `${actor.char.accentHex}38`);
         glow.addColorStop(1, `${actor.char.accentHex}00`);
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(ax, ay, r * 1.45, 0, Math.PI * 2);
+        ctx.arc(
+          ax,
+          liftedFootY - spriteH * 0.35,
+          Math.max(spriteW, spriteH) * 0.7,
+          0,
+          Math.PI * 2
+        );
         ctx.fill();
 
-        // Character avatar token with subtle walk sway
-        ctx.save();
-        ctx.translate(ax, ay);
-        if (isMoving) {
-          ctx.rotate(Math.sin(actor.walkPhase) * 0.06);
+        if (hasFullBody && fullImg) {
+          ctx.save();
+          ctx.translate(ax, liftedFootY);
+          if (actor.facingLeft) {
+            ctx.scale(-1, 1);
+          }
+          if (isMoving) {
+            ctx.rotate(Math.sin(actor.walkPhase) * 0.045);
+          }
+          const breatheY =
+            1 +
+            Math.sin(tSec * 2.8 + actor.walkPhase) * (isMoving ? 0.025 : 0.015);
+          const drawSpriteH = spriteH * breatheY;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 4;
+          ctx.drawImage(fullImg, -spriteW / 2, -drawSpriteH, spriteW, drawSpriteH);
+          ctx.restore();
+        } else {
+          // Fallback token while sprite downloads
+          const r = 24;
+          ctx.save();
+          ctx.translate(ax, liftedFootY - r);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#140E28';
+          ctx.fill();
+          ctx.save();
+          ctx.clip();
+          const avImg = avatarCacheRef.current.get(actor.char.id);
+          if (avImg && avImg.complete) {
+            ctx.drawImage(avImg, -r, -r, r * 2, r * 2);
+          }
+          ctx.restore();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = actor.char.accentHex;
+          ctx.stroke();
+          ctx.restore();
         }
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fillStyle = '#140E28';
-        ctx.fill();
-        ctx.save();
-        ctx.clip();
-        const avImg = avatarCacheRef.current.get(actor.char.id);
-        if (avImg && avImg.complete) {
-          ctx.drawImage(avImg, -r, -r, r * 2, r * 2);
-        }
-        ctx.restore();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = actor.char.accentHex;
-        ctx.stroke();
-        ctx.restore();
 
-        // Name pill beneath hero
-        ctx.font = '800 10px Inter, sans-serif';
-        const nameW = ctx.measureText(actor.char.name).width + 14;
-        drawRoundedBubble(ctx, ax - nameW / 2, ay + r - 3, nameW, 17, 8);
-        ctx.fillStyle = 'rgba(13, 10, 26, 0.88)';
+        // Compact floating name pill just below character feet
+        ctx.font = '800 9.5px Inter, sans-serif';
+        const nameW = ctx.measureText(actor.char.name).width + 12;
+        drawRoundedBubble(ctx, ax - nameW / 2, footY + 5, nameW, 15, 7.5);
+        ctx.fillStyle = 'rgba(13, 10, 26, 0.82)';
         ctx.fill();
-        ctx.strokeStyle = `${actor.char.accentHex}88`;
+        ctx.strokeStyle = `${actor.char.accentHex}75`;
         ctx.lineWidth = 1;
         ctx.stroke();
         ctx.fillStyle = '#FFFFFF';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(actor.char.name, ax, ay + r + 5.5);
+        ctx.fillText(actor.char.name, ax, footY + 12.5);
 
-        // Comic speech bubble above hero
+        // Comic speech bubble above head
         if (actor.speechText) {
           ctx.font = '700 11px Inter, sans-serif';
-          const lines = wrapTextLines(ctx, actor.speechText, 152);
+          const lines = wrapTextLines(ctx, actor.speechText, 156);
           const lineH = 14;
           const bw =
             Math.max(...lines.map((ln) => ctx.measureText(ln).width)) + 20;
           const bh = lines.length * lineH + 14;
           const bx = Math.max(10, Math.min(viewW - bw - 10, ax - bw / 2));
-          const by = Math.max(82, ay - r - bh - 12);
+          const by = Math.max(82, liftedFootY - spriteH - bh - 10);
 
           ctx.globalAlpha = Math.min(1, actor.speechTimer * 1.5);
           drawRoundedBubble(ctx, bx, by, bw, bh, 12);
@@ -810,7 +884,10 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
       // 2. Check walking heroes tap reaction
       for (const actor of actorsRef.current) {
-        if (Math.hypot(tx - actor.screenX, ty - actor.screenY) <= 36) {
+        if (
+          Math.abs(tx - actor.screenX) <= 38 &&
+          Math.abs(ty - actor.screenY) <= Math.max(42, actor.spriteH * 0.55)
+        ) {
           soundEngine.play('ui_click');
           hapticImpact('light', latestPropsRef.current.hapticsEnabled);
           actor.hopTimer = 0.42;

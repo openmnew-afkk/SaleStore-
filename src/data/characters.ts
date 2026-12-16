@@ -18,6 +18,7 @@ export interface CharacterProfile {
   accentHex: string;
   badgeText: string;
   avatar?: string;
+  fullBodySprite?: string;
   unlocked: boolean;
   unlockHint: string;
   bio: string;
@@ -36,6 +37,7 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     accentHex: '#F6D28B',
     badgeText: 'Капитан',
     avatar: '/assets/characters/sola_avatar.jpg',
+    fullBodySprite: '/assets/characters/sola_full.png',
     unlocked: true,
     unlockHint: 'С вами с первого дня миссии',
     bio: 'Мудрая трёхглазая предводительница экипажа. Видит идеальную планировку каюты на три хода вперёд.',
@@ -66,6 +68,7 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     accentHex: '#FF7A59',
     badgeText: 'Изобретатель',
     avatar: '/assets/characters/kvint_avatar.jpg',
+    fullBodySprite: '/assets/characters/kvint_full.png',
     unlocked: true,
     unlockHint: 'Всегда под рукой на мостике',
     bio: 'Энергичный коралловый гений с четырьмя руками и голографическим нимбом. Обожает плазма-ракеты и взрывы комбо.',
@@ -96,6 +99,7 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     accentHex: '#A78BFA',
     badgeText: 'Защитник',
     avatar: '/assets/characters/bron_avatar.jpg',
+    fullBodySprite: '/assets/characters/bron_full.png',
     unlocked: true,
     unlockHint: 'Надёжная опора команды',
     bio: 'Огромное доброе сердце, крепкая броня и светящийся кристальный ирокез. Ломает космические ящики одним взглядом.',
@@ -125,8 +129,10 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     group: 'pet',
     accentHex: '#2DD4BF',
     badgeText: 'Питомец · Кот',
-    unlocked: false,
-    unlockHint: 'Прилетит на базу с обновлением 3D-арта в Nano Banana',
+    avatar: '/assets/characters/lumi_avatar.jpg',
+    fullBodySprite: '/assets/characters/lumi_full.png',
+    unlocked: true,
+    unlockHint: 'Гуляет по Звёздной Каюте и ловит сны',
     bio: 'Изящный инопланетный кот с бирюзовой шерстью, светящимися антеннками на ушах и хвостом, оставляющим звёздную пыль.',
     lobbyQuotes: [
       'Мрр-бип! Если поставите мягкий диван-облако, я точно на нём усну.',
@@ -143,8 +149,10 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     group: 'pet',
     accentHex: '#38BDF8',
     badgeText: 'Питомец · Пёс',
-    unlocked: false,
-    unlockHint: 'Откроется после установки зоны лежанки и нового 3D-арта',
+    avatar: '/assets/characters/komet_avatar.jpg',
+    fullBodySprite: '/assets/characters/komet_full.png',
+    unlocked: true,
+    unlockHint: 'Носится по голо-полу и заряжает команду позитивом',
     bio: 'Весёлый щенок из созвездия Пса: носится по невесомости, приносит Брону космические палки и заряжает кристаллы радостью.',
     lobbyQuotes: [
       'Гав-вжух! Уже не терпится попрыгать по новому голо-полу!',

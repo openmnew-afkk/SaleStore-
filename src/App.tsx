@@ -1,15 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
-  ClipboardList,
-  Coins,
   Crown,
-  Heart,
-  Home,
   Lock,
   Play,
-  Star,
-  Users,
   X,
 } from 'lucide-react';
 import { LivingRoomScene } from './components/LivingRoomScene';
@@ -210,8 +204,12 @@ const StarNestGame: React.FC = () => {
 
         {/* Resources Strip */}
         <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
-          <div className="aura-card flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-extrabold text-rose-300">
-            <Heart className="h-3.5 w-3.5 fill-rose-400 text-rose-400" />
+          <div className="game-pill flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-rose-200">
+            <img
+              src="/assets/ui/icon_heart.png"
+              alt="Жизни"
+              className="h-4 w-4 shrink-0 object-contain drop-shadow"
+            />
             <span>{profile.lives}</span>
             {nextLifeCountdown && (
               <span className="text-[9px] font-semibold opacity-85">
@@ -220,13 +218,21 @@ const StarNestGame: React.FC = () => {
             )}
           </div>
 
-          <div className="aura-card flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-extrabold text-[#F6D28B]">
-            <Star className="h-3.5 w-3.5 fill-[#F6D28B] text-[#F6D28B]" />
+          <div className="game-pill flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-[#F6D28B]">
+            <img
+              src="/assets/ui/icon_star.png"
+              alt="Звёзды"
+              className="h-4 w-4 shrink-0 object-contain drop-shadow"
+            />
             <span>{profile.stars}</span>
           </div>
 
-          <div className="aura-card flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-extrabold text-white">
-            <Coins className="h-3.5 w-3.5 text-[#F6D28B]" />
+          <div className="game-pill flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-white">
+            <img
+              src="/assets/ui/icon_coin.png"
+              alt="Монеты"
+              className="h-4 w-4 shrink-0 object-contain drop-shadow"
+            />
             <span>{profile.coins}</span>
           </div>
         </div>
@@ -254,10 +260,14 @@ const StarNestGame: React.FC = () => {
                 hapticImpact('light', profile.settings_json.haptics);
                 setActiveModal('quests');
               }}
-              className="aura-card relative flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-white transition-transform active:scale-90"
+              className="game-btn-dock relative flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
             >
-              <ClipboardList className="h-5 w-5 text-[#F6D28B]" />
-              <span className="text-[9px] font-extrabold">Задания</span>
+              <img
+                src="/assets/ui/icon_quests.png"
+                alt="Задания"
+                className="h-7 w-7 object-contain drop-shadow"
+              />
+              <span className="text-[9px] font-extrabold leading-none">Задания</span>
               {affordableQuestsCount > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-black text-white shadow-lg ring-2 ring-[#0D0A1A]">
                   {affordableQuestsCount}
@@ -274,10 +284,14 @@ const StarNestGame: React.FC = () => {
                 hapticImpact('light', profile.settings_json.haptics);
                 setActiveModal('squad');
               }}
-              className="aura-card flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-white transition-transform active:scale-90"
+              className="game-btn-dock flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
             >
-              <Users className="h-5 w-5 text-sky-300" />
-              <span className="text-[9px] font-extrabold">Команда</span>
+              <img
+                src="/assets/ui/icon_squad.png"
+                alt="Команда"
+                className="h-7 w-7 object-contain drop-shadow"
+              />
+              <span className="text-[9px] font-extrabold leading-none">Команда</span>
             </button>
 
             {/* Rooms Map */}
@@ -289,10 +303,14 @@ const StarNestGame: React.FC = () => {
                 hapticImpact('light', profile.settings_json.haptics);
                 setActiveModal('rooms');
               }}
-              className="aura-card flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-white transition-transform active:scale-90"
+              className="game-btn-dock flex h-14 w-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
             >
-              <Home className="h-5 w-5 text-violet-300" />
-              <span className="text-[9px] font-extrabold">Комнаты</span>
+              <img
+                src="/assets/ui/icon_rooms.png"
+                alt="Комнаты"
+                className="h-7 w-7 object-contain drop-shadow"
+              />
+              <span className="text-[9px] font-extrabold leading-none">Комнаты</span>
             </button>
           </div>
 
@@ -301,22 +319,27 @@ const StarNestGame: React.FC = () => {
             type="button"
             disabled={launchBusy}
             onClick={() => void handlePlayCurrentLevel(profile.current_level)}
-            className="aura-gold-pill pointer-events-auto flex h-14 flex-1 items-center justify-between rounded-2xl px-4 transition-transform active:scale-95 disabled:opacity-65"
+            className="game-btn-play pointer-events-auto flex h-14 flex-1 items-center justify-between rounded-2xl px-3.5 disabled:opacity-65"
           >
             <div className="flex items-center gap-2 text-left">
-              <Play className="h-5 w-5 shrink-0 fill-current" />
+              <Play className="h-5 w-5 shrink-0 fill-current drop-shadow" />
               <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-wide opacity-75">
+                <p className="text-[10px] font-extrabold uppercase tracking-wide opacity-90">
                   {launchBusy ? 'Запуск...' : 'Три в ряд'}
                 </p>
-                <p className="text-sm font-black leading-tight">
+                <p className="text-sm font-black leading-tight drop-shadow">
                   Уровень {profile.current_level}
                 </p>
               </div>
             </div>
 
-            <span className="rounded-xl bg-black/15 px-2 py-1 text-[11px] font-black">
-              +{nextLevelMeta.rewardStars} ⭐
+            <span className="inline-flex items-center gap-1 rounded-xl bg-black/25 px-2 py-1 text-[11px] font-black text-white">
+              +{nextLevelMeta.rewardStars}
+              <img
+                src="/assets/ui/icon_star.png"
+                alt="Звезда"
+                className="h-3.5 w-3.5 object-contain"
+              />
             </span>
           </button>
         </footer>

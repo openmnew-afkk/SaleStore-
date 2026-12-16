@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
 import {
   Cloud,
-  Coins,
   Crown,
-  Hammer,
-  Heart,
   Music,
   RefreshCw,
   ShieldCheck,
-  Star,
   Vibrate,
   Volume2,
   X,
@@ -138,7 +134,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
         {/* Stats Strip */}
         <div className="grid grid-cols-4 gap-2 text-center">
           <div className="rounded-2xl border border-white/10 bg-black/30 p-2.5">
-            <Heart className="mx-auto h-4 w-4 fill-rose-400 text-rose-400" />
+            <img
+              src="/assets/ui/icon_heart.png"
+              alt="Жизни"
+              className="mx-auto h-5 w-5 object-contain"
+            />
             <p className="mt-1 text-sm font-black text-white">
               {profile.lives}/5
             </p>
@@ -148,7 +148,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-black/30 p-2.5">
-            <Star className="mx-auto h-4 w-4 fill-[#F6D28B] text-[#F6D28B]" />
+            <img
+              src="/assets/ui/icon_star.png"
+              alt="Звёзды"
+              className="mx-auto h-5 w-5 object-contain"
+            />
             <p className="mt-1 text-sm font-black text-[#F6D28B]">
               {profile.stars}
             </p>
@@ -156,7 +160,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-black/30 p-2.5">
-            <Coins className="mx-auto h-4 w-4 text-[#F6D28B]" />
+            <img
+              src="/assets/ui/icon_coin.png"
+              alt="Монеты"
+              className="mx-auto h-5 w-5 object-contain"
+            />
             <p className="mt-1 text-sm font-black text-white">
               {profile.coins}
             </p>
@@ -164,7 +172,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-black/30 p-2.5">
-            <Hammer className="mx-auto h-4 w-4 text-emerald-400" />
+            <img
+              src="/assets/ui/icon_hammer.png"
+              alt="Ремонт"
+              className="mx-auto h-5 w-5 object-contain"
+            />
             <p className="mt-1 text-sm font-black text-white">
               {doneZonesCount}/{activeBlueprint.slots.length}
             </p>
@@ -220,7 +232,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
           <button
             type="button"
             onClick={handleTestFeedback}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#F6D28B]/30 bg-white/10 py-2.5 text-xs font-extrabold text-[#F6D28B] transition-transform active:scale-95"
+            className="game-btn-gold flex w-full items-center justify-center gap-2 rounded-2xl py-2.5 text-xs font-black"
           >
             <Volume2 className="h-4 w-4" />
             <span>Проверить звук и вибро сейчас</span>

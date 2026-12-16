@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Hammer, Play, Star, X } from 'lucide-react';
+import { Check, Play, X } from 'lucide-react';
 import type { RoomSlotBlueprint, RoomSlotState } from '../types/game';
 
 interface RenovateSheetProps {
@@ -50,8 +50,12 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
       <div className="aura-card-gold w-full max-w-[440px] space-y-3 rounded-[28px] p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F6D28B]/20 text-[#F6D28B]">
-              <Hammer className="h-4 w-4" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F6D28B]/15">
+              <img
+                src="/assets/ui/icon_hammer.png"
+                alt="Дизайн"
+                className="h-6 w-6 object-contain"
+              />
             </div>
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#F6D28B]">
@@ -125,28 +129,41 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
             type="button"
             disabled={busy}
             onClick={() => void handleConfirm()}
-            className="aura-gold-pill flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black transition-transform active:scale-95 disabled:opacity-60"
+            className="game-btn-gold flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-black disabled:opacity-60"
           >
-            <Hammer className="h-4 w-4" />
+            <img
+              src="/assets/ui/icon_hammer.png"
+              alt="Установить"
+              className="h-5 w-5 object-contain"
+            />
             <span>
               {busy
                 ? 'Устанавливаем...'
                 : alreadyUnlocked
                 ? 'Применить стиль'
-                : `Установить за ${cost} ⭐`}
+                : `Установить за ${cost}`}
             </span>
+            {!busy && !alreadyUnlocked && (
+              <img
+                src="/assets/ui/icon_star.png"
+                alt="★"
+                className="h-4 w-4 object-contain"
+              />
+            )}
           </button>
         ) : (
           <button
             type="button"
             onClick={onNeedStars}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#F6D28B]/45 bg-[#F6D28B]/15 py-3.5 text-xs font-black text-[#F6D28B] active:scale-95"
+            className="game-btn-play flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-xs font-black"
           >
             <Play className="h-4 w-4 fill-current" />
-            <span>
-              Нужно {cost} ⭐ — пройти уровень!
-            </span>
-            <Star className="h-3.5 w-3.5 fill-current" />
+            <span>Нужно {cost} — пройти уровень!</span>
+            <img
+              src="/assets/ui/icon_star.png"
+              alt="★"
+              className="h-4 w-4 object-contain"
+            />
           </button>
         )}
       </div>

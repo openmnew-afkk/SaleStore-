@@ -60,17 +60,17 @@ export const Match3TutorialModal: React.FC<Match3TutorialModalProps> = ({
           <div className="space-y-2.5 text-xs leading-relaxed text-white/90">
             <div className="flex items-center justify-around rounded-2xl border border-white/10 bg-black/35 py-3">
               <img
-                src="/assets/match3/gem_red.png"
+                src="/assets/match3/star_gem_red.png"
                 alt="Рубин"
                 className="h-11 w-11 object-contain"
               />
               <img
-                src="/assets/match3/gem_red.png"
+                src="/assets/match3/star_gem_red.png"
                 alt="Рубин"
                 className="h-11 w-11 object-contain"
               />
               <img
-                src="/assets/match3/gem_red.png"
+                src="/assets/match3/star_gem_red.png"
                 alt="Рубин"
                 className="h-11 w-11 object-contain"
               />
@@ -92,7 +92,7 @@ export const Match3TutorialModal: React.FC<Match3TutorialModalProps> = ({
           <div className="grid grid-cols-2 gap-2 text-[11px]">
             <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-black/30 p-2.5 text-center">
               <img
-                src="/assets/match3/booster_rocket.png"
+                src="/assets/match3/star_booster_rocket.png"
                 alt="Плазма-ракета"
                 className="h-11 w-11 object-contain"
               />
@@ -104,7 +104,7 @@ export const Match3TutorialModal: React.FC<Match3TutorialModalProps> = ({
 
             <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-black/30 p-2.5 text-center">
               <img
-                src="/assets/match3/booster_bomb.png"
+                src="/assets/match3/star_booster_bomb.png"
                 alt="Грави-бомба"
                 className="h-11 w-11 object-contain"
               />
@@ -116,7 +116,7 @@ export const Match3TutorialModal: React.FC<Match3TutorialModalProps> = ({
 
             <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-black/30 p-2.5 text-center">
               <img
-                src="/assets/match3/booster_plane.png"
+                src="/assets/match3/star_booster_plane.png"
                 alt="Мини-дрон"
                 className="h-11 w-11 object-contain"
               />
@@ -128,7 +128,7 @@ export const Match3TutorialModal: React.FC<Match3TutorialModalProps> = ({
 
             <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-black/30 p-2.5 text-center">
               <img
-                src="/assets/match3/booster_rainbow.png"
+                src="/assets/match3/star_booster_rainbow.png"
                 alt="Чёрная призма"
                 className="h-11 w-11 object-contain"
               />
