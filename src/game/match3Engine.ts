@@ -6,6 +6,7 @@ import {
   type LevelConfig,
   type SpecialKind,
 } from '../data/levels';
+import type { GameSoundEvent } from './soundEngine';
 
 export interface Piece {
   id: number;
@@ -15,6 +16,7 @@ export interface Piece {
   y: number;
   vy: number;
   scale: number;
+  squash: number;
   popIn: number;
   phase: number;
 }
@@ -48,7 +50,34 @@ export interface Particle {
   color: string;
   life: number;
   maxLife: number;
-  shape: 'shard' | 'spark' | 'ring';
+  shape: 'shard' | 'spark' | 'ring' | 'star';
+}
+
+export interface CellFlash {
+  r: number;
+  c: number;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+export interface GoalOrb {
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
+  targetX: number;
+  targetY: number;
+  color: string;
+  progress: number;
+  duration: number;
+}
+
+export interface ComboCallout {
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
 }
 
 export interface BeamEffect {
@@ -124,6 +153,7 @@ export type HapticEventKind =
 export interface Match3Callbacks {
   onHudChange: (snapshot: Match3HudSnapshot) => void;
   onHaptic: (kind: HapticEventKind) => void;
+  onSound?: (event: GameSoundEvent, combo?: number) => void;
   onBoosterConsumed: (booster: InGameBoosterType) => void;
   onLevelEnd: (result: { won: boolean; movesLeft: number; score: number }) => void;
 }
@@ -177,6 +207,9 @@ export class Match3Engine {
   public lightnings: LightningEffect[] = [];
   public planes: PlaneProjectile[] = [];
   public floatingTexts: FloatingText[] = [];
+  public cellFlashes: CellFlash[] = [];
+  public goalOrbs: GoalOrb[] = [];
+  public comboCallouts: ComboCallout[] = [];
   public screenShake = 0;
 
   private callbacks: Match3Callbacks;
@@ -217,6 +250,7 @@ export class Match3Engine {
       y: yStart ?? row,
       vy: 0,
       scale: 1,
+      squash: 0,
       popIn: yStart !== undefined ? 0.92 : 1,
       phase: Math.random() * Math.PI * 2,
     };
@@ -461,6 +495,7 @@ export class Match3Engine {
     cell2.piece = p1;
 
     this.callbacks.onHaptic('light');
+    this.callbacks.onSound?.('swap');
     this.swapState = {
       r1,
       c1,
@@ -618,8 +653,10 @@ export class Match3Engine {
             const nextBounce = Math.max(0, bounceLeft - safeDt);
             this.fallingBounce.set(piece.id, nextBounce);
             const prog = 1 - nextBounce / 0.14;
-            piece.scale = 1 + Math.sin(prog * Math.PI) * 0.1;
+            piece.squash = Math.sin(prog * Math.PI) * 0.22;
+            piece.scale = 1 + Math.sin(prog * Math.PI) * 0.06;
           } else {
+            piece.squash = 0;
             piece.scale = 1;
             this.fallingBounce.delete(piece.id);
           }
@@ -709,7 +746,7 @@ export class Match3Engine {
         const extraQueue: DetonationTask[] = [];
         const bPiece = this.grid[boosterPos.r][boosterPos.c].piece!;
         this.grid[boosterPos.r][boosterPos.c].piece = null;
-        this.decrementGoal(bPiece.color);
+        this.decrementGoal(bPiece.color, boosterPos.r, boosterPos.c);
         extraQueue.push({
           r: boosterPos.r,
           c: boosterPos.c,
@@ -753,6 +790,7 @@ export class Match3Engine {
     this.grid[r1][c1].piece = p2;
     this.grid[r2][c2].piece = p1;
     this.callbacks.onHaptic('warning');
+    this.callbacks.onSound?.('invalid');
     this.swapState = {
       r1,
       c1,
@@ -783,6 +821,7 @@ export class Match3Engine {
 
     // Rainbow + Rainbow -> full board sweep
     if (s1 === 'rainbow' && s2 === 'rainbow') {
+      this.spawnComboCallout('СВЕРХНОВАЯ!', '#F6D28B');
       this.addFloatingText(c2 + 0.5, r2 + 0.2, 'СВЕРХНОВАЯ!', '#F6D28B');
       this.grid[r1][c1].piece = null;
       this.grid[r2][c2].piece = null;
@@ -1161,12 +1200,14 @@ export class Match3Engine {
           y: spawnTarget.r,
           vy: 0,
           scale: 1,
+          squash: 0,
           popIn: 0.4,
           phase: 0,
         };
         targetCell.piece = forged;
         protectedKeys.add(keyOf(spawnTarget.r, spawnTarget.c));
-        this.spawnRing(spawnTarget.c + 0.5, spawnTarget.r + 0.5, '#F6D28B', 1.15);
+        this.spawnRing(spawnTarget.c + 0.5, spawnTarget.r + 0.5, '#F6D28B', 1.3);
+        this.callbacks.onSound?.('booster_create');
         this.addScore(120 * this.combo);
       }
     }
@@ -1195,6 +1236,17 @@ export class Match3Engine {
 
     if (this.combo >= 2) {
       const mid = matchAllCells[0] ?? { r: 3, c: 3 };
+      const calloutText =
+        this.combo >= 5
+          ? 'ЛЕГЕНДАРНО!'
+          : this.combo === 4
+          ? 'КОСМОС!'
+          : this.combo === 3
+          ? 'СУПЕР!'
+          : 'ОТЛИЧНО!';
+      const calloutColor =
+        this.combo >= 4 ? '#FF6B8B' : this.combo === 3 ? '#C084FC' : '#F6D28B';
+      this.spawnComboCallout(calloutText, calloutColor);
       this.addFloatingText(
         mid.c + 0.5,
         mid.r + 0.2,
@@ -1205,6 +1257,7 @@ export class Match3Engine {
     } else {
       this.callbacks.onHaptic('light');
     }
+    this.callbacks.onSound?.('match', this.combo);
 
     this.processDetonationQueue(queue, protectedKeys);
   }
@@ -1250,8 +1303,9 @@ export class Match3Engine {
     if (!piece) return;
 
     cell.piece = null;
-    this.decrementGoal(piece.color);
+    this.decrementGoal(piece.color, r, c);
     this.addScore(40 * Math.max(1, this.combo));
+    this.spawnCellFlash(r, c, GEM_HEX[piece.color]);
     this.spawnGemBurst(c + 0.5, r + 0.5, GEM_HEX[piece.color]);
 
     if (triggerSpecial && piece.special) {
@@ -1270,9 +1324,11 @@ export class Match3Engine {
     if (cell.ice <= 0) return;
     cell.ice--;
     this.addScore(60);
+    this.callbacks.onSound?.('obstacle');
+    this.spawnCellFlash(r, c, '#BAE6FD');
     this.spawnGemBurst(c + 0.5, r + 0.5, '#BAE6FD');
     if (cell.ice === 0) {
-      this.decrementGoal('ice');
+      this.decrementGoal('ice', r, c);
     }
   }
 
@@ -1281,9 +1337,11 @@ export class Match3Engine {
     if (cell.crate <= 0) return;
     cell.crate--;
     this.addScore(80);
+    this.callbacks.onSound?.('obstacle');
+    this.spawnCellFlash(r, c, '#F59E0B');
     this.spawnGemBurst(c + 0.5, r + 0.5, '#D97706');
     if (cell.crate === 0) {
-      this.decrementGoal('crate');
+      this.decrementGoal('crate', r, c);
     }
   }
 
@@ -1303,60 +1361,74 @@ export class Match3Engine {
       this.screenShake = Math.max(this.screenShake, 0.16);
 
       if (task.special === 'rocket_h') {
-        this.beams.push({ orientation: 'h', index: task.r, life: 0.26, maxLife: 0.26 });
+        this.callbacks.onSound?.('rocket');
+        this.beams.push({ orientation: 'h', index: task.r, life: 0.28, maxLife: 0.28 });
         this.addScore(160);
         this.addFloatingText(task.c + 0.5, task.r + 0.3, 'ПЛАЗМА-ЛУЧ!', '#38BDF8');
         for (let col = 0; col < this.cols; col++) {
+          this.spawnCellFlash(task.r, col, '#38BDF8');
           this.hitCell(task.r, col, true, protectedKeys, queue);
         }
-        // Kvint lateral plasma pulse above & below origin
         this.hitCell(task.r - 1, task.c, true, protectedKeys, queue);
         this.hitCell(task.r + 1, task.c, true, protectedKeys, queue);
       } else if (task.special === 'rocket_v') {
-        this.beams.push({ orientation: 'v', index: task.c, life: 0.26, maxLife: 0.26 });
+        this.callbacks.onSound?.('rocket');
+        this.beams.push({ orientation: 'v', index: task.c, life: 0.28, maxLife: 0.28 });
         this.addScore(160);
         this.addFloatingText(task.c + 0.5, task.r + 0.3, 'ПЛАЗМА-ЛУЧ!', '#38BDF8');
         for (let row = 0; row < this.rows; row++) {
+          this.spawnCellFlash(row, task.c, '#38BDF8');
           this.hitCell(row, task.c, true, protectedKeys, queue);
         }
-        // Kvint lateral plasma pulse left & right of origin
         this.hitCell(task.r, task.c - 1, true, protectedKeys, queue);
         this.hitCell(task.r, task.c + 1, true, protectedKeys, queue);
       } else if (task.special === 'bomb' || task.special === 'bomb_mega') {
+        this.callbacks.onSound?.('bomb');
         const isMega = task.special === 'bomb_mega';
-        this.screenShake = Math.max(this.screenShake, isMega ? 0.34 : 0.24);
+        this.screenShake = Math.max(this.screenShake, isMega ? 0.36 : 0.26);
         this.spawnRing(
           task.c + 0.5,
           task.r + 0.5,
           '#C084FC',
           isMega ? 2.9 : 2.1
         );
+        this.spawnRing(
+          task.c + 0.5,
+          task.r + 0.5,
+          '#FFFBEB',
+          isMega ? 2.1 : 1.4
+        );
         this.addScore(isMega ? 450 : 240);
         if (!isMega) {
           this.addFloatingText(task.c + 0.5, task.r + 0.25, 'ГРАВИ-ЯДРО!', '#C084FC');
-          // 13-cell star pulse: 3x3 + 4 cardinal spikes at distance 2
           for (let dr = -2; dr <= 2; dr++) {
             for (let dc = -2; dc <= 2; dc++) {
               if (Math.abs(dr) + Math.abs(dc) <= 2) {
+                this.spawnCellFlash(task.r + dr, task.c + dc, '#C084FC');
                 this.hitCell(task.r + dr, task.c + dc, true, protectedKeys, queue);
               }
             }
           }
         } else {
+          this.spawnComboCallout('МЕГА-ВЗРЫВ!', '#FF6B8B');
           for (let dr = -2; dr <= 2; dr++) {
             for (let dc = -2; dc <= 2; dc++) {
+              this.spawnCellFlash(task.r + dr, task.c + dc, '#FF6B8B');
               this.hitCell(task.r + dr, task.c + dc, true, protectedKeys, queue);
             }
           }
         }
       } else if (task.special === 'plane') {
+        this.callbacks.onSound?.('plane');
         this.hitOrthogonalTakeoff(task.r, task.c, protectedKeys, queue);
         this.launchPlane(task.r, task.c, 'none');
         this.addScore(190);
       } else if (task.special === 'rainbow') {
+        this.callbacks.onSound?.('rainbow');
         const targetColor = task.targetColor || this.pickMostCommonColor();
+        this.spawnComboCallout('ЧЁРНАЯ ДЫРА!', '#F6D28B');
         this.addFloatingText(task.c + 0.5, task.r + 0.25, 'ЧЁРНАЯ ДЫРА!', '#F6D28B');
-        this.spawnRing(task.c + 0.5, task.r + 0.5, '#A855F7', 1.8);
+        this.spawnRing(task.c + 0.5, task.r + 0.5, '#A855F7', 1.9);
         this.addScore(360);
         const adjacentCrateHit = new Set<string>();
         const orthDirs = [
@@ -1902,10 +1974,35 @@ export class Match3Engine {
     return best;
   }
 
-  private decrementGoal(type: GoalType): void {
+  private decrementGoal(type: GoalType, r?: number, c?: number): void {
     const cur = this.goalsRemaining.get(type);
     if (cur !== undefined && cur > 0) {
       this.goalsRemaining.set(type, cur - 1);
+      if (r !== undefined && c !== undefined) {
+        const goalIdx = Math.max(
+          0,
+          this.config.goals.findIndex((g) => g.type === type)
+        );
+        const startX = c + 0.5;
+        const startY = r + 0.5;
+        const color =
+          type === 'ice'
+            ? '#7DD3FC'
+            : type === 'crate'
+            ? '#F6D28B'
+            : GEM_HEX[type];
+        this.goalOrbs.push({
+          x: startX,
+          y: startY,
+          startX,
+          startY,
+          targetX: Math.min(this.cols - 0.8, 1.4 + goalIdx * 1.65),
+          targetY: -0.65,
+          color,
+          progress: 0,
+          duration: 0.42,
+        });
+      }
     }
   }
 
@@ -1923,6 +2020,7 @@ export class Match3Engine {
   private dispatchLevelEnd(won: boolean): void {
     if (this.levelEndDispatched) return;
     this.levelEndDispatched = true;
+    this.callbacks.onSound?.(won ? 'win' : 'lose');
     this.callbacks.onLevelEnd({
       won,
       movesLeft: won ? this.movesLeftAtWin : 0,
@@ -1931,21 +2029,43 @@ export class Match3Engine {
   }
 
   private spawnGemBurst(x: number, y: number, color: string): void {
-    for (let i = 0; i < 8; i++) {
-      const ang = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.45;
-      const spd = 2.1 + Math.random() * 2.8;
+    for (let i = 0; i < 11; i++) {
+      const ang = (Math.PI * 2 * i) / 11 + (Math.random() - 0.5) * 0.4;
+      const spd = 2.2 + Math.random() * 3.1;
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 0.8,
-        size: 3 + Math.random() * 3.5,
+        vy: Math.sin(ang) * spd - 0.9,
+        size: 3.4 + Math.random() * 4.2,
         color,
-        life: 0.36 + Math.random() * 0.14,
-        maxLife: 0.5,
-        shape: i % 3 === 0 ? 'spark' : 'shard',
+        life: 0.4 + Math.random() * 0.16,
+        maxLife: 0.56,
+        shape: i % 3 === 0 ? 'star' : i % 3 === 1 ? 'spark' : 'shard',
       });
     }
+  }
+
+  private spawnCellFlash(r: number, c: number, color: string): void {
+    if (!this.inBounds(r, c) || !this.grid[r][c].playable) return;
+    this.cellFlashes.push({
+      r,
+      c,
+      color,
+      life: 0.22,
+      maxLife: 0.22,
+    });
+  }
+
+  private spawnComboCallout(text: string, color: string): void {
+    this.comboCallouts = [
+      {
+        text,
+        color,
+        life: 0.95,
+        maxLife: 0.95,
+      },
+    ];
   }
 
   private spawnRing(x: number, y: number, color: string, size: number): void {
@@ -1956,8 +2076,8 @@ export class Match3Engine {
       vy: 0,
       size,
       color,
-      life: 0.34,
-      maxLife: 0.34,
+      life: 0.36,
+      maxLife: 0.36,
       shape: 'ring',
     });
   }
@@ -1989,6 +2109,26 @@ export class Match3Engine {
         p.vy += 6.5 * dt;
       }
       return p.life > 0;
+    });
+
+    this.cellFlashes = this.cellFlashes.filter((f) => {
+      f.life -= dt;
+      return f.life > 0;
+    });
+
+    this.goalOrbs = this.goalOrbs.filter((orb) => {
+      orb.progress = Math.min(1, orb.progress + dt / orb.duration);
+      const t = orb.progress;
+      const ease = 1 - Math.pow(1 - t, 3);
+      const arc = Math.sin(t * Math.PI) * 0.45;
+      orb.x = orb.startX + (orb.targetX - orb.startX) * ease + arc;
+      orb.y = orb.startY + (orb.targetY - orb.startY) * ease;
+      return orb.progress < 1;
+    });
+
+    this.comboCallouts = this.comboCallouts.filter((cc) => {
+      cc.life -= dt;
+      return cc.life > 0;
     });
 
     this.beams = this.beams.filter((b) => {

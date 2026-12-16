@@ -6,6 +6,7 @@ import {
   Hammer,
   Hand,
   Heart,
+  HelpCircle,
   Home,
   Play,
   RotateCcw,
@@ -14,6 +15,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
+import { Match3TutorialModal } from './Match3TutorialModal';
 import { useGame } from '../context/GameContext';
 import { SQUAD_HEROES } from '../data/characters';
 import {
@@ -30,7 +32,10 @@ import {
   preloadMatch3Sprites,
   renderMatch3Board,
 } from '../game/match3Renderer';
+import { soundEngine, type GameSoundEvent } from '../game/soundEngine';
 import { hapticImpact, hapticNotification } from '../lib/telegram';
+
+const TUTORIAL_STORAGE_KEY = 'star_nest_tutorial_seen_v1';
 
 interface Match3ScreenProps {
   levelNumber: number;
@@ -116,7 +121,35 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
     score: number;
   } | null>(null);
   const [showQuitConfirm, setShowQuitConfirm] = useState(false);
+  const [showTutorial, setShowTutorial] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(TUTORIAL_STORAGE_KEY) !== '1';
+    } catch {
+      return levelNumber === 1;
+    }
+  });
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const dismissTutorial = useCallback(() => {
+    soundEngine.unlock();
+    setShowTutorial(false);
+    try {
+      window.localStorage.setItem(TUTORIAL_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  useEffect(() => {
+    soundEngine.setSoundEnabled(profile.settings_json.sound);
+    soundEngine.setMusicEnabled(profile.settings_json.music);
+  }, [profile.settings_json.sound, profile.settings_json.music]);
+
+  useEffect(() => {
+    return () => {
+      soundEngine.stopAmbientLoop();
+    };
+  }, []);
 
   // Latest callbacks refs to avoid restarting engine when React state updates
   const hapticsEnabledRef = useRef(profile.settings_json.haptics);
@@ -154,6 +187,9 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
         } else {
           hapticImpact(kind, enabled);
         }
+      },
+      onSound: (event: GameSoundEvent, combo?: number) => {
+        soundEngine.play(event, combo);
       },
       onBoosterConsumed: (booster) => {
         void consumeBoosterRef.current(booster);
@@ -244,6 +280,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
     if (!canvas || !engine) return;
 
     e.preventDefault();
+    soundEngine.unlock();
     try {
       canvas.setPointerCapture(e.pointerId);
     } catch {
@@ -420,7 +457,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
             <button
               type="button"
               onClick={handleRequestExit}
-              aria-label="Выйти в особняк"
+              aria-label="Выйти на базу"
               className="aura-card flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white transition-transform active:scale-90"
             >
               <ArrowLeft className="h-5 w-5" />
@@ -456,6 +493,18 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                 <span>+{levelConfig.rewardStars}</span>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlock();
+                setShowTutorial(true);
+              }}
+              aria-label="Правила и подсказки"
+              className="aura-card flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[#F6D28B] transition-transform active:scale-90"
+            >
+              <HelpCircle className="h-5 w-5" />
+            </button>
           </div>
 
           {/* Goals & Moves Strip */}
@@ -707,6 +756,8 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
           </div>
         </div>
       )}
+      {/* Tutorial Modal */}
+      {showTutorial && <Match3TutorialModal onClose={dismissTutorial} />}
     </div>
   );
 };

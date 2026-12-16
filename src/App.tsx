@@ -28,11 +28,11 @@ import { hapticImpact } from './lib/telegram';
 
 const STAGE_ROADMAP = [
   { id: 0, label: 'Этап 0 · Фундамент и сохранения Telegram', status: 'done' as const },
-  { id: 1, label: 'Этап 1 · Сцена «До и После» и 12 спрайтов', status: 'done' as const },
+  { id: 1, label: 'Этап 1 · Сцена «До и После» и 12 3D-спрайтов', status: 'done' as const },
   { id: 2, label: 'Этап 2 · Движок 60 FPS «Три в ряд»', status: 'done' as const },
-  { id: 3, label: 'Этап 2.5 · Вселенная STAR NEST: Сола, Квинт, Брон, питомцы и гости', status: 'done' as const },
-  { id: 4, label: 'Этап 3 · 3D-перерисовка космо-каюты, Люми, Комета и спрайтов в Nano Banana', status: 'next' as const },
-  { id: 5, label: 'Этап 4 · Ремонт по зонам, звук и музыка', status: 'upcoming' as const },
+  { id: 3, label: 'Этап 3 · Сочные эффекты, звук, музыка и обучение', status: 'done' as const },
+  { id: 4, label: 'Этап 4 · 3D-арт Nano Banana: каюта, комнаты, Люми, Комет и гости', status: 'next' as const },
+  { id: 5, label: 'Этап 5 · Живой ремонт по зонам и смена мебели', status: 'upcoming' as const },
 ];
 
 const AuraLobby: React.FC = () => {
@@ -287,14 +287,14 @@ const AuraLobby: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-extrabold tracking-tight">
-                  Космо-фишки и бустеры STAR NEST
+                  3D-коллекция фишек и бустеров
                 </h2>
                 <p className="text-[11px] text-[var(--aura-muted)]">
                   Тапните по любому бустеру на поле или свайпните — он сработает сразу
                 </p>
               </div>
               <span className="rounded-full bg-[#F6D28B]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#F6D28B]">
-                12 SVG
+                12 3D PNG
               </span>
             </div>
 

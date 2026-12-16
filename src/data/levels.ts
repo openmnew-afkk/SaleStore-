@@ -33,12 +33,12 @@ export interface LevelConfig {
 }
 
 export const GEM_SPRITES: Record<GemColor, string> = {
-  red: '/assets/match3/alien_red.svg',
-  gold: '/assets/match3/alien_gold.svg',
-  green: '/assets/match3/alien_green.svg',
-  blue: '/assets/match3/alien_blue.svg',
-  purple: '/assets/match3/alien_purple.svg',
-  pink: '/assets/match3/alien_pink.svg',
+  red: '/assets/match3/gem_red.png',
+  gold: '/assets/match3/gem_gold.png',
+  green: '/assets/match3/gem_green.png',
+  blue: '/assets/match3/gem_blue.png',
+  purple: '/assets/match3/gem_purple.png',
+  pink: '/assets/match3/gem_pink.png',
 };
 
 export const GEM_HEX: Record<GemColor, string> = {
@@ -51,14 +51,14 @@ export const GEM_HEX: Record<GemColor, string> = {
 };
 
 export const GOAL_META: Record<GoalType, { label: string; sprite: string }> = {
-  red: { label: 'Огненные кометы', sprite: '/assets/match3/alien_red.svg' },
-  gold: { label: 'Звёзды Солы', sprite: '/assets/match3/alien_gold.svg' },
-  green: { label: 'Био-капсулы', sprite: '/assets/match3/alien_green.svg' },
-  blue: { label: 'Мини-планеты', sprite: '/assets/match3/alien_blue.svg' },
-  purple: { label: 'Кристаллы Брона', sprite: '/assets/match3/alien_purple.svg' },
-  pink: { label: 'Плоды туманности', sprite: '/assets/match3/alien_pink.svg' },
-  ice: { label: 'Крио-слизь', sprite: '/assets/match3/alien_slime.svg' },
-  crate: { label: 'Космо-ящики', sprite: '/assets/match3/alien_crate.svg' },
+  red: { label: 'Космо-рубины', sprite: '/assets/match3/gem_red.png' },
+  gold: { label: 'Звёзды Солы', sprite: '/assets/match3/gem_gold.png' },
+  green: { label: 'Био-изумруды', sprite: '/assets/match3/gem_green.png' },
+  blue: { label: 'Сапфир-орбы', sprite: '/assets/match3/gem_blue.png' },
+  purple: { label: 'Кристаллы Брона', sprite: '/assets/match3/gem_purple.png' },
+  pink: { label: 'Жемчуг туманности', sprite: '/assets/match3/gem_pink.png' },
+  ice: { label: 'Крио-лёд', sprite: '/assets/match3/blocker_ice.png' },
+  crate: { label: 'Космо-ящики', sprite: '/assets/match3/blocker_crate.png' },
 };
 
 function goal(type: GoalType, target: number): LevelGoal {
