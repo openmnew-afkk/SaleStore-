@@ -96,3 +96,19 @@ body,
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes auraMoteFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(8px, -14px, 0) scale(1.25);
+    opacity: 0.95;
+  }
+}
+
+.aura-mote {
+  animation: auraMoteFloat 4.2s ease-in-out infinite;
+}

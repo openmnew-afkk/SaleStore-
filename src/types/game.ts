@@ -74,7 +74,20 @@ export interface RoomBlueprint {
   title: string;
   subtitle: string;
   unlockRequirementText: string;
+  beforeImage?: string;
+  afterImages?: {
+    neo?: string;
+    scandi?: string;
+    luxe?: string;
+  };
   slots: RoomSlotBlueprint[];
+}
+
+export interface Match3SpriteItem {
+  id: string;
+  label: string;
+  kind: 'gem' | 'booster' | 'blocker';
+  src: string;
 }
 
 export type CloudStorageSource = 'telegram_cloud' | 'local_fallback';

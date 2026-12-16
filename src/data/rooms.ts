@@ -1,4 +1,23 @@
-import type { RoomBlueprint, RoomSlotBlueprint } from '../types/game';
+import type {
+  Match3SpriteItem,
+  RoomBlueprint,
+  RoomSlotBlueprint,
+} from '../types/game';
+
+export const MATCH3_SPRITES: Match3SpriteItem[] = [
+  { id: 'gem_red', label: 'Рубин', kind: 'gem', src: '/assets/match3/gem_red.png' },
+  { id: 'gem_gold', label: 'Янтарь', kind: 'gem', src: '/assets/match3/gem_gold.png' },
+  { id: 'gem_green', label: 'Изумруд', kind: 'gem', src: '/assets/match3/gem_green.png' },
+  { id: 'gem_blue', label: 'Сапфир', kind: 'gem', src: '/assets/match3/gem_blue.png' },
+  { id: 'gem_purple', label: 'Аметист', kind: 'gem', src: '/assets/match3/gem_purple.png' },
+  { id: 'gem_pink', label: 'Жемчуг', kind: 'gem', src: '/assets/match3/gem_pink.png' },
+  { id: 'booster_rocket', label: 'Ракета', kind: 'booster', src: '/assets/match3/booster_rocket.png' },
+  { id: 'booster_bomb', label: 'Бомба', kind: 'booster', src: '/assets/match3/booster_bomb.png' },
+  { id: 'booster_rainbow', label: 'Призма', kind: 'booster', src: '/assets/match3/booster_rainbow.png' },
+  { id: 'booster_plane', label: 'Самолёт', kind: 'booster', src: '/assets/match3/booster_plane.png' },
+  { id: 'blocker_ice', label: 'Лёд', kind: 'blocker', src: '/assets/match3/blocker_ice.png' },
+  { id: 'blocker_crate', label: 'Ящик', kind: 'blocker', src: '/assets/match3/blocker_crate.png' },
+];
 
 function makeThreeStyles(
   slotId: string,
@@ -40,6 +59,10 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
     title: 'Каминная Гостиная',
     subtitle: 'Сердце старого особняка с эркерным окном и камином',
     unlockRequirementText: 'Открыта с начала игры',
+    beforeImage: '/assets/rooms/living_room/before.jpg',
+    afterImages: {
+      neo: '/assets/rooms/living_room/neo.jpg',
+    },
     slots: [
       { id: 'floor', title: 'Паркетный пол', order: 1, styles: makeThreeStyles('floor', 1, 250) },
       { id: 'walls', title: 'Стены и молдинги', order: 2, styles: makeThreeStyles('walls', 1, 250) },

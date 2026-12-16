@@ -18,15 +18,16 @@ import {
   Vibrate,
   Volume2,
 } from 'lucide-react';
+import { BeforeAfterRoomStage } from './components/BeforeAfterRoomStage';
 import { GameProvider, useGame } from './context/GameContext';
-import { MANSION_ROOMS, getRoomBlueprint } from './data/rooms';
+import { MATCH3_SPRITES, MANSION_ROOMS, getRoomBlueprint } from './data/rooms';
 
 const STAGE_ROADMAP = [
   { id: 0, label: 'Этап 0 · Фундамент и сохранения Telegram', status: 'done' as const },
-  { id: 1, label: 'Этап 1 · Арт Nano Banana 3 + видео Veo', status: 'next' as const },
-  { id: 2, label: 'Этап 2 · Движок 60 FPS «Три в ряд»', status: 'upcoming' as const },
+  { id: 1, label: 'Этап 1 · Арт Nano Banana (Гостиная + 12 спрайтов)', status: 'done' as const },
+  { id: 2, label: 'Этап 2 · Движок 60 FPS «Три в ряд»', status: 'next' as const },
   { id: 3, label: 'Этап 3 · Спецэффекты, вибрация и музыка', status: 'upcoming' as const },
-  { id: 4, label: 'Этап 4 · Комната «До/После» и смена мебели', status: 'upcoming' as const },
+  { id: 4, label: 'Этап 4 · Ремонт по зонам и смена мебели', status: 'upcoming' as const },
 ];
 
 const AuraLobby: React.FC = () => {
@@ -165,8 +166,8 @@ const AuraLobby: React.FC = () => {
             </button>
           </section>
 
-          {/* Hero Mansion Card */}
-          <section className="aura-card-gold relative overflow-hidden rounded-[28px] p-5">
+          {/* Hero Mansion Card + Live Interactive Before/After Stage */}
+          <section className="aura-card-gold relative overflow-hidden rounded-[28px] p-4">
             <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#F6D28B]/15 blur-2xl" />
             <div className="pointer-events-none absolute -bottom-14 -left-10 h-40 w-40 rounded-full bg-violet-500/20 blur-2xl" />
 
@@ -178,7 +179,7 @@ const AuraLobby: React.FC = () => {
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white/90">
                   <Palette className="h-3 w-3 text-[#F6D28B]" />
-                  {activeRoomMeta.slots.length} зон × 3 стиля
+                  {activeRoomMeta.slots.length} зон ремонта
                 </span>
               </div>
 
@@ -187,10 +188,12 @@ const AuraLobby: React.FC = () => {
                   {activeRoomMeta.title}
                 </h1>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--aura-muted)]">
-                  {activeRoomMeta.subtitle}. На следующем этапе Nano Banana 3 и
-                  Veo наполнят эту сцену живым состоянием «До и После».
+                  {activeRoomMeta.subtitle}. Потяните золотую шторку ниже, чтобы
+                  сравнить сцену «До и После»!
                 </p>
               </div>
+
+              <BeforeAfterRoomStage room={activeRoomMeta} />
 
               {/* Renovation Slots Preview Strip */}
               <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
@@ -207,13 +210,48 @@ const AuraLobby: React.FC = () => {
 
               <div className="flex items-center justify-between gap-3 pt-1">
                 <div className="text-[11px] text-[var(--aura-muted)]">
-                  Этап 0: каркас и Cloud-сохранения готовы
+                  Этап 1: Арт сцены «До и После» готов
                 </div>
                 <span className="aura-gold-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black">
                   <Flame className="h-3.5 w-3.5" />
                   Уровень {profile.current_level}
                 </span>
               </div>
+            </div>
+          </section>
+
+          {/* Match-3 3D Assets Showcase (Stage 1) */}
+          <section className="aura-card space-y-3 rounded-3xl p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-extrabold tracking-tight">
+                  3D-коллекция «Три в ряд» (Этап 1)
+                </h2>
+                <p className="text-[11px] text-[var(--aura-muted)]">
+                  6 кристаллов, 4 бустера и 2 препятствия в стиле Playrix
+                </p>
+              </div>
+              <span className="rounded-full bg-[#F6D28B]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#F6D28B]">
+                12 PNG
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {MATCH3_SPRITES.map((sprite) => (
+                <div
+                  key={sprite.id}
+                  className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-black/35 p-2 text-center"
+                >
+                  <img
+                    src={sprite.src}
+                    alt={sprite.label}
+                    className="h-12 w-12 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]"
+                  />
+                  <span className="mt-1 truncate text-[10px] font-bold text-white/90">
+                    {sprite.label}
+                  </span>
+                </div>
+              ))}
             </div>
           </section>
 
