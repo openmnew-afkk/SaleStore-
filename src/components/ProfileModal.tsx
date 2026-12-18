@@ -148,7 +148,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
   };
 
   return (
-    <GameModalFrame title="Профиль Капитана" onClose={onClose} maxWidthClass="max-w-[405px]">
+    <GameModalFrame
+      title="Профиль Капитана"
+      subtitle="Прогресс, достижения, звук и облако"
+      accent="emerald"
+      onClose={onClose}
+    >
       <div className="space-y-3.5">
         {/* Captain Identity + Mini Progress Bars Card (reference-inspired) */}
         <div className="playrix-card-inset space-y-3 rounded-[22px] p-3.5">

@@ -1,29 +1,64 @@
 import React from 'react';
 import { X } from 'lucide-react';
 
+export type ModalAccent = 'violet' | 'amber' | 'cyan' | 'emerald';
+
 interface GameModalFrameProps {
   title: string;
+  subtitle?: string;
+  accent?: ModalAccent;
   onClose: () => void;
   children: React.ReactNode;
   maxWidthClass?: string;
 }
 
+const ACCENT_AURA_BG: Record<ModalAccent, string> = {
+  violet: 'rgba(139, 92, 246, 0.34)',
+  amber: 'rgba(245, 158, 11, 0.30)',
+  cyan: 'rgba(56, 189, 248, 0.30)',
+  emerald: 'rgba(16, 185, 129, 0.28)',
+};
+
 export const GameModalFrame: React.FC<GameModalFrameProps> = ({
   title,
+  subtitle,
+  accent = 'violet',
   onClose,
   children,
-  maxWidthClass = 'max-w-[420px]',
+  maxWidthClass = 'max-w-[480px]',
 }) => {
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#070414]/72 p-3.5 backdrop-blur-lg">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-40 flex items-end justify-center bg-[#05030F]/72 backdrop-blur-md"
+    >
       <div
-        className={`playrix-frame relative flex max-h-[86dvh] w-full flex-col ${maxWidthClass}`}
+        onClick={(e) => e.stopPropagation()}
+        className={`neo-sheet-panel relative flex max-h-[88dvh] w-full flex-col ${maxWidthClass}`}
       >
-        {/* Sleek Modern Cosmic Glass Header */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3.5">
-          <h2 className="truncate text-[15px] font-bold tracking-tight text-white">
-            {title}
-          </h2>
+        {/* Atmospheric Radial Aura matching sheet category */}
+        <div
+          className="pointer-events-none absolute -top-20 left-1/2 h-44 w-[82%] -translate-x-1/2 rounded-full blur-3xl"
+          style={{ background: ACCENT_AURA_BG[accent] }}
+        />
+
+        {/* Drag Handle */}
+        <div className="relative z-10 flex justify-center pt-2.5">
+          <div className="h-1 w-10 rounded-full bg-white/22" />
+        </div>
+
+        {/* Spacious Editorial Header */}
+        <div className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-5 pb-3.5 pt-2.5">
+          <div className="min-w-0">
+            <h2 className="truncate text-lg font-bold tracking-tight text-white">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="mt-0.5 truncate text-[11.5px] font-medium text-violet-200/70">
+                {subtitle}
+              </p>
+            )}
+          </div>
 
           <button
             type="button"
@@ -35,8 +70,8 @@ export const GameModalFrame: React.FC<GameModalFrameProps> = ({
           </button>
         </div>
 
-        {/* Transparent Frosted Content Area */}
-        <div className="playrix-parchment flex-1 overflow-y-auto p-3.5 no-scrollbar">
+        {/* Spacious Scrollable Body */}
+        <div className="relative z-10 flex-1 overflow-y-auto px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-3.5 no-scrollbar">
           {children}
         </div>
       </div>
@@ -85,9 +120,9 @@ export const GameSwitch: React.FC<GameSwitchProps> = ({
     <button
       type="button"
       onClick={onToggle}
-      className="playrix-card-inset flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-transform active:scale-[0.98]"
+      className="playrix-card-inset flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-transform active:scale-[0.98]"
     >
-      <div className="flex items-center gap-2.5 text-white">
+      <div className="flex items-center gap-3 text-white">
         <div
           className={`flex h-9 w-9 items-center justify-center rounded-xl border ${
             checked
@@ -99,7 +134,7 @@ export const GameSwitch: React.FC<GameSwitchProps> = ({
         </div>
         <div>
           <p className="text-xs font-bold leading-tight text-white">{label}</p>
-          <p className="text-[10px] font-medium text-violet-200/70">
+          <p className="text-[10.5px] font-medium text-violet-200/70">
             {checked ? 'Включено' : 'Отключено'}
           </p>
         </div>

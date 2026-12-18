@@ -85,7 +85,12 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
   };
 
   return (
-    <GameModalFrame title="Экипаж STAR NEST" onClose={onClose}>
+    <GameModalFrame
+      title="Экипаж STAR NEST"
+      subtitle="3D-герои, питомцы и сигналы будущих гостей"
+      accent="cyan"
+      onClose={onClose}
+    >
       <div className="space-y-3">
         {/* Holographic 3D Stage Podium (replaces static poster!) */}
         <div className="relative flex h-[214px] w-full flex-col items-center justify-end overflow-hidden rounded-[24px] border border-white/15 bg-gradient-to-b from-[#1B1242] via-[#120B2E] to-[#0A061A] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">

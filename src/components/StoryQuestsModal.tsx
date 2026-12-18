@@ -24,6 +24,7 @@ import type {
 } from '../types/game';
 
 interface StoryQuestsModalProps {
+  initialTab?: 'tasks' | 'map' | 'levels' | 'stories';
   room: RoomBlueprint;
   roomState: RoomStateRecord | undefined;
   allRoomsState: RoomStateRecord[];
@@ -135,6 +136,7 @@ function getZoneThumbStyle(roomId: string, slotId: string): React.CSSProperties 
 }
 
 export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
+  initialTab = 'tasks',
   room,
   roomState,
   allRoomsState,
@@ -149,7 +151,7 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
   onClose,
 }) => {
   const [subTab, setSubTab] = useState<'tasks' | 'map' | 'levels' | 'stories'>(
-    'tasks'
+    initialTab
   );
   const [selectedLevel, setSelectedLevel] = useState<number>(currentLevel);
   const [selectedPinId, setSelectedPinId] = useState<string>(room.id);
@@ -186,7 +188,12 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
     : 0;
 
   return (
-    <GameModalFrame title="Навигатор STAR NEST" onClose={onClose}>
+    <GameModalFrame
+      title="Навигатор STAR NEST"
+      subtitle="Задачи, карта миров, уровни и видео-истории"
+      accent="violet"
+      onClose={onClose}
+    >
       <div className="space-y-3.5">
         {/* Progress Ring + Reward Prism Card */}
         <div className="playrix-card-inset flex items-center gap-3 rounded-[22px] p-3">

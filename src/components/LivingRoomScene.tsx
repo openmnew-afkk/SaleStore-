@@ -766,10 +766,10 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         }
       }
 
-      // Pulled-back cohesive diorama overview: shows porthole + sofa + chandelier + ceiling + fireplace + rug!
+      // Refined floating 3D diorama size: breathes cleanly between top HUD and bottom dock
       const baseDrawW = isWideRoom
-        ? Math.max(viewW * 1.18, viewH * 0.9 * ratio)
-        : Math.max(viewW * 1.06, Math.min(viewW * 1.18, viewH * 0.84 * ratio));
+        ? Math.max(viewW * 1.12, viewH * 0.85 * ratio)
+        : Math.min(viewW * 0.94, viewH * 0.64 * ratio);
       const drawW = baseDrawW * cam.zoom;
       const drawH = drawW / ratio;
       cam.drawW = drawW;
@@ -795,9 +795,10 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
       const maxPanX = Math.max(0, drawW - viewW);
       const maxPanY = Math.max(0, drawH - viewH);
-      const originX = -maxPanX * cam.panNorm;
+      const originX =
+        viewW > drawW ? (viewW - drawW) / 2 : -maxPanX * cam.panNorm;
       const originY =
-        viewH > drawH ? (viewH - drawH) * 0.46 : -maxPanY * cam.panYNorm;
+        viewH > drawH ? (viewH - drawH) * 0.51 : -maxPanY * cam.panYNorm;
       cam.originX = originX;
       cam.originY = originY;
 
@@ -1009,49 +1010,101 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       particlesRef.current = nextParticles;
 
       // === RENDER ===
-      // Starry deep-space diorama backdrop behind pulled-back overview
+      // Luminous cosmic twilight nebula backdrop behind the floating 3D diorama
       const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
-      bgGrad.addColorStop(0, '#090616');
-      bgGrad.addColorStop(0.5, '#130C2A');
+      bgGrad.addColorStop(0, '#0B0720');
+      bgGrad.addColorStop(0.45, '#191040');
       bgGrad.addColorStop(1, '#090616');
       ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Soft ambient nebula clouds framing the diorama
+      const nebLeft = ctx.createRadialGradient(
+        viewW * 0.14,
+        viewH * 0.28,
+        10,
+        viewW * 0.14,
+        viewH * 0.28,
+        viewW * 0.72
+      );
+      nebLeft.addColorStop(0, 'rgba(139, 92, 246, 0.28)');
+      nebLeft.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      ctx.fillStyle = nebLeft;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      const nebRight = ctx.createRadialGradient(
+        viewW * 0.88,
+        viewH * 0.72,
+        10,
+        viewW * 0.88,
+        viewH * 0.72,
+        viewW * 0.65
+      );
+      nebRight.addColorStop(0, 'rgba(56, 189, 248, 0.2)');
+      nebRight.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = nebRight;
       ctx.fillRect(0, 0, viewW, viewH);
 
       ctx.save();
       for (const st of STAR_BACKDROP) {
         const sx = st.x * viewW;
         const sy = st.y * viewH;
-        const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(tSec * 1.4 + st.phase));
+        const tw = 0.28 + 0.6 * (0.5 + 0.5 * Math.sin(tSec * 1.45 + st.phase));
         ctx.globalAlpha = tw;
-        ctx.fillStyle = '#FFF8DB';
+        ctx.fillStyle = st.r > 1.3 ? '#E9D5FF' : '#FFF8DB';
         ctx.beginPath();
         ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
+      const isFramedCard = !isWideRoom && cam.zoom < 1.12;
+      const cardRadius = isFramedCard ? 28 : 0;
+
       const comp = compositeCanvasRef.current;
       if (comp) {
-        ctx.drawImage(comp, originX, originY, drawW, drawH);
+        if (isFramedCard) {
+          // Outer soft neon aura halo behind the floating diorama card
+          ctx.save();
+          ctx.shadowColor = 'rgba(139, 92, 246, 0.44)';
+          ctx.shadowBlur = 38;
+          ctx.shadowOffsetY = 14;
+          drawRoundedRect(ctx, originX, originY, drawW, drawH, cardRadius);
+          ctx.fillStyle = '#0D0820';
+          ctx.fill();
+          ctx.restore();
 
-        // Soft feathered diorama edge blend when pulled back so top/bottom fade seamlessly into space
-        if (drawH < viewH + 10) {
-          const blendH = 42;
-          if (originY > 0) {
-            const tBlend = ctx.createLinearGradient(0, originY - 2, 0, originY + blendH);
-            tBlend.addColorStop(0, 'rgba(13, 8, 32, 0.96)');
-            tBlend.addColorStop(1, 'rgba(13, 8, 32, 0)');
-            ctx.fillStyle = tBlend;
-            ctx.fillRect(0, originY - 2, viewW, blendH + 2);
-          }
-          const roomBottom = originY + drawH;
-          if (roomBottom < viewH) {
-            const bBlend = ctx.createLinearGradient(0, roomBottom - blendH, 0, roomBottom + 2);
-            bBlend.addColorStop(0, 'rgba(13, 8, 32, 0)');
-            bBlend.addColorStop(1, 'rgba(13, 8, 32, 0.96)');
-            ctx.fillStyle = bBlend;
-            ctx.fillRect(0, roomBottom - blendH, viewW, blendH + 2);
-          }
+          // Clip room artwork cleanly inside rounded diorama card
+          ctx.save();
+          drawRoundedRect(ctx, originX, originY, drawW, drawH, cardRadius);
+          ctx.clip();
+          ctx.drawImage(comp, originX, originY, drawW, drawH);
+
+          // Soft atmospheric twilight sunbeam from the arched window to lift mood even before renovating
+          const winBeam = ctx.createRadialGradient(
+            originX + drawW * 0.2,
+            originY + drawH * 0.42,
+            12,
+            originX + drawW * 0.36,
+            originY + drawH * 0.54,
+            drawW * 0.58
+          );
+          winBeam.addColorStop(0, 'rgba(196, 181, 253, 0.16)');
+          winBeam.addColorStop(1, 'rgba(196, 181, 253, 0)');
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = winBeam;
+          ctx.fillRect(originX, originY, drawW, drawH);
+          ctx.restore();
+
+          // Sleek illuminated glass rim around the floating diorama card
+          ctx.save();
+          drawRoundedRect(ctx, originX, originY, drawW, drawH, cardRadius);
+          ctx.strokeStyle = 'rgba(221, 214, 254, 0.3)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.drawImage(comp, originX, originY, drawW, drawH);
         }
       }
 

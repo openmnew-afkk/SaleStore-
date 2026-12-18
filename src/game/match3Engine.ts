@@ -241,6 +241,67 @@ export class Match3Engine {
     this.emitHud();
   }
 
+  public injectStartingBoosters(specials: SpecialKind[]): void {
+    if (specials.length === 0) return;
+    const pool: Cell[] = [];
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const cell = this.grid[r]?.[c];
+        if (
+          cell &&
+          cell.playable &&
+          cell.ice === 0 &&
+          cell.crate === 0 &&
+          cell.piece &&
+          !cell.piece.special
+        ) {
+          pool.push(cell);
+        }
+      }
+    }
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pool[i];
+      pool[i] = pool[j];
+      pool[j] = tmp;
+    }
+
+    const placed = Math.min(specials.length, pool.length);
+    for (let k = 0; k < placed; k++) {
+      const targetCell = pool[k];
+      if (!targetCell.piece) continue;
+      targetCell.piece.special = specials[k];
+      targetCell.piece.popIn = 0.25;
+      this.cellFlashes.push({
+        r: targetCell.row,
+        c: targetCell.col,
+        color: '#E879F9',
+        life: 0.45,
+        maxLife: 0.45,
+      });
+      for (let p = 0; p < 8; p++) {
+        const ang = (Math.PI * 2 * p) / 8;
+        this.particles.push({
+          x: targetCell.col + 0.5,
+          y: targetCell.row + 0.5,
+          vx: Math.cos(ang) * 2.2,
+          vy: Math.sin(ang) * 2.2,
+          size: 0.14,
+          color: p % 2 === 0 ? '#FDE68A' : '#C084FC',
+          life: 0.55,
+          maxLife: 0.55,
+          shape: 'star',
+        });
+      }
+    }
+
+    if (placed > 0) {
+      this.bannerText = '🔥 Серия побед! Стартовые бустеры на поле';
+      this.shuffleBannerTimer = 2.6;
+      this.emitHud();
+    }
+  }
+
   private createPiece(color: GemColor, row: number, col: number, yStart?: number): Piece {
     return {
       id: this.nextPieceId++,

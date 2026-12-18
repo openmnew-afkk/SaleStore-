@@ -64,7 +64,12 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   };
 
   return (
-    <GameModalFrame title="Магазин STAR NEST" onClose={onClose}>
+    <GameModalFrame
+      title="Магазин STAR NEST"
+      subtitle="Бустеры, жизни и наборы за Telegram Stars"
+      accent="amber"
+      onClose={onClose}
+    >
       <div className="space-y-3.5">
         {/* Sleek Balance Pills */}
         <div className="grid grid-cols-3 gap-2">

@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Check,
+  Flame,
   HelpCircle,
   Play,
   RotateCcw,
   Sparkles,
+  Trophy,
   X,
 } from 'lucide-react';
 import { Match3TutorialModal } from './Match3TutorialModal';
@@ -15,6 +17,7 @@ import {
   getLevelConfig,
   type InGameBoosterType,
 } from '../data/levels';
+import { getWinStreakBoosters } from '../lib/retentionState';
 import {
   Match3Engine,
   type HapticEventKind,
@@ -32,6 +35,9 @@ const TUTORIAL_STORAGE_KEY = 'star_nest_tutorial_seen_v1';
 
 interface Match3ScreenProps {
   levelNumber: number;
+  winStreak: number;
+  chestWins: number;
+  onLevelOutcome: (won: boolean) => void;
   onExitToLobby: () => void;
   onSwitchLevel: (nextLevel: number) => void;
 }
@@ -64,6 +70,9 @@ const BOOSTER_BUTTONS: Array<{
 
 export const Match3Screen: React.FC<Match3ScreenProps> = ({
   levelNumber,
+  winStreak,
+  chestWins,
+  onLevelOutcome,
   onExitToLobby,
   onSwitchLevel,
 }) => {
@@ -148,6 +157,12 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
   const consumeBoosterRef = useRef(consumeBooster);
   consumeBoosterRef.current = consumeBooster;
 
+  const winStreakRef = useRef(winStreak);
+  winStreakRef.current = winStreak;
+
+  const onLevelOutcomeRef = useRef(onLevelOutcome);
+  onLevelOutcomeRef.current = onLevelOutcome;
+
   useEffect(() => {
     let active = true;
     void preloadMatch3Sprites().then(() => {
@@ -196,9 +211,15 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               coinsEarned: reward.coinsEarned,
               score: result.score,
             });
+            onLevelOutcomeRef.current(result.won);
           });
       },
     });
+
+    const streakBoosters = getWinStreakBoosters(winStreakRef.current);
+    if (streakBoosters.length > 0) {
+      engine.injectStartingBoosters(streakBoosters);
+    }
 
     engineRef.current = engine;
     setHud(engine.getHudSnapshot());
@@ -429,12 +450,12 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
 
   return (
     <div className="aura-shell relative flex h-[100dvh] w-full select-none flex-col overflow-hidden">
-      {/* Blurred Active Mansion Backdrop */}
+      {/* Luminous Starlight Sanctuary Backdrop */}
       <div
-        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25 blur-xl"
-        style={{ backgroundImage: "url('/assets/rooms/living_room/cabin_after_v2.jpg')" }}
+        className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center opacity-40 blur-md"
+        style={{ backgroundImage: "url('/assets/rooms/living_room/base_v3_nebula.jpg')" }}
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0D0A1A]/85 via-[#0D0A1A]/65 to-[#0D0A1A]/95" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0C0720]/75 via-[#130C34]/60 to-[#090616]/90" />
 
       {/* Content Shell */}
       <div className="relative z-10 mx-auto flex h-full w-full max-w-[480px] flex-col justify-between px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-[max(10px,env(safe-area-inset-top))]">
@@ -456,6 +477,12 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                   <span className="text-xs font-black tracking-tight text-white">
                     Уровень {hud.level}
                   </span>
+                  {winStreak > 0 && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full border border-orange-300/50 bg-orange-500/25 px-1.5 py-0.5 text-[9px] font-bold text-orange-200">
+                      <Flame className="h-2.5 w-2.5 fill-current" />
+                      ×{winStreak}
+                    </span>
+                  )}
                   {levelConfig.difficulty !== 'normal' && (
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase ${
@@ -673,32 +700,59 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
             </div>
 
             {endReward.won && (
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-2xl border border-[#F6D28B]/30 bg-black/35 p-3">
-                  <div className="flex items-center justify-center gap-1.5 text-lg font-black text-[#F6D28B]">
-                    <img
-                      src="/assets/ui/icon_star.png"
-                      alt="Звёзды"
-                      className="h-5 w-5 object-contain"
-                    />
-                    <span>+{endReward.starsEarned}</span>
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-2xl border border-violet-300/25 bg-white/5 p-3">
+                    <div className="flex items-center justify-center gap-1.5 text-lg font-black text-amber-200">
+                      <img
+                        src="/assets/ui/icon_star.png"
+                        alt="Звёзды"
+                        className="h-5 w-5 object-contain"
+                      />
+                      <span>+{endReward.starsEarned}</span>
+                    </div>
+                    <p className="mt-0.5 text-[10px] font-semibold text-violet-200/70">
+                      Звёзды энергии
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-[10px] font-semibold text-[var(--aura-muted)]">
-                    Звёзды ремонта
-                  </p>
+
+                  <div className="rounded-2xl border border-violet-300/25 bg-white/5 p-3">
+                    <div className="flex items-center justify-center gap-1.5 text-lg font-black text-amber-200">
+                      <img
+                        src="/assets/ui/icon_coin.png"
+                        alt="Монеты"
+                        className="h-5 w-5 object-contain"
+                      />
+                      <span>+{endReward.coinsEarned}</span>
+                    </div>
+                    <p className="mt-0.5 text-[10px] font-semibold text-violet-200/70">
+                      Монеты
+                    </p>
+                  </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#F6D28B]/30 bg-black/35 p-3">
-                  <div className="flex items-center justify-center gap-1.5 text-lg font-black text-[#F6D28B]">
-                    <img
-                      src="/assets/ui/icon_coin.png"
-                      alt="Монеты"
-                      className="h-5 w-5 object-contain"
-                    />
-                    <span>+{endReward.coinsEarned}</span>
+                {/* Live Retention Hook: Win Streak + 3-Win Star Chest Progress */}
+                <div className="space-y-1.5 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-left">
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 text-emerald-200">
+                      <Trophy className="h-3.5 w-3.5" />
+                      Сундук побед: {Math.min(3, chestWins)}/3
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 text-orange-200">
+                      <Flame className="h-3 w-3 fill-current" />
+                      Серия ×{winStreak}
+                    </span>
                   </div>
-                  <p className="mt-0.5 text-[10px] font-semibold text-[var(--aura-muted)]">
-                    Золотые монеты
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-violet-400 transition-all duration-500"
+                      style={{ width: `${Math.min(100, (chestWins / 3) * 100)}%` }}
+                    />
+                  </div>
+                  <p className="text-[9.5px] font-medium text-violet-100/75">
+                    {chestWins >= 3
+                      ? 'Сундук готов! Открой его на главном экране.'
+                      : 'Следующий уровень стартует с бесплатными бустерами!'}
                   </p>
                 </div>
               </div>

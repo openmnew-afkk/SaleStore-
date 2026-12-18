@@ -75,6 +75,14 @@ interface GameContextValue {
     costStars: number;
   }) => Promise<{ ok: boolean; error?: string }>;
   buyShopItem: (itemId: string) => Promise<{ ok: boolean; message?: string; error?: string }>;
+  grantReward: (reward: {
+    coins?: number;
+    stars?: number;
+    refillLives?: boolean;
+    hammer?: number;
+    glove?: number;
+    shuffle?: number;
+  }) => void;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -821,6 +829,55 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
+  const grantReward = useCallback(
+    (reward: {
+      coins?: number;
+      stars?: number;
+      refillLives?: boolean;
+      hammer?: number;
+      glove?: number;
+      shuffle?: number;
+    }) => {
+      const nowIso = new Date().toISOString();
+      setProfile((prev) => {
+        const next: GameProfile = {
+          ...prev,
+          coins: prev.coins + (reward.coins || 0),
+          stars: prev.stars + (reward.stars || 0),
+          lives: reward.refillLives ? MAX_LIVES : prev.lives,
+          lives_updated_at: reward.refillLives ? nowIso : prev.lives_updated_at,
+          boosters_json: {
+            hammer: (prev.boosters_json.hammer ?? 0) + (reward.hammer || 0),
+            glove: (prev.boosters_json.glove ?? 0) + (reward.glove || 0),
+            shuffle: (prev.boosters_json.shuffle ?? 0) + (reward.shuffle || 0),
+          },
+          save_version: prev.save_version + 1,
+          updated_at: nowIso,
+        };
+        void writeToTelegramCloud({
+          version: next.save_version,
+          savedAt: nowIso,
+          telegramId: user?.telegram_id ?? null,
+          profile: next,
+          rooms,
+        }).then((source) => {
+          setCloudSource(source);
+          setLastSavedAt(nowIso);
+        });
+        if (initData && !dbSchemaPending) {
+          void syncGameWithBackend({
+            initData,
+            clientVersion: next.save_version,
+            profile: next,
+            rooms,
+          }).catch(() => undefined);
+        }
+        return next;
+      });
+    },
+    [dbSchemaPending, initData, rooms, user?.telegram_id]
+  );
+
   const value = useMemo<GameContextValue>(
     () => ({
       user,
@@ -842,6 +899,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
       consumeBooster,
       renovateSlot,
       buyShopItem,
+      grantReward,
     }),
     [
       buyShopItem,
@@ -849,6 +907,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
       completeLevel,
       consumeBooster,
       dbSchemaPending,
+      grantReward,
       initData,
       isLoading,
       isTelegram,
