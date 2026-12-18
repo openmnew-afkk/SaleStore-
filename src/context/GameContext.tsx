@@ -854,23 +854,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
           save_version: prev.save_version + 1,
           updated_at: nowIso,
         };
-        void writeToTelegramCloud({
+        const envelope: CloudSaveEnvelope = {
           version: next.save_version,
           savedAt: nowIso,
           telegramId: user?.telegram_id ?? null,
           profile: next,
           rooms,
-        }).then((source) => {
+        };
+        void writeToTelegramCloud(envelope).then((source) => {
           setCloudSource(source);
           setLastSavedAt(nowIso);
         });
         if (initData && !dbSchemaPending) {
-          void syncGameWithBackend({
-            initData,
-            clientVersion: next.save_version,
-            profile: next,
-            rooms,
-          }).catch(() => undefined);
+          void syncGameWithBackend(initData, 'save', envelope).catch(
+            () => undefined
+          );
         }
         return next;
       });
