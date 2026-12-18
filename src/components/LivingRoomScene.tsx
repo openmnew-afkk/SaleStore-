@@ -961,7 +961,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         ctx.save();
         if (p.kind === 'puff') {
           ctx.globalAlpha = Math.max(0, (p.life / p.maxLife) * 0.45);
-          ctx.fillStyle = p.kind === 'ember' ? emberHex : p.color;
+          ctx.fillStyle = p.color;
           ctx.beginPath();
           ctx.arc(px, py, p.size, 0, Math.PI * 2);
           ctx.fill();
