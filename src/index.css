@@ -551,3 +551,17 @@ body,
     inset 0 1.5px 2px rgba(255, 255, 255, 0.16),
     inset 0 -2px 4px rgba(12, 8, 28, 0.35);
 }
+
+@keyframes heroPodiumFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.hero-podium-float {
+  animation: heroPodiumFloat 4.4s ease-in-out infinite;
+}

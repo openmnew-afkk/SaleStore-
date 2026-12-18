@@ -22,6 +22,7 @@ interface LivingRoomSceneProps {
   previewSlot: { slotId: string; styleId: string } | null;
   recentRenovatedSlotId: string | null;
   zoomMode: 'overview' | 'closeup';
+  designMode: boolean;
   onZoomModeChange?: (mode: 'overview' | 'closeup') => void;
   onSelectSlot: (slot: RoomSlotBlueprint) => void;
 }
@@ -253,6 +254,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   previewSlot,
   recentRenovatedSlotId,
   zoomMode,
+  designMode,
   onZoomModeChange,
   onSelectSlot,
 }) => {
@@ -347,6 +349,8 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   const pinHitboxesRef = useRef<PinScreenPos[]>([]);
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchRef = useRef<{ startDist: number; startZoom: number } | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
   const dragRef = useRef<{
     active: boolean;
     id: number;
@@ -364,6 +368,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     isAdmin,
     hapticsEnabled,
     previewSlot,
+    designMode,
     onZoomModeChange,
     onSelectSlot,
   });
@@ -374,6 +379,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     isAdmin,
     hapticsEnabled,
     previewSlot,
+    designMode,
     onZoomModeChange,
     onSelectSlot,
   };
@@ -1296,44 +1302,60 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         ctx.restore();
       }
 
-      // Max 2 Sleek Cosmic Neon-Glass Task Orbs (hidden while preview picker is open)
+      // Cosmic Neon-Glass Task Orbs: up to 2 pending zones normally, or ALL zones in designMode
       const pins: PinScreenPos[] = [];
       const slotsMap = curRoomState?.slots_json || {};
+      const isDesignMode = latestPropsRef.current.designMode;
       const nextTasks = latestPropsRef.current.previewSlot
         ? []
+        : isDesignMode
+        ? curRoom.slots
         : curRoom.slots.filter((s) => !slotsMap[s.id]?.activeStyle).slice(0, 2);
 
       for (const slot of nextTasks) {
         const spot = ROOM_ZONE_SPOTS[`${curRoom.id}:${slot.id}`];
         if (!spot) continue;
-        const floatY = Math.sin(tSec * 2.5 + slot.order) * 4;
+        const isDoneSlot = Boolean(slotsMap[slot.id]?.activeStyle);
+        const floatY = Math.sin(tSec * 2.5 + slot.order) * (isDesignMode ? 2.5 : 4);
         const px = originX + spot.nx * drawW;
         const py = originY + spot.ny * drawH + floatY;
         pins.push({ slot, x: px, y: py });
 
         const cost = slot.styles[0].costStars;
         const canAfford = adminNow || starsNow >= cost;
+        const isCyanStylePin = isDesignMode && isDoneSlot;
 
         ctx.save();
         // Soft pulsing neon halo ring
         const pulseProg = (tSec * 0.72 + slot.order * 0.35) % 1;
-        ctx.globalAlpha = (1 - pulseProg) * (canAfford ? 0.65 : 0.3);
-        ctx.strokeStyle = canAfford ? '#C084FC' : '#818CF8';
+        ctx.globalAlpha = (1 - pulseProg) * (canAfford || isCyanStylePin ? 0.65 : 0.3);
+        ctx.strokeStyle = isCyanStylePin
+          ? '#38BDF8'
+          : canAfford
+          ? '#C084FC'
+          : '#818CF8';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(px, py, 20 + pulseProg * 16, 0, Math.PI * 2);
+        ctx.arc(px, py, (isDesignMode ? 18 : 20) + pulseProg * 14, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = 1;
 
         // Luminous glass orb
-        ctx.shadowColor = canAfford
+        const orbR = isDesignMode ? 17 : 20;
+        ctx.shadowColor = isCyanStylePin
+          ? 'rgba(56, 189, 248, 0.78)'
+          : canAfford
           ? 'rgba(168, 85, 247, 0.78)'
           : 'rgba(15, 10, 40, 0.7)';
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = 16;
         ctx.beginPath();
-        ctx.arc(px, py, 20, 0, Math.PI * 2);
-        const grad = ctx.createRadialGradient(px - 6, py - 7, 2, px, py, 22);
-        if (canAfford) {
+        ctx.arc(px, py, orbR, 0, Math.PI * 2);
+        const grad = ctx.createRadialGradient(px - 5, py - 6, 2, px, py, orbR + 2);
+        if (isCyanStylePin) {
+          grad.addColorStop(0, '#BAE6FD');
+          grad.addColorStop(0.48, '#0EA5E9');
+          grad.addColorStop(1, '#1D4ED8');
+        } else if (canAfford) {
           grad.addColorStop(0, '#E9D5FF');
           grad.addColorStop(0.45, '#9333EA');
           grad.addColorStop(1, '#4C1D95');
@@ -1345,7 +1367,9 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         ctx.fill();
         ctx.shadowColor = 'transparent';
         ctx.lineWidth = 1.6;
-        ctx.strokeStyle = canAfford
+        ctx.strokeStyle = isCyanStylePin
+          ? 'rgba(224, 242, 254, 0.92)'
+          : canAfford
           ? 'rgba(243, 232, 255, 0.92)'
           : 'rgba(196, 181, 253, 0.45)';
         ctx.stroke();
@@ -1353,36 +1377,39 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         // Clean 4-point star sparkle glyph inside orb
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        const sr = 8.5;
-        const ir = 3.0;
+        const sr = isDesignMode ? 7.2 : 8.5;
+        const ir = isDesignMode ? 2.5 : 3.0;
         for (let k = 0; k < 8; k++) {
           const rad = k % 2 === 0 ? sr : ir;
           const ang = (k * Math.PI) / 4 - Math.PI / 2;
           const sx = px + Math.cos(ang) * rad;
-          const sy = py - 1 + Math.sin(ang) * rad;
+          const sy = py - 0.5 + Math.sin(ang) * rad;
           if (k === 0) ctx.moveTo(sx, sy);
           else ctx.lineTo(sx, sy);
         }
         ctx.closePath();
         ctx.fill();
 
-        // Sleek frosted cost badge
-        const tagW = 30;
+        // Sleek frosted cost / "Стиль" badge
+        const badgeLabel = isCyanStylePin ? 'Стиль' : `${cost}★`;
+        const tagW = isCyanStylePin ? 40 : 30;
         const tagH = 15;
-        drawRoundedRect(ctx, px - tagW / 2, py + 14, tagW, tagH, 7.5);
+        drawRoundedRect(ctx, px - tagW / 2, py + (isDesignMode ? 12 : 14), tagW, tagH, 7.5);
         ctx.fillStyle = 'rgba(22, 16, 54, 0.92)';
         ctx.fill();
-        ctx.strokeStyle = canAfford
+        ctx.strokeStyle = isCyanStylePin
+          ? 'rgba(125, 211, 252, 0.8)'
+          : canAfford
           ? 'rgba(216, 180, 254, 0.8)'
           : 'rgba(255, 255, 255, 0.25)';
         ctx.lineWidth = 1.1;
         ctx.stroke();
 
-        ctx.fillStyle = canAfford ? '#FDE68A' : '#E2E8F0';
-        ctx.font = '700 9.5px Inter, sans-serif';
+        ctx.fillStyle = isCyanStylePin ? '#BAE6FD' : canAfford ? '#FDE68A' : '#E2E8F0';
+        ctx.font = '700 9px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`${cost}★`, px, py + 21.8);
+        ctx.fillText(badgeLabel, px, py + (isDesignMode ? 19.6 : 21.8));
         ctx.restore();
       }
       pinHitboxesRef.current = pins;
@@ -1393,13 +1420,26 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     rafId = window.requestAnimationFrame(loop);
 
     return () => {
+      if (longPressTimerRef.current !== null) {
+        window.clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = null;
+      }
       ro.disconnect();
       window.cancelAnimationFrame(rafId);
     };
   }, [room.id]);
 
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     soundEngine.unlock();
+    clearLongPress();
+    longPressTriggeredRef.current = false;
     activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try {
       canvasRef.current?.setPointerCapture(e.pointerId);
@@ -1425,6 +1465,40 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       lastY: e.clientY,
       movedDist: 0,
     };
+
+    // 380ms long-press lets player restyle ANY room zone directly without toggling designMode
+    const downX = e.clientX;
+    const downY = e.clientY;
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const cam = cameraRef.current;
+      const nx = (downX - rect.left - cam.originX) / Math.max(1, cam.drawW);
+      const ny = (downY - rect.top - cam.originY) / Math.max(1, cam.drawH);
+      const { room: curRoom } = latestPropsRef.current;
+
+      let bestSlot: RoomSlotBlueprint | null = null;
+      let bestScore = 1.15;
+      for (const slot of curRoom.slots) {
+        const sp = ROOM_ZONE_SPOTS[`${curRoom.id}:${slot.id}`];
+        if (!sp) continue;
+        const score = Math.hypot((nx - sp.nx) / Math.max(0.1, sp.rx), (ny - sp.ny) / Math.max(0.1, sp.ry));
+        if (score < bestScore) {
+          bestScore = score;
+          bestSlot = slot;
+        }
+      }
+
+      if (bestSlot) {
+        longPressTriggeredRef.current = true;
+        dragRef.current = null;
+        soundEngine.play('ui_click');
+        hapticImpact('medium', latestPropsRef.current.hapticsEnabled);
+        latestPropsRef.current.onSelectSlot(bestSlot);
+      }
+    }, 380);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -1433,6 +1507,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     }
 
     if (pinchRef.current && activePointersRef.current.size === 2) {
+      clearLongPress();
       const pts = Array.from(activePointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const ratio = dist / pinchRef.current.startDist;
@@ -1450,6 +1525,9 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     drag.lastX = e.clientX;
     drag.lastY = e.clientY;
     drag.movedDist += Math.abs(dx) + Math.abs(dy);
+    if (drag.movedDist > 10) {
+      clearLongPress();
+    }
 
     const canvas = canvasRef.current;
     const viewW = canvas?.clientWidth || 390;
@@ -1472,7 +1550,13 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    clearLongPress();
     activePointersRef.current.delete(e.pointerId);
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      dragRef.current = null;
+      return;
+    }
     if (pinchRef.current && activePointersRef.current.size < 2) {
       pinchRef.current = null;
       const nextMode = cameraRef.current.zoom > 1.15 ? 'closeup' : 'overview';
@@ -1528,6 +1612,8 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={(e) => {
+          clearLongPress();
+          longPressTriggeredRef.current = false;
           activePointersRef.current.delete(e.pointerId);
           pinchRef.current = null;
           dragRef.current = null;

@@ -55,6 +55,7 @@ class SoundEngine {
   private crossfadeTimer: number | null = null;
   private soundEnabled = true;
   private musicEnabled = true;
+  private introSuppressed = true;
   private autoUnlockBound = false;
 
   private ensureContext(): AudioContext | null {
@@ -155,6 +156,27 @@ class SoundEngine {
       this.startPreloadingSfx();
     }
 
+    if (this.musicEnabled && !this.introSuppressed) {
+      const bgm = this.ensureBgmElement(this.currentScene);
+      if (bgm && bgm.paused) {
+        bgm.volume = BGM_TARGET_VOL[this.currentScene];
+        void bgm.play().catch(() => undefined);
+      }
+    }
+  }
+
+  public setIntroSuppressed(suppressed: boolean): void {
+    this.introSuppressed = suppressed;
+    if (this.crossfadeTimer !== null) {
+      window.clearInterval(this.crossfadeTimer);
+      this.crossfadeTimer = null;
+    }
+    if (suppressed) {
+      (Object.keys(this.bgmEls) as MusicScene[]).forEach((k) => {
+        this.bgmEls[k]?.pause();
+      });
+      return;
+    }
     if (this.musicEnabled) {
       const bgm = this.ensureBgmElement(this.currentScene);
       if (bgm && bgm.paused) {
@@ -180,6 +202,7 @@ class SoundEngine {
       });
       return;
     }
+    if (this.introSuppressed) return;
     const bgm = this.ensureBgmElement(this.currentScene);
     if (bgm && bgm.paused && this.loadingStarted) {
       bgm.volume = BGM_TARGET_VOL[this.currentScene];

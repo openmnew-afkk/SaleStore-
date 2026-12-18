@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Plus, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronRight, Palette, Plus, ZoomIn, ZoomOut } from 'lucide-react';
 import { LivingRoomScene } from './components/LivingRoomScene';
 import { Match3Screen } from './components/Match3Screen';
 import { ProfileModal } from './components/ProfileModal';
@@ -47,6 +47,11 @@ const StarNestGame: React.FC = () => {
     string | null
   >(null);
   const [zoomMode, setZoomMode] = useState<'overview' | 'closeup'>('overview');
+  const [designMode, setDesignMode] = useState(false);
+  const [activeVideoEpisode, setActiveVideoEpisode] = useState<{
+    title: string;
+    src: string;
+  } | null>(null);
 
   useEffect(() => {
     soundEngine.initAutoUnlock();
@@ -56,6 +61,10 @@ const StarNestGame: React.FC = () => {
     soundEngine.setSoundEnabled(profile.settings_json.sound);
     soundEngine.setMusicEnabled(profile.settings_json.music);
   }, [profile.settings_json.sound, profile.settings_json.music]);
+
+  useEffect(() => {
+    soundEngine.setIntroSuppressed(showSplash || Boolean(activeVideoEpisode));
+  }, [showSplash, activeVideoEpisode]);
 
   useEffect(() => {
     soundEngine.setMusicScene(activeScreen === 'match3' ? 'match3' : 'cabin');
@@ -163,7 +172,30 @@ const StarNestGame: React.FC = () => {
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#090616]">
-      {showSplash && <SplashLoader onComplete={() => setShowSplash(false)} />}
+      {showSplash && (
+        <SplashLoader
+          soundAllowed={profile.settings_json.music || profile.settings_json.sound}
+          onComplete={() => {
+            setShowSplash(false);
+            soundEngine.setIntroSuppressed(false);
+            soundEngine.unlock();
+          }}
+        />
+      )}
+
+      {activeVideoEpisode && (
+        <SplashLoader
+          soundAllowed={profile.settings_json.music || profile.settings_json.sound}
+          videoSrc={activeVideoEpisode.src}
+          title={activeVideoEpisode.title}
+          closable
+          onComplete={() => {
+            setActiveVideoEpisode(null);
+            soundEngine.setIntroSuppressed(false);
+            soundEngine.unlock();
+          }}
+        />
+      )}
 
       {/* Fullscreen 3D Starlight Sanctuary Scene */}
       <LivingRoomScene
@@ -176,6 +208,7 @@ const StarNestGame: React.FC = () => {
         previewSlot={previewSlot}
         recentRenovatedSlotId={recentRenovatedSlotId}
         zoomMode={zoomMode}
+        designMode={designMode}
         onZoomModeChange={setZoomMode}
         onSelectSlot={(slot) => {
           setFocusSlotId(slot.id);
@@ -281,6 +314,24 @@ const StarNestGame: React.FC = () => {
               <ZoomOut className="h-4 w-4 stroke-[2.2]" />
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.play('ui_click');
+              hapticImpact('light', profile.settings_json.haptics);
+              setDesignMode((cur) => !cur);
+            }}
+            aria-label="Режим дизайна"
+            className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all active:scale-90 ${
+              designMode
+                ? 'border-violet-300/80 bg-violet-600/90 text-white shadow-[0_0_18px_rgba(168,85,247,0.85)]'
+                : 'playrix-hud-pill text-violet-100'
+            }`}
+          >
+            <Palette className="h-4 w-4 stroke-[2.2]" />
+          </button>
         </div>
 
         {/* Right Sleek Frosted Resource Capsules */}
@@ -351,6 +402,25 @@ const StarNestGame: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {/* Design Mode Helper Pill */}
+      {designMode && !renovateTarget && !toastMsg && (
+        <div className="pointer-events-none fixed inset-x-0 top-[76px] z-30 flex justify-center px-3">
+          <div className="playrix-hud-pill pointer-events-auto flex items-center gap-2 rounded-full py-1 pl-3.5 pr-1.5 text-[11px] font-semibold text-violet-100">
+            <span>Режим дизайна · Нажмите на любую зону</span>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.play('ui_click');
+                setDesignMode(false);
+              }}
+              className="rounded-full bg-violet-500/80 px-2.5 py-0.5 text-[10px] font-bold text-white active:scale-95"
+            >
+              Готово
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Error / Info Toast */}
       {toastMsg && (
@@ -501,6 +571,11 @@ const StarNestGame: React.FC = () => {
           }}
           onPlayLevel={(lvl) => void handlePlayCurrentLevel(lvl)}
           onPlayMatch3={() => void handlePlayCurrentLevel(profile.current_level)}
+          onWatchEpisode={(ep) => {
+            soundEngine.play('ui_click');
+            setActiveModal('none');
+            setActiveVideoEpisode(ep);
+          }}
           onClose={() => setActiveModal('none')}
         />
       )}

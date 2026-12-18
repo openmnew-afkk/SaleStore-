@@ -6,6 +6,7 @@ import {
   Lock,
   MessageCircle,
   Orbit,
+  Radio,
   Sparkles,
 } from 'lucide-react';
 import { GameModalFrame } from './ui/GamePrimitives';
@@ -34,13 +35,17 @@ const GROUP_TABS: Array<{
   { id: 'guest', label: 'Гости', count: VISITING_GUESTS.length },
 ];
 
-function renderPlaceholderIcon(id: CharacterId, hex: string): React.ReactNode {
+function renderPlaceholderIcon(
+  id: CharacterId,
+  hex: string,
+  sizeClass = 'h-6 w-6'
+): React.ReactNode {
   const style = { color: hex };
-  if (id === 'lumi') return <Cat className="h-6 w-6" style={style} />;
-  if (id === 'komet') return <Dog className="h-6 w-6" style={style} />;
-  if (id === 'oktav') return <Orbit className="h-6 w-6" style={style} />;
-  if (id === 'nimba') return <Sparkles className="h-6 w-6" style={style} />;
-  return <Compass className="h-6 w-6" style={style} />;
+  if (id === 'lumi') return <Cat className={sizeClass} style={style} />;
+  if (id === 'komet') return <Dog className={sizeClass} style={style} />;
+  if (id === 'oktav') return <Orbit className={sizeClass} style={style} />;
+  if (id === 'nimba') return <Sparkles className={sizeClass} style={style} />;
+  return <Compass className={sizeClass} style={style} />;
 }
 
 export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => {
@@ -82,20 +87,81 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
   return (
     <GameModalFrame title="Экипаж STAR NEST" onClose={onClose}>
       <div className="space-y-3">
-        {/* Squad Promo Banner */}
-        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-white/15 shadow-lg">
-          <img
-            src="/assets/characters/squad_poster.jpg"
-            alt="Команда STAR NEST: Сола, Квинт и Брон"
-            className="h-full w-full object-cover object-[50%_28%]"
+        {/* Holographic 3D Stage Podium (replaces static poster!) */}
+        <div className="relative flex h-[214px] w-full flex-col items-center justify-end overflow-hidden rounded-[24px] border border-white/15 bg-gradient-to-b from-[#1B1242] via-[#120B2E] to-[#0A061A] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
+          {/* Dynamic Accent Glow */}
+          <div
+            className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-35 blur-3xl transition-colors duration-500"
+            style={{ backgroundColor: activeChar.accentHex }}
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120B2E]/90 via-transparent to-transparent" />
-          <div className="absolute bottom-2.5 left-3 right-3">
-            <h2 className="text-sm font-bold text-white">Сола, Квинт и Брон</h2>
-            <p className="text-[10.5px] font-medium text-violet-200/85">
-              Экипаж, космические питомцы и гости корабля
-            </p>
+
+          {/* Top Status & Role Pills */}
+          <div className="absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[9.5px] font-bold backdrop-blur-md ${
+                activeChar.unlocked
+                  ? 'border-emerald-300/35 bg-emerald-500/20 text-emerald-200'
+                  : 'border-amber-300/35 bg-amber-500/15 text-amber-200'
+              }`}
+            >
+              {activeChar.unlocked ? (
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+              ) : (
+                <Radio className="h-2.5 w-2.5" />
+              )}
+              {activeChar.unlocked ? 'В экипаже' : 'В пути'}
+            </span>
+
+            <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[9.5px] font-semibold text-white backdrop-blur-md">
+              {activeChar.badgeText}
+            </span>
           </div>
+
+          {/* Glowing Elliptical Holo-Podium */}
+          <div
+            className="pointer-events-none absolute bottom-3 left-1/2 h-10 w-44 -translate-x-1/2 rounded-full border opacity-85 blur-[0.4px]"
+            style={{
+              borderColor: activeChar.accentHex,
+              background: `radial-gradient(ellipse at center, ${activeChar.accentHex}44 0%, transparent 72%)`,
+              boxShadow: `0 0 28px ${activeChar.accentHex}55`,
+            }}
+          />
+
+          {/* 3D Full-Body Character OR Holographic Incoming Guest Capsule */}
+          {activeChar.fullBodySprite ? (
+            <img
+              key={activeChar.id}
+              src={activeChar.fullBodySprite}
+              alt={activeChar.name}
+              onClick={() => handleSelectCharacter(activeChar)}
+              className="hero-podium-float relative z-10 mb-3 h-[168px] cursor-pointer object-contain drop-shadow-[0_14px_22px_rgba(0,0,0,0.68)] transition-transform active:scale-95"
+            />
+          ) : (
+            <div
+              key={activeChar.id}
+              className="relative z-10 mb-7 flex flex-col items-center justify-center gap-2.5 text-center"
+            >
+              <div
+                className="hero-podium-float relative flex h-24 w-24 items-center justify-center rounded-full border border-white/25 bg-white/8 backdrop-blur-xl"
+                style={{
+                  boxShadow: `0 0 36px ${activeChar.accentHex}44, inset 0 1px 0 rgba(255,255,255,0.28)`,
+                }}
+              >
+                <div
+                  className="pointer-events-none absolute -inset-2.5 rounded-full border border-dashed opacity-50"
+                  style={{ borderColor: activeChar.accentHex }}
+                />
+                {renderPlaceholderIcon(
+                  activeChar.id,
+                  activeChar.accentHex,
+                  'h-10 w-10'
+                )}
+              </div>
+              <span className="rounded-full border border-white/15 bg-white/8 px-3 py-0.5 text-[10px] font-semibold text-violet-100/90 backdrop-blur-md">
+                Сигнал на орбите · Скоро прибудет
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Sleek Glass Category Switcher */}
@@ -130,8 +196,8 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
                 onClick={() => handleSelectCharacter(char)}
                 className={`playrix-card-inset flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition-all active:scale-95 ${
                   selected
-                    ? 'border-violet-400/70 shadow-[0_0_18px_rgba(167,139,250,0.4)]'
-                    : 'opacity-80'
+                    ? 'border-violet-400/75 shadow-[0_0_20px_rgba(167,139,250,0.45)]'
+                    : 'opacity-75'
                 }`}
               >
                 <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/5">
@@ -159,38 +225,18 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
           })}
         </div>
 
-        {/* Active Character Detail Card */}
+        {/* Active Character Bio & Interactive Quote */}
         <div className="playrix-card-inset space-y-2.5 rounded-2xl p-3">
-          <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/5">
-              {activeChar.avatar ? (
-                <img
-                  src={activeChar.avatar}
-                  alt={activeChar.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                renderPlaceholderIcon(activeChar.id, activeChar.accentHex)
-              )}
+          <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-white">{activeChar.name}</h3>
+              <span className="text-[11px] font-semibold text-violet-300">
+                · {activeChar.roleTitle}
+              </span>
             </div>
-
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-sm font-bold text-white">
-                  {activeChar.name}
-                </span>
-                <span className="rounded-full bg-violet-500/25 px-2 py-0.5 text-[9px] font-bold uppercase text-violet-200 ring-1 ring-violet-300/30">
-                  {activeChar.badgeText}
-                </span>
-              </div>
-
-              <p className="text-[11px] font-semibold text-violet-300">
-                {activeChar.roleTitle}
-              </p>
-              <p className="text-[11px] font-normal leading-relaxed text-violet-100/75">
-                {activeChar.bio}
-              </p>
-            </div>
+            <p className="text-[11px] font-normal leading-relaxed text-violet-100/75">
+              {activeChar.bio}
+            </p>
           </div>
 
           <button

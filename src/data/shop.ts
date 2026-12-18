@@ -62,7 +62,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     subtitle: '+2 Молотка, +2 Перчатки и +2 Микса одним паком',
     priceCoins: 490,
     badge: 'Хит −25%',
-    icon: '/assets/ui/icon_quests.png',
+    icon: '/assets/match3/star_booster_bomb.png',
     rewards: { hammer: 2, glove: 2, shuffle: 2 },
   },
 
@@ -91,7 +91,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     subtitle: '3 000 монет, +5★ ремонта и по +5 бустеров каждого вида',
     priceStars: 99,
     badge: 'Популярно',
-    icon: '/assets/ui/icon_coin.png',
+    icon: '/assets/match3/star_booster_rainbow.png',
     rewards: {
       coins: 3000,
       stars: 5,
