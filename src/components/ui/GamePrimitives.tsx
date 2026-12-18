@@ -29,9 +29,9 @@ export const GameModalFrame: React.FC<GameModalFrameProps> = ({
           type="button"
           onClick={onClose}
           aria-label={`Закрыть: ${title}`}
-          className="playrix-btn-red absolute -right-2.5 -top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full"
+          className="playrix-btn-red absolute -right-2.5 -top-3.5 z-30 flex h-10 w-10 items-center justify-center rounded-full pb-0.5"
         >
-          <X className="h-4 w-4 stroke-[3.2]" />
+          <X className="h-[18px] w-[18px] stroke-[3.4] drop-shadow" />
         </button>
 
         {/* Warm Cream Parchment Content Area */}
@@ -59,7 +59,7 @@ export const GameButton: React.FC<GameButtonProps> = ({
   return (
     <button
       {...rest}
-      className={`${variantClass} ${shimmer ? 'game-shimmer' : ''} ${className}`}
+      className={`${variantClass} ${shimmer ? 'game-shimmer' : ''} pb-1 ${className}`}
     >
       {children}
     </button>

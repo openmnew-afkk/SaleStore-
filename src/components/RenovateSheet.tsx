@@ -134,22 +134,22 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
         })}
       </div>
 
-      {/* Chunky Red Cancel + Green Confirm Buttons */}
-      <div className="pointer-events-auto flex w-full max-w-[360px] items-center gap-2.5">
+      {/* Chunky 3D Ruby Cancel + Emerald Confirm Buttons */}
+      <div className="pointer-events-auto flex w-full max-w-[360px] items-center gap-3">
         <button
           type="button"
           onClick={onClose}
           aria-label="Отменить"
-          className="playrix-btn-red flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
+          className="playrix-btn-red flex h-[54px] w-[54px] shrink-0 items-center justify-center pb-1"
         >
-          <X className="h-5 w-5 stroke-[3.2]" />
+          <X className="h-5 w-5 stroke-[3.4] drop-shadow" />
         </button>
 
         {isCurrentActive ? (
           <button
             type="button"
             onClick={onClose}
-            className="playrix-btn-green flex h-12 flex-1 items-center justify-center gap-1.5 rounded-2xl text-sm font-black"
+            className="playrix-btn-green flex h-[58px] flex-1 items-center justify-center gap-1.5 px-5 pb-1.5 text-sm font-black"
           >
             <Check className="h-5 w-5 stroke-[3]" />
             <span>Готово</span>
@@ -159,7 +159,7 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
             type="button"
             disabled={busy}
             onClick={() => void handleConfirm()}
-            className="playrix-btn-green game-shimmer flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-black disabled:opacity-60"
+            className="playrix-btn-green game-shimmer flex h-[58px] flex-1 items-center justify-center gap-2 px-5 pb-1.5 text-sm font-black disabled:opacity-60"
           >
             <Check className="h-5 w-5 stroke-[3]" />
             <span>
@@ -181,7 +181,7 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
           <button
             type="button"
             onClick={onNeedStars}
-            className="playrix-btn-amber game-shimmer flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-black"
+            className="playrix-btn-amber game-shimmer flex h-[58px] flex-1 items-center justify-center gap-2 px-5 pb-1.5 text-sm font-black"
           >
             <Play className="h-4 w-4 fill-current" />
             <span>Добыть {cost}</span>

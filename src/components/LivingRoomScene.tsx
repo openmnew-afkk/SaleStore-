@@ -21,6 +21,8 @@ interface LivingRoomSceneProps {
   focusSlotId: string | null;
   previewSlot: { slotId: string; styleId: string } | null;
   recentRenovatedSlotId: string | null;
+  zoomMode: 'overview' | 'closeup';
+  onZoomModeChange?: (mode: 'overview' | 'closeup') => void;
   onSelectSlot: (slot: RoomSlotBlueprint) => void;
 }
 
@@ -28,30 +30,51 @@ interface FloorWaypoint {
   id: string;
   nx: number;
   ny: number;
+  lookLeft?: boolean;
   activityEmoji?: string;
 }
 
-// Foreground unobstructed floor path of cabin_after_v2.jpg (strictly in front of sofa, table & pet bed)
+// 10 varied 2D anchors across the cabin (porthole, sofa, shelf, table, pet bed, hearth, stroll spots)
 const FLOOR_NODES: FloorWaypoint[] = [
-  { id: 'left', nx: 0.19, ny: 0.84, activityEmoji: '🪐' },
-  { id: 'center_l', nx: 0.35, ny: 0.87, activityEmoji: '☕' },
-  { id: 'center', nx: 0.51, ny: 0.88, activityEmoji: '✨' },
-  { id: 'center_r', nx: 0.67, ny: 0.86, activityEmoji: '🐾' },
-  { id: 'right', nx: 0.82, ny: 0.83, activityEmoji: '💎' },
-  { id: 'hearth', nx: 0.76, ny: 0.77, activityEmoji: '🔥' },
+  { id: 'window_view', nx: 0.18, ny: 0.82, lookLeft: true, activityEmoji: '🪐' },
+  { id: 'sofa_left', nx: 0.28, ny: 0.85, activityEmoji: '🛋️' },
+  { id: 'sofa_spot', nx: 0.39, ny: 0.86, activityEmoji: '☕' },
+  { id: 'shelf', nx: 0.44, ny: 0.8, activityEmoji: '🔧' },
+  { id: 'center', nx: 0.5, ny: 0.89, activityEmoji: '✨' },
+  { id: 'table_spot', nx: 0.58, ny: 0.83, activityEmoji: '📖' },
+  { id: 'pet_bed', nx: 0.65, ny: 0.81, activityEmoji: '💤' },
+  { id: 'center_r', nx: 0.71, ny: 0.87, activityEmoji: '🐾' },
+  { id: 'hearth', nx: 0.78, ny: 0.78, lookLeft: false, activityEmoji: '🔥' },
+  { id: 'right', nx: 0.85, ny: 0.84, lookLeft: true, activityEmoji: '💎' },
 ];
+
+const MAX_CONCURRENT_WALKERS = 2;
+
+const STAR_BACKDROP = Array.from({ length: 30 }, (_, i) => ({
+  x: ((i * 37) % 97) / 97,
+  y: ((i * 53) % 89) / 89,
+  r: 0.9 + (i % 3) * 0.55,
+  phase: i * 1.13,
+}));
 
 const FLOOR_BY_ID: Record<string, FloorWaypoint> = Object.fromEntries(
   FLOOR_NODES.map((n) => [n.id, n])
 );
 
 const FLOOR_EDGES: Array<[string, string]> = [
-  ['left', 'center_l'],
-  ['center_l', 'center'],
+  ['window_view', 'sofa_left'],
+  ['sofa_left', 'sofa_spot'],
+  ['sofa_spot', 'shelf'],
+  ['sofa_spot', 'center'],
+  ['shelf', 'table_spot'],
+  ['center', 'table_spot'],
   ['center', 'center_r'],
+  ['table_spot', 'pet_bed'],
+  ['pet_bed', 'center_r'],
+  ['pet_bed', 'hearth'],
   ['center_r', 'right'],
   ['center_r', 'hearth'],
-  ['right', 'hearth'],
+  ['hearth', 'right'],
 ];
 
 const ADJACENCY: Record<string, string[]> = {};
@@ -229,6 +252,8 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   focusSlotId,
   previewSlot,
   recentRenovatedSlotId,
+  zoomMode,
+  onZoomModeChange,
   onSelectSlot,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -247,19 +272,32 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
   const cameraRef = useRef({
     panNorm: 0.5,
+    panYNorm: 0.5,
     targetPanNorm: 0.5 as number | null,
     vx: 0,
+    vy: 0,
+    zoom: zoomMode === 'closeup' ? 1.32 : 1.0,
+    targetZoom: zoomMode === 'closeup' ? 1.32 : 1.0,
     drawW: 900,
     drawH: 1200,
     originX: 0,
     originY: 0,
   });
 
+  // Sync camera targetZoom when user toggles Overview / Close-up button
+  useEffect(() => {
+    cameraRef.current.targetZoom = zoomMode === 'closeup' ? 1.32 : 1.0;
+    if (zoomMode === 'overview') {
+      cameraRef.current.targetPanNorm = 0.5;
+      cameraRef.current.panYNorm = 0.5;
+    }
+  }, [zoomMode]);
+
   // All 5 characters now have genuine 4-frame walk animations (including Kvint!)
   const walkableCrew = [...SQUAD_HEROES, ...ALIEN_PETS].filter((c) =>
     Boolean(c.animSheet)
   );
-  const startNodes = ['center_l', 'hearth', 'right', 'left', 'center_r'];
+  const startNodes = ['sofa_spot', 'hearth', 'window_view', 'pet_bed', 'center_r'];
 
   const actorsRef = useRef<WalkingActor[]>(
     walkableCrew.map((char, idx) => {
@@ -272,18 +310,18 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         currentNodeId: nodeId,
         recentNodes: [nodeId],
         pathQueue: [],
-        speed: char.group === 'pet' ? 0.052 : 0.04 + (idx % 2) * 0.006,
-        waitTimer: 2.0 + idx * 1.3,
+        speed: char.group === 'pet' ? 0.048 : 0.036 + (idx % 2) * 0.005,
+        waitTimer: 8.5 + idx * 3.8,
         walkTime: idx * 0.9,
-        facingLeft: idx % 2 === 1,
+        facingLeft: node.lookLeft ?? idx % 2 === 1,
         quoteIndex: 0,
         speechText: idx === 0 ? char.lobbyQuotes[0] : null,
         speechTimer: idx === 0 ? 4.2 : 0,
         pendingReply: null,
-        customEmoji: null,
+        customEmoji: nodeId === 'pet_bed' && char.group === 'pet' ? '💤' : null,
         screenX: 0,
         screenY: 0,
-        spriteH: char.group === 'pet' ? 88 : 148,
+        spriteH: char.group === 'pet' ? 76 : 132,
       };
     })
   );
@@ -308,12 +346,15 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   );
 
   const pinHitboxesRef = useRef<PinScreenPos[]>([]);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{ startDist: number; startZoom: number } | null>(null);
   const dragRef = useRef<{
     active: boolean;
     id: number;
     startX: number;
     lastX: number;
     startY: number;
+    lastY: number;
     movedDist: number;
   } | null>(null);
 
@@ -324,6 +365,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     isAdmin,
     hapticsEnabled,
     previewSlot,
+    onZoomModeChange,
     onSelectSlot,
   });
   latestPropsRef.current = {
@@ -333,6 +375,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     isAdmin,
     hapticsEnabled,
     previewSlot,
+    onZoomModeChange,
     onSelectSlot,
   };
 
@@ -423,9 +466,10 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     pctx.translate(patchW / 2, patchH / 2);
     const r = Math.max(patchW, patchH) / 2;
     pctx.scale((patchW / 2) / r, (patchH / 2) / r);
-    const grad = pctx.createRadialGradient(0, 0, r * 0.28, 0, 0, r);
+    // Crisp solid core (0 -> 0.78) with smooth feathered outer rim (0.78 -> 1.0)
+    const grad = pctx.createRadialGradient(0, 0, r * 0.78, 0, 0, r);
     grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.74, 'rgba(255,255,255,0.96)');
+    grad.addColorStop(0.55, 'rgba(255,255,255,0.92)');
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     pctx.fillStyle = grad;
     pctx.beginPath();
@@ -433,8 +477,26 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     pctx.fill();
     pctx.restore();
 
+    // Clamp source coordinates inside [0..w, 0..h] so Safari/WebKit never drops out-of-bounds patches
+    const srcX = Math.max(0, left);
+    const srcY = Math.max(0, top);
+    const srcRight = Math.min(w, left + patchW);
+    const srcBottom = Math.min(h, top + patchH);
+    const srcW = Math.max(1, srcRight - srcX);
+    const srcH = Math.max(1, srcBottom - srcY);
+
     pctx.globalCompositeOperation = 'source-in';
-    pctx.drawImage(styleImg, left, top, patchW, patchH, 0, 0, patchW, patchH);
+    pctx.drawImage(
+      styleImg,
+      srcX,
+      srcY,
+      srcW,
+      srcH,
+      srcX - left,
+      srcY - top,
+      srcW,
+      srcH
+    );
 
     extractedPatchCacheRef.current.set(cacheKey, patch);
     return patch;
@@ -458,12 +520,30 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     const cctx = comp.getContext('2d');
     if (!cctx) return;
 
-    // 1. Base unrenovated room
-    cctx.drawImage(beforeImg, 0, 0, w, h);
-
+    // 1. Base unrenovated room — or 100% renovated base fill when every slot is finished
+    //    so zero dirty ceiling/corner pixels ever remain visible!
     const { room: curRoom, roomState: curState, previewSlot: curPreview } =
       latestPropsRef.current;
     const slotsMap = curState?.slots_json || {};
+
+    const getEffectiveStyle = (slotId: string): string =>
+      curPreview && curPreview.slotId === slotId
+        ? curPreview.styleId
+        : slotsMap[slotId]?.activeStyle || '';
+
+    const allDone =
+      curRoom.slots.length > 0 &&
+      curRoom.slots.every((s) => Boolean(getEffectiveStyle(s.id)));
+
+    if (allDone) {
+      const baseStyleId =
+        getEffectiveStyle('walls') || getEffectiveStyle('floor') || '';
+      const baseVariant = resolveStyleVariant(baseStyleId);
+      const baseImg = styleImgsRef.current[baseVariant] || defaultAfter;
+      cctx.drawImage(baseImg, 0, 0, w, h);
+    } else {
+      cctx.drawImage(beforeImg, 0, 0, w, h);
+    }
 
     // 2. Draw repaired layers in depth order, each pulling its own real 3D style image
     const activeLayers: Array<{
@@ -676,7 +756,22 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       const imgW = isWideRoom ? 1600 : 900;
       const imgH = isWideRoom ? 900 : 1200;
       const ratio = imgW / imgH;
-      const drawW = Math.max(viewW * 1.24, viewH * ratio);
+
+      // Smoothly interpolate zoom (Overview <-> Close-up toggle or pinch release)
+      if (!pinchRef.current) {
+        const zDiff = cam.targetZoom - cam.zoom;
+        if (Math.abs(zDiff) > 0.002) {
+          cam.zoom += zDiff * Math.min(1, dt * 7);
+        } else {
+          cam.zoom = cam.targetZoom;
+        }
+      }
+
+      // Pulled-back cohesive diorama overview: shows porthole + sofa + chandelier + ceiling + fireplace + rug!
+      const baseDrawW = isWideRoom
+        ? Math.max(viewW * 1.18, viewH * 0.9 * ratio)
+        : Math.max(viewW * 1.06, Math.min(viewW * 1.18, viewH * 0.84 * ratio));
+      const drawW = baseDrawW * cam.zoom;
       const drawH = drawW / ratio;
       cam.drawW = drawW;
       cam.drawH = drawH;
@@ -692,11 +787,18 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         cam.panNorm += cam.vx * dt;
         cam.vx *= Math.pow(0.04, dt);
       }
+      if (!dragRef.current?.active && Math.abs(cam.vy) > 0.001) {
+        cam.panYNorm += cam.vy * dt;
+        cam.vy *= Math.pow(0.04, dt);
+      }
       cam.panNorm = Math.max(0, Math.min(1, cam.panNorm));
+      cam.panYNorm = Math.max(0, Math.min(1, cam.panYNorm));
 
       const maxPanX = Math.max(0, drawW - viewW);
+      const maxPanY = Math.max(0, drawH - viewH);
       const originX = -maxPanX * cam.panNorm;
-      const originY = viewH > drawH ? (viewH - drawH) / 2 : (viewH - drawH) * 0.42;
+      const originY =
+        viewH > drawH ? (viewH - drawH) * 0.46 : -maxPanY * cam.panYNorm;
       cam.originX = originX;
       cam.originY = originY;
 
@@ -709,8 +811,13 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         }
       }
 
-      // Unscripted AI for 4 real-walk characters
+      // Calm, unscripted AI: max 2 simultaneous walkers + longer serene dwells at room anchors
       dialogueCooldownRef.current = Math.max(0, dialogueCooldownRef.current - dt);
+      const currentWalkers = actorsRef.current.filter(
+        (a) => a.pathQueue.length > 0
+      ).length;
+      let startedWalksThisTick = 0;
+
       for (const actor of actorsRef.current) {
         if (actor.speechTimer > 0) {
           actor.speechTimer -= dt;
@@ -720,7 +827,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
           actor.pendingReply.delay -= dt;
           if (actor.pendingReply.delay <= 0) {
             actor.speechText = actor.pendingReply.text;
-            actor.speechTimer = 4.0;
+            actor.speechTimer = 4.2;
             actor.pendingReply = null;
           }
         }
@@ -747,17 +854,32 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
               }
               actor.xNorm += (dx / dist) * step;
               actor.yNorm += (dy / dist) * step;
-              actor.walkTime += dt * ease * (actor.char.group === 'pet' ? 9.2 : 7.4);
+              actor.walkTime += dt * ease * (actor.char.group === 'pet' ? 8.8 : 7.0);
             } else {
               actor.xNorm = node.nx;
               actor.yNorm = node.ny;
               actor.currentNodeId = nextId;
               actor.pathQueue.shift();
+              if (actor.pathQueue.length === 0) {
+                if (typeof node.lookLeft === 'boolean') {
+                  actor.facingLeft = node.lookLeft;
+                }
+                if (actor.char.group === 'pet' && nextId === 'pet_bed') {
+                  actor.customEmoji = '💤';
+                  actor.waitTimer = 14 + Math.random() * 6;
+                }
+              }
             }
           }
         } else {
           actor.waitTimer -= dt;
           if (actor.waitTimer <= 0) {
+            if (currentWalkers + startedWalksThisTick >= MAX_CONCURRENT_WALKERS) {
+              // Stay calmly engaged in current spot until a walker finishes
+              actor.waitTimer = 4.0 + Math.random() * 4.5;
+              continue;
+            }
+
             actor.customEmoji = null;
             const candidates = FLOOR_NODES.map((n) => n.id).filter(
               (id) => id !== actor.currentNodeId && !actor.recentNodes.includes(id)
@@ -770,7 +892,9 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
             if (actor.char.group === 'pet') {
               const roll = Math.random();
-              if (roll < 0.32) {
+              if (roll < 0.32 && actor.currentNodeId !== 'pet_bed') {
+                destId = 'pet_bed';
+              } else if (roll < 0.6) {
                 const heroes = actorsRef.current.filter(
                   (a) => a.char.group === 'squad' && a.currentNodeId !== actor.currentNodeId
                 );
@@ -779,16 +903,20 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
                   destId = pick.currentNodeId;
                   actor.customEmoji = '🐾';
                 }
-              } else if (roll < 0.56) {
+              } else if (roll < 0.78) {
                 actor.customEmoji = '💤';
-                actor.waitTimer = 6.5 + Math.random() * 4.5;
+                actor.waitTimer = 13 + Math.random() * 6;
               }
             }
 
             if (actor.waitTimer <= 0) {
               actor.pathQueue = findPath(actor.currentNodeId, destId);
-              actor.recentNodes = [...actor.recentNodes.slice(-2), destId];
-              actor.waitTimer = 4.2 + Math.random() * 5.8;
+              actor.recentNodes = [...actor.recentNodes.slice(-3), destId];
+              actor.waitTimer =
+                actor.char.group === 'pet'
+                  ? 11 + Math.random() * 14
+                  : 10 + Math.random() * 12;
+              startedWalksThisTick += 1;
             }
           }
         }
@@ -882,14 +1010,50 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       particlesRef.current = nextParticles;
 
       // === RENDER ===
-      ctx.clearRect(0, 0, viewW, viewH);
+      // Starry deep-space diorama backdrop behind pulled-back overview
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+      bgGrad.addColorStop(0, '#090616');
+      bgGrad.addColorStop(0.5, '#130C2A');
+      bgGrad.addColorStop(1, '#090616');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      ctx.save();
+      for (const st of STAR_BACKDROP) {
+        const sx = st.x * viewW;
+        const sy = st.y * viewH;
+        const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(tSec * 1.4 + st.phase));
+        ctx.globalAlpha = tw;
+        ctx.fillStyle = '#FFF8DB';
+        ctx.beginPath();
+        ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
       const comp = compositeCanvasRef.current;
       if (comp) {
         ctx.drawImage(comp, originX, originY, drawW, drawH);
-      } else {
-        ctx.fillStyle = '#0D0A1A';
-        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Soft feathered diorama edge blend when pulled back so top/bottom fade seamlessly into space
+        if (drawH < viewH + 10) {
+          const blendH = 42;
+          if (originY > 0) {
+            const tBlend = ctx.createLinearGradient(0, originY - 2, 0, originY + blendH);
+            tBlend.addColorStop(0, 'rgba(13, 8, 32, 0.96)');
+            tBlend.addColorStop(1, 'rgba(13, 8, 32, 0)');
+            ctx.fillStyle = tBlend;
+            ctx.fillRect(0, originY - 2, viewW, blendH + 2);
+          }
+          const roomBottom = originY + drawH;
+          if (roomBottom < viewH) {
+            const bBlend = ctx.createLinearGradient(0, roomBottom - blendH, 0, roomBottom + 2);
+            bBlend.addColorStop(0, 'rgba(13, 8, 32, 0)');
+            bBlend.addColorStop(1, 'rgba(13, 8, 32, 0.96)');
+            ctx.fillStyle = bBlend;
+            ctx.fillRect(0, roomBottom - blendH, viewW, blendH + 2);
+          }
+        }
       }
 
       // Active Spring Pop-In Furniture Layer (pops in the actual distinct 3D furniture model!)
@@ -988,17 +1152,17 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
         const baseRatio =
           actor.char.id === 'sola'
-            ? 0.185
-            : actor.char.id === 'bron'
-            ? 0.175
-            : actor.char.id === 'kvint'
             ? 0.148
+            : actor.char.id === 'bron'
+            ? 0.142
+            : actor.char.id === 'kvint'
+            ? 0.118
             : actor.char.id === 'lumi'
-            ? 0.102
-            : 0.106;
+            ? 0.082
+            : 0.086;
         const depthScale = Math.max(
           0.92,
-          Math.min(1.12, 0.94 + ((actor.yNorm - 0.77) / 0.11) * 0.16)
+          Math.min(1.12, 0.94 + ((actor.yNorm - 0.77) / 0.12) * 0.16)
         );
         const targetH = Math.round(drawH * baseRatio * depthScale);
 
@@ -1033,7 +1197,11 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
           const sx = frameIdx * 256;
           const breathe = isMoving
             ? 1
-            : 1 + Math.sin(tSec * 2.4 + actor.walkTime) * 0.008;
+            : 1 +
+              Math.sin(
+                tSec * (actor.waitTimer > 3 ? 2.1 : 2.5) + actor.walkTime
+              ) *
+                0.008;
           const frameH = targetH * breathe;
 
           ctx.save();
@@ -1055,11 +1223,27 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
           ctx.restore();
         }
 
-        // Subtle activity pill when idle (only when no dialogue open)
+        // Animated floating Zzz bubbles for sleeping pets or subtle activity pill
         if (!isMoving && !actor.speechText) {
           const displayEmoji =
             actor.customEmoji || FLOOR_BY_ID[actor.currentNodeId]?.activityEmoji;
-          if (displayEmoji && actor.waitTimer < 4.5) {
+          if (displayEmoji === '💤') {
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (let zi = 0; zi < 3; zi++) {
+              const phase = (tSec * 0.55 + zi * 0.33) % 1;
+              const zx = ax + 8 + zi * 7 + Math.sin(tSec * 1.8 + zi) * 3;
+              const zy = footY - targetH - 2 - phase * 26;
+              ctx.globalAlpha = Math.sin(phase * Math.PI) * 0.9;
+              ctx.font = `900 ${10 + zi * 2}px Inter, sans-serif`;
+              ctx.fillStyle = '#0B061B';
+              ctx.fillText(zi === 2 ? 'Z' : 'z', zx + 1, zy + 1);
+              ctx.fillStyle = zi === 1 ? '#FDE68A' : '#BAE6FD';
+              ctx.fillText(zi === 2 ? 'Z' : 'z', zx, zy);
+            }
+            ctx.restore();
+          } else if (displayEmoji && actor.waitTimer < 5.5) {
             const py = footY - targetH - 12 + Math.sin(tSec * 2.2 + ax) * 2;
             ctx.save();
             ctx.globalAlpha = Math.min(0.92, actor.waitTimer * 0.65);
@@ -1208,6 +1392,21 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     soundEngine.unlock();
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      canvasRef.current?.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore
+    }
+
+    if (activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchRef.current = { startDist: Math.max(20, dist), startZoom: cameraRef.current.zoom };
+      dragRef.current = null;
+      return;
+    }
+
     cameraRef.current.targetPanNorm = null;
     dragRef.current = {
       active: true,
@@ -1215,34 +1414,64 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       startX: e.clientX,
       lastX: e.clientX,
       startY: e.clientY,
+      lastY: e.clientY,
       movedDist: 0,
     };
-    try {
-      canvasRef.current?.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore
-    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    if (pinchRef.current && activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const ratio = dist / pinchRef.current.startDist;
+      const nextZoom = Math.max(0.94, Math.min(1.45, pinchRef.current.startZoom * ratio));
+      cameraRef.current.zoom = nextZoom;
+      cameraRef.current.targetZoom = nextZoom;
+      return;
+    }
+
     const drag = dragRef.current;
     if (!drag || !drag.active || drag.id !== e.pointerId) return;
 
     const dx = e.clientX - drag.lastX;
+    const dy = e.clientY - drag.lastY;
     drag.lastX = e.clientX;
-    drag.movedDist += Math.abs(dx) + Math.abs(e.clientY - drag.startY) * 0.2;
+    drag.lastY = e.clientY;
+    drag.movedDist += Math.abs(dx) + Math.abs(dy);
 
     const canvas = canvasRef.current;
     const viewW = canvas?.clientWidth || 390;
+    const viewH = canvas?.clientHeight || 780;
     const maxPanX = Math.max(120, cameraRef.current.drawW - viewW);
     cameraRef.current.panNorm = Math.max(
       0,
       Math.min(1, cameraRef.current.panNorm - dx / maxPanX)
     );
     cameraRef.current.vx = -(dx / maxPanX) * 14;
+
+    if (cameraRef.current.drawH > viewH + 8) {
+      const maxPanY = Math.max(80, cameraRef.current.drawH - viewH);
+      cameraRef.current.panYNorm = Math.max(
+        0,
+        Math.min(1, cameraRef.current.panYNorm - dy / maxPanY)
+      );
+      cameraRef.current.vy = -(dy / maxPanY) * 12;
+    }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (pinchRef.current && activePointersRef.current.size < 2) {
+      pinchRef.current = null;
+      const nextMode = cameraRef.current.zoom > 1.15 ? 'closeup' : 'overview';
+      latestPropsRef.current.onZoomModeChange?.(nextMode);
+      return;
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.id !== e.pointerId) return;
     dragRef.current = null;
@@ -1283,14 +1512,16 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full overflow-hidden select-none bg-[#0D0A1A]"
+      className="relative h-full w-full overflow-hidden select-none bg-[#090616]"
     >
       <canvas
         ref={canvasRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onPointerCancel={() => {
+        onPointerCancel={(e) => {
+          activePointersRef.current.delete(e.pointerId);
+          pinchRef.current = null;
           dragRef.current = null;
         }}
         style={{ touchAction: 'none' }}

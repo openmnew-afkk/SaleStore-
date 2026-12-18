@@ -33,14 +33,26 @@ const SFX_FILES: Record<string, string> = {
   lose: '/assets/audio/lose.m4a',
 };
 
-const BGM_SRC = '/assets/audio/bgm_loop.m4a';
+export type MusicScene = 'cabin' | 'match3';
+
+const BGM_TRACKS: Record<MusicScene, string> = {
+  cabin: '/assets/audio/bgm_cabin.m4a',
+  match3: '/assets/audio/bgm_match3.m4a',
+};
+
+const BGM_TARGET_VOL: Record<MusicScene, number> = {
+  cabin: 0.26,
+  match3: 0.24,
+};
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private loadingStarted = false;
-  private bgmEl: HTMLAudioElement | null = null;
+  private bgmEls: Partial<Record<MusicScene, HTMLAudioElement>> = {};
+  private currentScene: MusicScene = 'cabin';
+  private crossfadeTimer: number | null = null;
   private soundEnabled = true;
   private musicEnabled = true;
   private autoUnlockBound = false;
@@ -74,17 +86,17 @@ class SoundEngine {
     return this.ctx;
   }
 
-  private ensureBgmElement(): HTMLAudioElement | null {
+  private ensureBgmElement(scene: MusicScene): HTMLAudioElement | null {
     if (typeof window === 'undefined') return null;
-    if (!this.bgmEl) {
-      const el = new Audio(BGM_SRC);
+    if (!this.bgmEls[scene]) {
+      const el = new Audio(BGM_TRACKS[scene]);
       el.loop = true;
-      el.volume = 0.28;
+      el.volume = BGM_TARGET_VOL[scene];
       el.preload = 'auto';
       (el as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
-      this.bgmEl = el;
+      this.bgmEls[scene] = el;
     }
-    return this.bgmEl;
+    return this.bgmEls[scene] ?? null;
   }
 
   private startPreloadingSfx(): void {
@@ -144,8 +156,9 @@ class SoundEngine {
     }
 
     if (this.musicEnabled) {
-      const bgm = this.ensureBgmElement();
+      const bgm = this.ensureBgmElement(this.currentScene);
       if (bgm && bgm.paused) {
+        bgm.volume = BGM_TARGET_VOL[this.currentScene];
         void bgm.play().catch(() => undefined);
       }
     }
@@ -157,20 +170,92 @@ class SoundEngine {
 
   public setMusicEnabled(enabled: boolean): void {
     this.musicEnabled = enabled;
-    const bgm = this.bgmEl || (enabled ? this.ensureBgmElement() : null);
-    if (!bgm) return;
-
+    if (this.crossfadeTimer !== null) {
+      window.clearInterval(this.crossfadeTimer);
+      this.crossfadeTimer = null;
+    }
     if (!enabled) {
-      bgm.pause();
-    } else if (bgm.paused && this.loadingStarted) {
+      (Object.keys(this.bgmEls) as MusicScene[]).forEach((k) => {
+        this.bgmEls[k]?.pause();
+      });
+      return;
+    }
+    const bgm = this.ensureBgmElement(this.currentScene);
+    if (bgm && bgm.paused && this.loadingStarted) {
+      bgm.volume = BGM_TARGET_VOL[this.currentScene];
       void bgm.play().catch(() => undefined);
     }
   }
 
-  public stopAmbientLoop(): void {
-    if (this.bgmEl && !this.bgmEl.paused) {
-      this.bgmEl.pause();
+  public setMusicScene(scene: MusicScene): void {
+    if (scene === this.currentScene) return;
+    const prevScene = this.currentScene;
+    this.currentScene = scene;
+
+    if (typeof window === 'undefined') return;
+    if (this.crossfadeTimer !== null) {
+      window.clearInterval(this.crossfadeTimer);
+      this.crossfadeTimer = null;
     }
+
+    const oldEl = this.bgmEls[prevScene];
+    if (!this.musicEnabled) {
+      oldEl?.pause();
+      return;
+    }
+
+    const newEl = this.ensureBgmElement(scene);
+    if (!newEl) return;
+
+    const targetVol = BGM_TARGET_VOL[scene];
+    const startOldVol = oldEl ? oldEl.volume : 0;
+    const shouldStartNew = this.loadingStarted;
+
+    if (shouldStartNew) {
+      newEl.volume = 0;
+      if (newEl.paused) {
+        void newEl.play().catch(() => undefined);
+      }
+    }
+
+    const steps = 12;
+    let step = 0;
+    this.crossfadeTimer = window.setInterval(() => {
+      step += 1;
+      const t = Math.min(1, step / steps);
+      if (oldEl && !oldEl.paused) {
+        oldEl.volume = Math.max(0, startOldVol * (1 - t));
+      }
+      if (shouldStartNew && !newEl.paused) {
+        newEl.volume = Math.min(targetVol, targetVol * t);
+      }
+      if (step >= steps) {
+        if (this.crossfadeTimer !== null) {
+          window.clearInterval(this.crossfadeTimer);
+          this.crossfadeTimer = null;
+        }
+        if (oldEl) {
+          oldEl.pause();
+          oldEl.volume = BGM_TARGET_VOL[prevScene];
+        }
+        if (shouldStartNew) {
+          newEl.volume = targetVol;
+        }
+      }
+    }, 38);
+  }
+
+  public stopAmbientLoop(): void {
+    if (this.crossfadeTimer !== null) {
+      window.clearInterval(this.crossfadeTimer);
+      this.crossfadeTimer = null;
+    }
+    (Object.keys(this.bgmEls) as MusicScene[]).forEach((k) => {
+      const el = this.bgmEls[k];
+      if (el && !el.paused) {
+        el.pause();
+      }
+    });
   }
 
   private playBufferKey(key: string, gainVal = 0.8): void {

@@ -111,7 +111,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
                 className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-2 ring-[#F59E0B] shadow"
               />
             ) : (
-              <div className="playrix-btn-amber flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-base font-black">
+              <div className="playrix-square-btn flex h-14 w-14 shrink-0 items-center justify-center pb-0.5 text-base font-black text-[#FFF8DB]">
                 {initials || 'SN'}
               </div>
             )}

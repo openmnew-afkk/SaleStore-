@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Play, Plus } from 'lucide-react';
+import { Play, Plus, ZoomIn, ZoomOut } from 'lucide-react';
 import { LivingRoomScene } from './components/LivingRoomScene';
 import { Match3Screen } from './components/Match3Screen';
 import { ProfileModal } from './components/ProfileModal';
@@ -46,6 +46,7 @@ const StarNestGame: React.FC = () => {
   const [recentRenovatedSlotId, setRecentRenovatedSlotId] = useState<
     string | null
   >(null);
+  const [zoomMode, setZoomMode] = useState<'overview' | 'closeup'>('overview');
 
   useEffect(() => {
     soundEngine.initAutoUnlock();
@@ -55,6 +56,10 @@ const StarNestGame: React.FC = () => {
     soundEngine.setSoundEnabled(profile.settings_json.sound);
     soundEngine.setMusicEnabled(profile.settings_json.music);
   }, [profile.settings_json.sound, profile.settings_json.music]);
+
+  useEffect(() => {
+    soundEngine.setMusicScene(activeScreen === 'match3' ? 'match3' : 'cabin');
+  }, [activeScreen]);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -161,6 +166,8 @@ const StarNestGame: React.FC = () => {
         focusSlotId={focusSlotId}
         previewSlot={previewSlot}
         recentRenovatedSlotId={recentRenovatedSlotId}
+        zoomMode={zoomMode}
+        onZoomModeChange={setZoomMode}
         onSelectSlot={(slot) => {
           setFocusSlotId(slot.id);
           setRenovateTarget(slot);
@@ -214,6 +221,26 @@ const StarNestGame: React.FC = () => {
               alt="Экипаж"
               className="h-6 w-6 object-contain"
             />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.play('ui_click');
+              hapticImpact('light', profile.settings_json.haptics);
+              setZoomMode((cur) => (cur === 'overview' ? 'closeup' : 'overview'));
+            }}
+            aria-label={
+              zoomMode === 'overview' ? 'Приблизить каюту' : 'Отдалить каюту'
+            }
+            className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#F6D28B]/75 bg-[#2D1F58]/95 text-[#FFF8DB] shadow-[0_3px_0_#140B30] transition-transform active:scale-90"
+          >
+            {zoomMode === 'overview' ? (
+              <ZoomIn className="h-4 w-4 stroke-[2.6]" />
+            ) : (
+              <ZoomOut className="h-4 w-4 stroke-[2.6]" />
+            )}
           </button>
         </div>
 
@@ -299,7 +326,7 @@ const StarNestGame: React.FC = () => {
       {!renovateTarget && (
         <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-[480px] items-end justify-between gap-3 px-3 pb-[max(14px,env(safe-area-inset-bottom))]">
           <div className="pointer-events-auto flex items-end gap-2">
-            {/* Quests Tablet Square Button */}
+            {/* Quests Tablet Square 3D Button */}
             <div className="relative">
               <button
                 type="button"
@@ -309,25 +336,25 @@ const StarNestGame: React.FC = () => {
                   hapticImpact('light', profile.settings_json.haptics);
                   setActiveModal('quests');
                 }}
-                className="playrix-square-btn flex h-[60px] w-[60px] flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
+                className="playrix-square-btn flex h-[64px] w-[64px] flex-col items-center justify-center gap-0.5 pb-1 text-white"
               >
                 <img
                   src="/assets/ui/icon_quests.png"
                   alt="Задания"
                   className="h-8 w-8 object-contain drop-shadow"
                 />
-                <span className="playrix-text-outline text-[9.5px] font-black leading-none">
+                <span className="playrix-text-outline text-[9px] font-black leading-none">
                   Задания
                 </span>
               </button>
               {affordableQuestsCount > 0 && (
-                <span className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white bg-emerald-500 px-1 text-[10px] font-black text-white shadow-md">
+                <span className="pointer-events-none absolute -right-1 -top-1 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white bg-emerald-500 px-1 text-[10px] font-black text-white shadow-md">
                   {affordableQuestsCount}
                 </span>
               )}
             </div>
 
-            {/* Shop Square Button */}
+            {/* Shop Square 3D Button */}
             <button
               type="button"
               onClick={() => {
@@ -337,30 +364,30 @@ const StarNestGame: React.FC = () => {
                 setShopTab('coins');
                 setActiveModal('shop');
               }}
-              className="playrix-square-btn flex h-[54px] w-[54px] flex-col items-center justify-center gap-0.5 rounded-2xl text-white"
+              className="playrix-square-btn flex h-[58px] w-[58px] flex-col items-center justify-center gap-0.5 pb-1 text-white"
             >
               <img
                 src="/assets/ui/icon_coin.png"
                 alt="Магазин"
                 className="h-7 w-7 object-contain drop-shadow"
               />
-              <span className="playrix-text-outline text-[9px] font-black leading-none">
+              <span className="playrix-text-outline text-[8.5px] font-black leading-none">
                 Магазин
               </span>
             </button>
           </div>
 
-          {/* Primary Play Level CTA */}
+          {/* Primary Play Level 3D CTA */}
           <button
             type="button"
             disabled={launchBusy}
             onClick={() => void handlePlayCurrentLevel(profile.current_level)}
-            className="playrix-btn-green game-shimmer pointer-events-auto flex h-[60px] min-w-[168px] items-center justify-between gap-2.5 rounded-2xl px-4 disabled:opacity-65"
+            className="playrix-btn-green game-shimmer pointer-events-auto flex h-[66px] min-w-[182px] items-center justify-between gap-2 px-5 pb-1.5 disabled:opacity-65"
           >
             <div className="flex items-center gap-2 text-left">
               <Play className="h-5 w-5 shrink-0 fill-current drop-shadow" />
               <div>
-                <p className="text-[10px] font-black uppercase tracking-wide opacity-90">
+                <p className="text-[9.5px] font-black uppercase tracking-wide opacity-95">
                   {launchBusy ? 'Запуск...' : 'Играть'}
                 </p>
                 <p className="text-[15px] font-black leading-tight">

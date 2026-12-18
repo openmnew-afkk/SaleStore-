@@ -50,13 +50,14 @@ export interface RoomZoneSpot {
 
 export const ROOM_ZONE_SPOTS: Record<string, RoomZoneSpot> = {
   // Flagship Room 1: Close-up 3D Звёздная Каюта (900x1200 cabin_before_v2 / cabin_after_v2)
-  'living_room:chandelier': { nx: 0.5, ny: 0.17, rx: 0.24, ry: 0.14, zY: 0.2, node: 'center' },
-  'living_room:window': { nx: 0.22, ny: 0.41, rx: 0.22, ry: 0.22, zY: 0.45, node: 'left' },
-  'living_room:walls': { nx: 0.54, ny: 0.34, rx: 0.36, ry: 0.22, zY: 0.35, node: 'center' },
-  'living_room:fireplace': { nx: 0.75, ny: 0.47, rx: 0.22, ry: 0.24, zY: 0.55, node: 'hearth' },
-  'living_room:sofa': { nx: 0.37, ny: 0.61, rx: 0.25, ry: 0.16, zY: 0.68, node: 'left' },
-  'living_room:rug': { nx: 0.62, ny: 0.72, rx: 0.32, ry: 0.16, zY: 0.74, node: 'right' },
-  'living_room:floor': { nx: 0.48, ny: 0.88, rx: 0.48, ry: 0.18, zY: 0.75, node: 'center' },
+  // Wide radii guarantee 100% ceiling, walls, corners and floor renovation coverage
+  'living_room:floor': { nx: 0.5, ny: 0.89, rx: 0.68, ry: 0.25, zY: 0.15, node: 'center' },
+  'living_room:chandelier': { nx: 0.5, ny: 0.13, rx: 0.64, ry: 0.24, zY: 0.2, node: 'center' },
+  'living_room:walls': { nx: 0.5, ny: 0.39, rx: 0.64, ry: 0.28, zY: 0.32, node: 'shelf' },
+  'living_room:window': { nx: 0.2, ny: 0.42, rx: 0.25, ry: 0.24, zY: 0.44, node: 'window_view' },
+  'living_room:fireplace': { nx: 0.77, ny: 0.48, rx: 0.26, ry: 0.28, zY: 0.54, node: 'hearth' },
+  'living_room:sofa': { nx: 0.36, ny: 0.6, rx: 0.27, ry: 0.18, zY: 0.66, node: 'sofa_spot' },
+  'living_room:rug': { nx: 0.56, ny: 0.72, rx: 0.4, ry: 0.19, zY: 0.74, node: 'table_spot' },
 
   // Room 2: Био-Оранжерея (panoramic deck_before / deck_after centered on center wing)
   'bedroom:floor': { nx: 0.51, ny: 0.72, rx: 0.17, ry: 0.16, zY: 0.72, node: 'center' },
@@ -125,12 +126,12 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
     },
     slots: [
       { id: 'floor', title: 'Голо-пол отсека', order: 1, styles: makeThreeStyles('floor', 1, 250) },
-      { id: 'walls', title: 'Светящиеся переборки', order: 2, styles: makeThreeStyles('walls', 1, 250) },
+      { id: 'walls', title: 'Стены и полки отсека', order: 2, styles: makeThreeStyles('walls', 1, 250) },
       { id: 'window', title: 'Панорамный иллюминатор', order: 3, styles: makeThreeStyles('window', 2, 350) },
       { id: 'fireplace', title: 'Плазма-камин Квинта', order: 4, styles: makeThreeStyles('fireplace', 2, 400) },
       { id: 'sofa', title: 'Диван-облако команды', order: 5, styles: makeThreeStyles('sofa', 2, 450) },
-      { id: 'rug', title: 'Лежанка Люми и Комета', order: 6, styles: makeThreeStyles('rug', 2, 350) },
-      { id: 'chandelier', title: 'Антиграви-люстра Солы', order: 7, styles: makeThreeStyles('chandelier', 3, 500) },
+      { id: 'rug', title: 'Ковёр, столик и лежанка', order: 6, styles: makeThreeStyles('rug', 2, 350) },
+      { id: 'chandelier', title: 'Потолок и люстра Солы', order: 7, styles: makeThreeStyles('chandelier', 3, 500) },
     ],
   },
   {
