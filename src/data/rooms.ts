@@ -177,9 +177,9 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
 ];
 
 export const ROOM_CAMERA_PAN: Record<string, number> = {
-  living_room: 0.08,
+  living_room: 0.5,
   bedroom: 0.5,
-  conservatory: 0.92,
+  conservatory: 0.85,
 };
 
 export function getRoomBlueprint(roomId: string): RoomBlueprint {

@@ -27,19 +27,66 @@ export function isTelegramEnvironment(): boolean {
   }
 }
 
+interface TgSafeAreaLike {
+  safeAreaInset?: { top?: number; bottom?: number; left?: number; right?: number };
+  contentSafeAreaInset?: { top?: number; bottom?: number; left?: number; right?: number };
+  isFullscreen?: boolean;
+  setBottomBarColor?: (color: string) => void;
+  disableVerticalSwipes?: () => void;
+  onEvent?: (event: string, cb: () => void) => void;
+}
+
+export function syncTelegramSafeAreas(): void {
+  if (typeof document === 'undefined') return;
+  try {
+    const tg = getNativeTgWebApp() as unknown as TgSafeAreaLike;
+    const safeTop = Number(tg.safeAreaInset?.top || 0);
+    const contentTop = Number(tg.contentSafeAreaInset?.top || 0);
+    const safeBottom = Number(tg.safeAreaInset?.bottom || 0);
+    const contentBottom = Number(tg.contentSafeAreaInset?.bottom || 0);
+    const rawTop = safeTop + contentTop;
+    const rawBottom = safeBottom + contentBottom;
+
+    const root = document.documentElement;
+    if (rawTop > 0) {
+      root.style.setProperty('--app-safe-top', `${Math.round(rawTop + 8)}px`);
+    } else if (tg.isFullscreen) {
+      root.style.setProperty('--app-safe-top', '96px');
+    } else {
+      root.style.setProperty('--app-safe-top', 'max(14px, env(safe-area-inset-top, 0px))');
+    }
+
+    if (rawBottom > 0) {
+      root.style.setProperty('--app-safe-bottom', `${Math.round(Math.max(14, rawBottom))}px`);
+    } else {
+      root.style.setProperty(
+        '--app-safe-bottom',
+        'max(14px, env(safe-area-inset-bottom, 0px))'
+      );
+    }
+  } catch {
+    // Fallback to CSS defaults outside Telegram
+  }
+}
+
 export function initTelegramGameApp(): void {
   try {
     WebApp.ready();
     WebApp.expand();
-    const tgApp = WebApp as unknown as {
-      disableVerticalSwipes?: () => void;
-    };
+    const tgApp = getNativeTgWebApp() as unknown as TgSafeAreaLike;
     tgApp.disableVerticalSwipes?.();
 
     if (WebApp.isVersionAtLeast?.('6.1')) {
-      WebApp.setHeaderColor('#0D0A1A');
-      WebApp.setBackgroundColor('#0D0A1A');
+      WebApp.setHeaderColor('#090616');
+      WebApp.setBackgroundColor('#090616');
+      tgApp.setBottomBarColor?.('#090616');
     }
+
+    syncTelegramSafeAreas();
+    tgApp.onEvent?.('safeAreaChanged', syncTelegramSafeAreas);
+    tgApp.onEvent?.('contentSafeAreaChanged', syncTelegramSafeAreas);
+    tgApp.onEvent?.('fullscreenChanged', syncTelegramSafeAreas);
+    tgApp.onEvent?.('viewportChanged', syncTelegramSafeAreas);
   } catch {
     // Running in desktop/browser preview outside Telegram
   }

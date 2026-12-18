@@ -457,8 +457,14 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0C0720]/75 via-[#130C34]/60 to-[#090616]/90" />
 
-      {/* Content Shell */}
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-[480px] flex-col justify-between px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-[max(10px,env(safe-area-inset-top))]">
+      {/* Content Shell (respects Telegram native header & fullscreen safe area) */}
+      <div
+        style={{
+          paddingTop: 'var(--app-safe-top)',
+          paddingBottom: 'var(--app-safe-bottom)',
+        }}
+        className="relative z-10 mx-auto flex h-full w-full max-w-[480px] flex-col justify-between px-3"
+      >
         {/* Top Match-3 HUD */}
         <header className="space-y-2">
           <div className="flex items-center justify-between gap-2">

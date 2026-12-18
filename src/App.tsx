@@ -1,14 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Compass,
+  ChevronLeft,
+  ChevronRight,
   Flame,
   Gift,
+  Lock,
   Palette,
   Play,
-  ShoppingBag,
-  Sparkles,
   Trophy,
-  Users,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -23,7 +22,7 @@ import { SquadRosterCard } from './components/SquadRosterCard';
 import { StoryQuestsModal } from './components/StoryQuestsModal';
 import { GameProvider, useGame } from './context/GameContext';
 import { getLevelConfig } from './data/levels';
-import { getRoomBlueprint } from './data/rooms';
+import { getRoomBlueprint, MANSION_ROOMS } from './data/rooms';
 import { soundEngine } from './game/soundEngine';
 import {
   canClaimDaily,
@@ -56,6 +55,9 @@ const StarNestGame: React.FC = () => {
   const [launchBusy, setLaunchBusy] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  const [viewedRoomId, setViewedRoomId] = useState<string>(profile.active_room_id);
+  const [roomTransitionDir, setRoomTransitionDir] = useState<-1 | 0 | 1>(0);
+
   const [activeModal, setActiveModal] = useState<
     'none' | 'profile' | 'quests' | 'squad' | 'shop' | 'daily'
   >('none');
@@ -81,6 +83,10 @@ const StarNestGame: React.FC = () => {
   const [retention, setRetention] = useState<RetentionState>(() =>
     loadRetentionState(userKey)
   );
+
+  useEffect(() => {
+    setViewedRoomId(profile.active_room_id);
+  }, [profile.active_room_id]);
 
   useEffect(() => {
     setRetention(loadRetentionState(userKey));
@@ -118,21 +124,79 @@ const StarNestGame: React.FC = () => {
     }, 3000);
   };
 
-  const activeRoomMeta = getRoomBlueprint(profile.active_room_id);
-  const activeRoomState = rooms.find(
-    (r) => r.room_id === profile.active_room_id
-  );
   const isAdmin = user?.role === 'admin';
+  const viewedRoomIdx = Math.max(
+    0,
+    MANSION_ROOMS.findIndex((r) => r.id === viewedRoomId)
+  );
+  const viewedRoomMeta = getRoomBlueprint(viewedRoomId);
+  const viewedRoomState = rooms.find((r) => r.room_id === viewedRoomMeta.id);
+  const isViewedRoomLocked =
+    !isAdmin && viewedRoomMeta.order > 1 && !viewedRoomState?.unlocked;
+
+  const prevRoomMeta = viewedRoomIdx > 0 ? MANSION_ROOMS[viewedRoomIdx - 1] : null;
+  const nextRoomMeta =
+    viewedRoomIdx < MANSION_ROOMS.length - 1
+      ? MANSION_ROOMS[viewedRoomIdx + 1]
+      : null;
+
+  const handleNavigateRoom = (dir: -1 | 1) => {
+    const nextIdx = viewedRoomIdx + dir;
+    if (nextIdx < 0 || nextIdx >= MANSION_ROOMS.length) return;
+    const targetRoom = MANSION_ROOMS[nextIdx];
+    const targetState = rooms.find((r) => r.room_id === targetRoom.id);
+    const unlocked = isAdmin || targetRoom.order === 1 || Boolean(targetState?.unlocked);
+
+    soundEngine.unlock();
+    soundEngine.play('swap');
+    hapticImpact('light', profile.settings_json.haptics);
+    setRoomTransitionDir(dir);
+    setRenovateTarget(null);
+    setPreviewSlot(null);
+    setDesignMode(false);
+    setViewedRoomId(targetRoom.id);
+
+    if (unlocked) {
+      void selectActiveRoom(targetRoom.id);
+    }
+  };
+
+  const handleJumpToRoomId = (roomId: string) => {
+    const targetIdx = MANSION_ROOMS.findIndex((r) => r.id === roomId);
+    if (targetIdx < 0) return;
+    const dir: -1 | 0 | 1 =
+      targetIdx > viewedRoomIdx ? 1 : targetIdx < viewedRoomIdx ? -1 : 0;
+    const targetRoom = MANSION_ROOMS[targetIdx];
+    const targetState = rooms.find((r) => r.room_id === roomId);
+    const unlocked = isAdmin || targetRoom.order === 1 || Boolean(targetState?.unlocked);
+
+    soundEngine.play('swap');
+    setRoomTransitionDir(dir);
+    setActiveModal('none');
+    setRenovateTarget(null);
+    setPreviewSlot(null);
+    setViewedRoomId(roomId);
+    if (unlocked) {
+      void selectActiveRoom(roomId);
+    }
+  };
 
   const affordableQuestsCount = useMemo(() => {
-    const slotsMap = activeRoomState?.slots_json || {};
-    return activeRoomMeta.slots.filter((slot) => {
+    const slotsMap = viewedRoomState?.slots_json || {};
+    if (isViewedRoomLocked) return 0;
+    return viewedRoomMeta.slots.filter((slot) => {
       const done = Boolean(slotsMap[slot.id]?.activeStyle);
       if (done) return false;
       const cost = slot.styles[0].costStars;
       return isAdmin || profile.stars >= cost;
     }).length;
-  }, [activeRoomMeta.slots, activeRoomState?.slots_json, isAdmin, profile.stars]);
+  }, [
+    viewedRoomMeta.slots,
+    viewedRoomState?.slots_json,
+    isAdmin,
+    isViewedRoomLocked,
+    profile.stars,
+  ]);
 
   const displayName = user?.first_name || 'Капитан';
   const initials = displayName
@@ -220,10 +284,10 @@ const StarNestGame: React.FC = () => {
   };
 
   const handleApplyStyle = async (styleId: string, costStars: number) => {
-    if (!renovateTarget) return;
+    if (!renovateTarget || isViewedRoomLocked) return;
     const slotId = renovateTarget.id;
     const res = await renovateSlot({
-      roomId: activeRoomMeta.id,
+      roomId: viewedRoomMeta.id,
       slotId,
       styleId,
       costStars,
@@ -262,15 +326,20 @@ const StarNestGame: React.FC = () => {
   const giftAlert = dailyReady || retention.freeSpins > 0;
   const chestReady = retention.chestWins >= 3;
 
-  const roomCompletedCount = activeRoomMeta.slots.filter((s) =>
-    Boolean(activeRoomState?.slots_json?.[s.id]?.activeStyle)
+  const roomCompletedCount = viewedRoomMeta.slots.filter((s) =>
+    Boolean(viewedRoomState?.slots_json?.[s.id]?.activeStyle)
   ).length;
   const roomRingPct = Math.round(
-    (roomCompletedCount / Math.max(1, activeRoomMeta.slots.length)) * 100
+    (roomCompletedCount / Math.max(1, viewedRoomMeta.slots.length)) * 100
   );
   const ringCircumference = 2 * Math.PI * 19;
   const ringDashOffset =
     ringCircumference - (Math.max(8, roomRingPct) / 100) * ringCircumference;
+
+  const isQuestsActive = activeModal === 'quests' && questsTab !== 'map';
+  const isMapActive = activeModal === 'quests' && questsTab === 'map';
+  const isSquadActive = activeModal === 'squad';
+  const isShopActive = activeModal === 'shop';
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#090616]">
@@ -299,10 +368,10 @@ const StarNestGame: React.FC = () => {
         />
       )}
 
-      {/* Floating Framed 3D Starlight Sanctuary Diorama */}
+      {/* Fullscreen Edge-to-Edge Living 3D World with Smooth Room Transitions */}
       <LivingRoomScene
-        room={activeRoomMeta}
-        roomState={activeRoomState}
+        room={viewedRoomMeta}
+        roomState={viewedRoomState}
         playerStars={profile.stars}
         isAdmin={isAdmin}
         hapticsEnabled={profile.settings_json.haptics}
@@ -311,251 +380,364 @@ const StarNestGame: React.FC = () => {
         recentRenovatedSlotId={recentRenovatedSlotId}
         zoomMode={zoomMode}
         designMode={designMode}
+        transitionDir={roomTransitionDir}
+        isLockedPreview={isViewedRoomLocked}
+        onEdgeSwipe={handleNavigateRoom}
         onZoomModeChange={setZoomMode}
         onSelectSlot={(slot) => {
+          if (isViewedRoomLocked) {
+            showToast(viewedRoomMeta.unlockRequirementText);
+            return;
+          }
           setFocusSlotId(slot.id);
           setRenovateTarget(slot);
         }}
       />
 
-      {/* Minimalist Signature Top Bar: 2 Sleek Glass Groups */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-20 mx-auto flex max-w-[480px] items-center justify-between gap-2 px-3.5 pt-[max(12px,env(safe-area-inset-top))]">
-        {/* Left: Unified Captain Capsule */}
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.unlock();
-            soundEngine.play('ui_click');
-            hapticImpact('light', profile.settings_json.haptics);
-            setActiveModal('profile');
-          }}
-          aria-label="Открыть профиль"
-          className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/14 bg-[#140E30]/76 py-1 pl-1 pr-3.5 shadow-[0_10px_28px_rgba(4,2,16,0.65)] backdrop-blur-xl transition-transform active:scale-95"
-        >
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-full">
-            <svg
-              className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
-              viewBox="0 0 42 42"
-            >
-              <circle
-                cx="21"
-                cy="21"
-                r="19"
-                fill="none"
-                stroke="rgba(255,255,255,0.12)"
-                strokeWidth="2.4"
-              />
-              <circle
-                cx="21"
-                cy="21"
-                r="19"
-                fill="none"
-                stroke="url(#hudRingGrad)"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={ringDashOffset}
-              />
-              <defs>
-                <linearGradient id="hudRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#C084FC" />
-                  <stop offset="100%" stopColor="#38BDF8" />
-                </linearGradient>
-              </defs>
-            </svg>
-            {user?.photo_url ? (
-              <img
-                src={user.photo_url}
-                alt={displayName}
-                className="h-8 w-8 rounded-full object-cover"
-              />
-            ) : (
-              <span className="text-xs font-bold text-white">
-                {initials || 'SN'}
-              </span>
-            )}
-          </div>
-
-          <div className="text-left leading-tight">
-            <p className="max-w-[92px] truncate text-xs font-bold text-white">
-              {displayName}
-            </p>
-            <p className="text-[9.5px] font-semibold text-violet-300">
-              Уровень {profile.current_level}
-            </p>
-          </div>
-        </button>
-
-        {/* Right: Single Jewel-Like Resource Strip */}
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.unlock();
-            soundEngine.play('ui_click');
-            setShopTab('coins');
-            setActiveModal('shop');
-          }}
-          aria-label="Открыть магазин и ресурсы"
-          className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/14 bg-[#140E30]/76 px-3.5 py-2 shadow-[0_10px_28px_rgba(4,2,16,0.65)] backdrop-blur-xl transition-transform active:scale-95"
-        >
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
-            <img src="/assets/ui/icon_heart.png" alt="Жизни" className="h-3.5 w-3.5 object-contain" />
-            {profile.lives}
-          </span>
-          <span className="h-3.5 w-px bg-white/15" />
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
-            <img src="/assets/ui/icon_coin.png" alt="Монеты" className="h-3.5 w-3.5 object-contain" />
-            {profile.coins}
-          </span>
-          <span className="h-3.5 w-px bg-white/15" />
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-200">
-            <img src="/assets/ui/icon_star.png" alt="Звёзды" className="h-3.5 w-3.5 object-contain" />
-            {profile.stars}
-          </span>
-        </button>
-      </header>
-
-      {/* Secondary Action Row Right Under Top Bar (Activities Left | Quiet Scene Controls Right) */}
-      {!renovateTarget && (
-        <div className="pointer-events-none fixed inset-x-0 top-[max(68px,calc(env(safe-area-inset-top)+56px))] z-20 mx-auto flex max-w-[480px] items-center justify-between gap-2 px-3.5">
-          <div className="pointer-events-auto flex items-center gap-2">
-            {/* Daily Gifts & Wheel Trigger */}
+      {/* Left / Right Smooth Room Transition Arrows */}
+      {activeModal === 'none' && !renovateTarget && (
+        <>
+          {prevRoomMeta && (
             <button
               type="button"
-              onClick={() => {
-                soundEngine.unlock();
-                soundEngine.play('ui_click');
-                setActiveModal('daily');
-              }}
-              className={`relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold backdrop-blur-xl transition-transform active:scale-95 ${
-                giftAlert
-                  ? 'border-emerald-300/60 bg-emerald-500/20 text-emerald-100 shadow-[0_0_20px_rgba(52,211,153,0.4)]'
-                  : 'border-white/12 bg-[#140E30]/65 text-violet-100'
-              }`}
+              onClick={() => handleNavigateRoom(-1)}
+              aria-label={`Предыдущая локация: ${prevRoomMeta.title}`}
+              className="fixed left-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-2xl border border-white/18 bg-[#140E30]/72 px-1.5 py-2.5 text-white shadow-[0_6px_20px_rgba(4,2,16,0.72)] backdrop-blur-xl transition-transform active:scale-90"
             >
-              <Gift className="h-3.5 w-3.5" />
-              <span>Подарки</span>
-              {giftAlert && (
-                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" />
-              )}
+              <ChevronLeft className="h-5 w-5" />
             </button>
-
-            {/* 3-Win Star Chest Trigger */}
+          )}
+          {nextRoomMeta && (
             <button
               type="button"
-              onClick={handleOpenChest}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold backdrop-blur-xl transition-transform active:scale-95 ${
-                chestReady
-                  ? 'animate-pulse border-amber-300/80 bg-amber-500/25 text-amber-100 shadow-[0_0_22px_rgba(251,191,36,0.5)]'
-                  : 'border-white/12 bg-[#140E30]/65 text-violet-100'
-              }`}
+              onClick={() => handleNavigateRoom(1)}
+              aria-label={`Следующая локация: ${nextRoomMeta.title}`}
+              className="fixed right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-2xl border border-white/18 bg-[#140E30]/72 px-1.5 py-2.5 text-white shadow-[0_6px_20px_rgba(4,2,16,0.72)] backdrop-blur-xl transition-transform active:scale-90"
             >
-              <Trophy className={`h-3.5 w-3.5 ${chestReady ? 'text-amber-300' : 'text-violet-300'}`} />
-              <span>{chestReady ? 'Открыть!' : `${retention.chestWins}/3`}</span>
+              <ChevronRight className="h-5 w-5" />
             </button>
-          </div>
+          )}
+        </>
+      )}
 
-          <div className="pointer-events-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.unlock();
-                soundEngine.play('ui_click');
-                setZoomMode((cur) => (cur === 'overview' ? 'closeup' : 'overview'));
-              }}
-              aria-label={zoomMode === 'overview' ? 'Приблизить' : 'Отдалить'}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/12 bg-[#140E30]/62 text-violet-100 backdrop-blur-xl transition-transform active:scale-90"
-            >
-              {zoomMode === 'overview' ? (
-                <ZoomIn className="h-3.5 w-3.5" />
+      {/* Top HUD — Strictly below Telegram native buttons via var(--app-safe-top) */}
+      <div
+        style={{ paddingTop: 'var(--app-safe-top)' }}
+        className="pointer-events-none fixed inset-x-0 top-0 z-20 mx-auto max-w-[480px] space-y-2 px-3"
+      >
+        <header className="flex items-center justify-between gap-2">
+          {/* Left: Captain Capsule */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.play('ui_click');
+              hapticImpact('light', profile.settings_json.haptics);
+              setActiveModal((cur) => (cur === 'profile' ? 'none' : 'profile'));
+            }}
+            aria-label="Открыть профиль"
+            className="pointer-events-auto flex items-center gap-2 rounded-full border border-violet-300/28 bg-[#160F38]/82 py-1 pl-1 pr-3 shadow-[0_4px_0_rgba(7,4,20,0.78),0_10px_24px_rgba(4,2,16,0.62)] backdrop-blur-xl transition-transform active:translate-y-[2px] active:scale-95"
+          >
+            <div className="relative flex h-9 w-9 items-center justify-center rounded-full">
+              <svg
+                className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+                viewBox="0 0 42 42"
+              >
+                <circle
+                  cx="21"
+                  cy="21"
+                  r="19"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.14)"
+                  strokeWidth="2.4"
+                />
+                <circle
+                  cx="21"
+                  cy="21"
+                  r="19"
+                  fill="none"
+                  stroke="url(#hudRingGrad)"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringDashOffset}
+                />
+                <defs>
+                  <linearGradient id="hudRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#C084FC" />
+                    <stop offset="100%" stopColor="#38BDF8" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              {user?.photo_url ? (
+                <img
+                  src={user.photo_url}
+                  alt={displayName}
+                  className="h-7 w-7 rounded-full object-cover"
+                />
               ) : (
-                <ZoomOut className="h-3.5 w-3.5" />
+                <span className="text-[11px] font-bold text-white">
+                  {initials || 'SN'}
+                </span>
               )}
-            </button>
+            </div>
 
+            <div className="text-left leading-tight">
+              <p className="max-w-[82px] truncate text-[11.5px] font-extrabold text-white">
+                {displayName}
+              </p>
+              <p className="text-[9px] font-bold text-violet-300">
+                Ур. {profile.current_level}
+              </p>
+            </div>
+          </button>
+
+          {/* Right: 3D Jewel Resource Strip */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.play('ui_click');
+              setShopTab('coins');
+              setActiveModal((cur) => (cur === 'shop' ? 'none' : 'shop'));
+            }}
+            aria-label="Открыть магазин и ресурсы"
+            className="pointer-events-auto flex items-center gap-2 rounded-full border border-violet-300/28 bg-[#160F38]/82 px-3 py-2 shadow-[0_4px_0_rgba(7,4,20,0.78),0_10px_24px_rgba(4,2,16,0.62)] backdrop-blur-xl transition-transform active:translate-y-[2px] active:scale-95"
+          >
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-white">
+              <img src="/assets/ui/icon_heart.png" alt="Жизни" className="h-3.5 w-3.5 object-contain" />
+              {profile.lives}
+            </span>
+            <span className="h-3.5 w-px bg-white/15" />
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-white">
+              <img src="/assets/ui/icon_coin.png" alt="Монеты" className="h-3.5 w-3.5 object-contain" />
+              {profile.coins}
+            </span>
+            <span className="h-3.5 w-px bg-white/15" />
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-200">
+              <img src="/assets/ui/icon_star.png" alt="Звёзды" className="h-3.5 w-3.5 object-contain" />
+              {profile.stars}
+            </span>
+          </button>
+        </header>
+
+        {/* Sub-row: Activities Left | Room Dots Pill Center | Quiet Scene Controls Right */}
+        {activeModal === 'none' && !renovateTarget && (
+          <div className="flex items-center justify-between gap-2">
+            <div className="pointer-events-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.play('ui_click');
+                  setActiveModal('daily');
+                }}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-bold backdrop-blur-xl transition-transform active:scale-95 ${
+                  giftAlert
+                    ? 'border-emerald-300/65 bg-emerald-500/25 text-emerald-100 shadow-[0_0_16px_rgba(52,211,153,0.45)]'
+                    : 'border-white/15 bg-[#140E30]/68 text-violet-100'
+                }`}
+              >
+                <Gift className="h-3 w-3" />
+                <span>Подарки</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenChest}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-bold backdrop-blur-xl transition-transform active:scale-95 ${
+                  chestReady
+                    ? 'animate-pulse border-amber-300/80 bg-amber-500/30 text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.5)]'
+                    : 'border-white/15 bg-[#140E30]/68 text-violet-100'
+                }`}
+              >
+                <Trophy className={`h-3 w-3 ${chestReady ? 'text-amber-300' : 'text-violet-300'}`} />
+                <span>{chestReady ? '!' : `${retention.chestWins}/3`}</span>
+              </button>
+            </div>
+
+            {/* Room Location Switcher Pill */}
             <button
               type="button"
               onClick={() => {
-                soundEngine.unlock();
                 soundEngine.play('ui_click');
-                setDesignMode((cur) => !cur);
+                setQuestsTab('map');
+                setActiveModal('quests');
               }}
-              aria-label="Режим дизайна"
-              className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-xl transition-all active:scale-90 ${
-                designMode
-                  ? 'border-violet-300/80 bg-violet-600/90 text-white shadow-[0_0_16px_rgba(168,85,247,0.85)]'
-                  : 'border-white/12 bg-[#140E30]/62 text-violet-100'
-              }`}
+              className="pointer-events-auto inline-flex min-w-0 items-center gap-1.5 rounded-full border border-violet-300/24 bg-[#140E30]/72 px-2.5 py-1 backdrop-blur-xl active:scale-95"
             >
-              <Palette className="h-3.5 w-3.5" />
+              <span className="truncate max-w-[96px] text-[10px] font-bold text-white">
+                {viewedRoomMeta.title.split(' ')[1] || viewedRoomMeta.title}
+              </span>
+              <div className="flex items-center gap-1">
+                {MANSION_ROOMS.map((r) => (
+                  <span
+                    key={r.id}
+                    className={`h-1.5 rounded-full transition-all ${
+                      r.id === viewedRoomMeta.id
+                        ? 'w-3.5 bg-violet-300 shadow-[0_0_8px_#C4B5FD]'
+                        : 'w-1.5 bg-white/28'
+                    }`}
+                  />
+                ))}
+              </div>
+            </button>
+
+            <div className="pointer-events-auto flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.play('ui_click');
+                  setZoomMode((cur) => (cur === 'overview' ? 'closeup' : 'overview'));
+                }}
+                aria-label={zoomMode === 'overview' ? 'Приблизить' : 'Отдалить'}
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-white/16 bg-[#140E30]/68 text-violet-100 backdrop-blur-xl active:scale-90"
+              >
+                {zoomMode === 'overview' ? (
+                  <ZoomIn className="h-3.5 w-3.5" />
+                ) : (
+                  <ZoomOut className="h-3.5 w-3.5" />
+                )}
+              </button>
+
+              {!isViewedRoomLocked && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.play('ui_click');
+                    setDesignMode((cur) => !cur);
+                  }}
+                  aria-label="Режим дизайна"
+                  className={`flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-xl transition-all active:scale-90 ${
+                    designMode
+                      ? 'border-violet-300/80 bg-violet-600/90 text-white shadow-[0_0_14px_rgba(168,85,247,0.85)]'
+                      : 'border-white/16 bg-[#140E30]/68 text-violet-100'
+                  }`}
+                >
+                  <Palette className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Toast / Design Mode Helper */}
+        {toastMsg ? (
+          <div className="flex justify-center pt-1">
+            <div className="rounded-full border border-violet-300/40 bg-[#1B1242]/92 px-4 py-1.5 text-center text-xs font-semibold text-white shadow-[0_10px_28px_rgba(4,2,16,0.72)] backdrop-blur-xl">
+              {toastMsg}
+            </div>
+          </div>
+        ) : designMode && !renovateTarget && activeModal === 'none' ? (
+          <div className="flex justify-center pt-1">
+            <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-violet-300/40 bg-[#1A1242]/90 py-1 pl-3.5 pr-1.5 text-[11px] font-semibold text-violet-100 backdrop-blur-xl">
+              <span>Нажмите на любую зону для смены стиля</span>
+              <button
+                type="button"
+                onClick={() => setDesignMode(false)}
+                className="rounded-full bg-violet-500 px-2.5 py-0.5 text-[10px] font-bold text-white"
+              >
+                Готово
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Locked Room Preview Banner */}
+      {isViewedRoomLocked && activeModal === 'none' && !renovateTarget && (
+        <div
+          style={{ bottom: 'calc(var(--app-safe-bottom) + 96px)' }}
+          className="fixed inset-x-0 z-20 flex justify-center px-4"
+        >
+          <div className="game-dock-bar flex max-w-[380px] items-center gap-3 px-4 py-2.5">
+            <Lock className="h-4 w-4 shrink-0 text-amber-300" />
+            <p className="min-w-0 flex-1 text-[11px] font-semibold text-violet-100">
+              {viewedRoomMeta.unlockRequirementText}
+            </p>
+            <button
+              type="button"
+              onClick={() => handleJumpToRoomId('living_room')}
+              className="shrink-0 rounded-xl bg-violet-500/85 px-3 py-1.5 text-[10.5px] font-bold text-white active:scale-95"
+            >
+              На базу
             </button>
           </div>
         </div>
       )}
 
-      {/* Design Mode Helper or Toast */}
-      {toastMsg ? (
-        <div className="pointer-events-none fixed inset-x-0 top-[116px] z-30 flex justify-center px-4">
-          <div className="rounded-full border border-violet-300/40 bg-[#1B1242]/92 px-4 py-1.5 text-center text-xs font-semibold text-white shadow-[0_10px_28px_rgba(4,2,16,0.72)] backdrop-blur-xl">
-            {toastMsg}
-          </div>
-        </div>
-      ) : designMode && !renovateTarget ? (
-        <div className="pointer-events-none fixed inset-x-0 top-[114px] z-30 flex justify-center px-3">
-          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-violet-300/40 bg-[#1A1242]/88 py-1 pl-3.5 pr-1.5 text-[11px] font-semibold text-violet-100 backdrop-blur-xl">
-            <span>Нажмите на любую зону для смены стиля</span>
-            <button
-              type="button"
-              onClick={() => setDesignMode(false)}
-              className="rounded-full bg-violet-500 px-2.5 py-0.5 text-[10px] font-bold text-white"
-            >
-              Готово
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Signature 5-Point Bottom Dock with Elevated Center Play Orb */}
+      {/* Persistent Always-Available 3D Game Bottom Dock (z-40 — stays above submenu backdrop!) */}
       {!renovateTarget && (
-        <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] px-3 pb-[max(14px,env(safe-area-inset-bottom))]">
-          <nav className="pointer-events-auto relative grid grid-cols-5 items-center rounded-[28px] border border-white/14 bg-[#120D2D]/84 px-1.5 py-1.5 shadow-[0_20px_54px_rgba(4,2,16,0.88),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl">
+        <footer
+          style={{ paddingBottom: 'var(--app-safe-bottom)' }}
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[480px] px-3"
+        >
+          <nav className="game-dock-bar pointer-events-auto relative grid grid-cols-5 items-center px-1.5 py-1.5">
             {/* 1. Tasks */}
             <button
               type="button"
               onClick={() => {
                 soundEngine.unlock();
                 soundEngine.play('ui_click');
-                setQuestsTab('tasks');
-                setActiveModal('quests');
+                if (isQuestsActive) {
+                  setActiveModal('none');
+                } else {
+                  setQuestsTab('tasks');
+                  setActiveModal('quests');
+                }
               }}
-              className="relative flex flex-col items-center justify-center gap-0.5 py-1.5 text-violet-200/80 transition-colors active:text-white"
+              className={`relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 transition-all active:scale-90 ${
+                isQuestsActive
+                  ? 'bg-violet-500/25 text-white ring-1 ring-violet-300/45'
+                  : 'text-violet-200/85'
+              }`}
             >
-              <Sparkles className="h-5 w-5 stroke-[2]" />
-              <span className="text-[9.5px] font-semibold">Задания</span>
-              {affordableQuestsCount > 0 && (
-                <span className="absolute right-3 top-1 h-2.5 w-2.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#E879F9]" />
+              <img
+                src="/assets/ui/icon_quests.png"
+                alt="Задания"
+                className="h-7 w-7 object-contain drop-shadow"
+              />
+              <span className="text-[9.5px] font-bold leading-none">Задания</span>
+              {affordableQuestsCount > 0 && !isQuestsActive && (
+                <span className="absolute right-2.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-gradient-to-r from-fuchsia-500 to-violet-500 px-1 text-[9px] font-bold text-white shadow-[0_0_10px_#E879F9]">
+                  {affordableQuestsCount}
+                </span>
               )}
             </button>
 
-            {/* 2. Sector Map */}
+            {/* 2. Map */}
             <button
               type="button"
               onClick={() => {
                 soundEngine.unlock();
                 soundEngine.play('ui_click');
-                setQuestsTab('map');
-                setActiveModal('quests');
+                if (isMapActive) {
+                  setActiveModal('none');
+                } else {
+                  setQuestsTab('map');
+                  setActiveModal('quests');
+                }
               }}
-              className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-violet-200/80 transition-colors active:text-white"
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 transition-all active:scale-90 ${
+                isMapActive
+                  ? 'bg-violet-500/25 text-white ring-1 ring-violet-300/45'
+                  : 'text-violet-200/85'
+              }`}
             >
-              <Compass className="h-5 w-5 stroke-[2]" />
-              <span className="text-[9.5px] font-semibold">Карта</span>
+              <img
+                src="/assets/ui/icon_rooms.png"
+                alt="Карта"
+                className="h-7 w-7 object-contain drop-shadow"
+              />
+              <span className="text-[9.5px] font-bold leading-none">Карта</span>
             </button>
 
-            {/* 3. Elevated Center Play Orb */}
+            {/* 3. Elevated Center 3D Play Orb */}
             <div className="relative flex flex-col items-center justify-center">
               {retention.winStreak > 0 && (
-                <span className="pointer-events-none absolute -top-9 z-10 inline-flex items-center gap-0.5 rounded-full border border-amber-300/60 bg-gradient-to-r from-orange-500 to-rose-500 px-2 py-0.5 text-[9.5px] font-extrabold text-white shadow-[0_0_16px_rgba(249,115,22,0.75)]">
+                <span className="pointer-events-none absolute -top-9 z-10 inline-flex items-center gap-0.5 rounded-full border border-amber-300/65 bg-gradient-to-r from-orange-500 to-rose-500 px-2 py-0.5 text-[9.5px] font-extrabold text-white shadow-[0_0_16px_rgba(249,115,22,0.8)]">
                   <Flame className="h-2.5 w-2.5 fill-current" />
                   ×{retention.winStreak}
                 </span>
@@ -570,7 +752,7 @@ const StarNestGame: React.FC = () => {
                 <span className="mt-0.5 text-[11px] font-extrabold leading-none">
                   Ур. {profile.current_level}
                 </span>
-                <span className="mt-0.5 text-[8.5px] font-bold text-violet-100/90 leading-none">
+                <span className="mt-0.5 text-[8.5px] font-bold leading-none text-violet-100/95">
                   +{nextLevelMeta.rewardStars}★
                 </span>
               </button>
@@ -582,12 +764,20 @@ const StarNestGame: React.FC = () => {
               onClick={() => {
                 soundEngine.unlock();
                 soundEngine.play('ui_click');
-                setActiveModal('squad');
+                setActiveModal((cur) => (cur === 'squad' ? 'none' : 'squad'));
               }}
-              className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-violet-200/80 transition-colors active:text-white"
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 transition-all active:scale-90 ${
+                isSquadActive
+                  ? 'bg-cyan-500/25 text-white ring-1 ring-cyan-300/45'
+                  : 'text-violet-200/85'
+              }`}
             >
-              <Users className="h-5 w-5 stroke-[2]" />
-              <span className="text-[9.5px] font-semibold">Экипаж</span>
+              <img
+                src="/assets/ui/icon_squad.png"
+                alt="Экипаж"
+                className="h-7 w-7 object-contain drop-shadow"
+              />
+              <span className="text-[9.5px] font-bold leading-none">Экипаж</span>
             </button>
 
             {/* 5. Shop */}
@@ -596,13 +786,25 @@ const StarNestGame: React.FC = () => {
               onClick={() => {
                 soundEngine.unlock();
                 soundEngine.play('ui_click');
-                setShopTab('coins');
-                setActiveModal('shop');
+                if (isShopActive) {
+                  setActiveModal('none');
+                } else {
+                  setShopTab('coins');
+                  setActiveModal('shop');
+                }
               }}
-              className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-violet-200/80 transition-colors active:text-white"
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 transition-all active:scale-90 ${
+                isShopActive
+                  ? 'bg-amber-500/25 text-white ring-1 ring-amber-300/45'
+                  : 'text-violet-200/85'
+              }`}
             >
-              <ShoppingBag className="h-5 w-5 stroke-[2]" />
-              <span className="text-[9.5px] font-semibold">Магазин</span>
+              <img
+                src="/assets/ui/icon_coin.png"
+                alt="Магазин"
+                className="h-7 w-7 object-contain drop-shadow"
+              />
+              <span className="text-[9.5px] font-bold leading-none">Магазин</span>
             </button>
           </nav>
         </footer>
@@ -611,9 +813,9 @@ const StarNestGame: React.FC = () => {
       {/* Floating Style Picker */}
       {renovateTarget && (
         <RenovateSheet
-          roomId={activeRoomMeta.id}
+          roomId={viewedRoomMeta.id}
           slot={renovateTarget}
-          slotState={activeRoomState?.slots_json?.[renovateTarget.id]}
+          slotState={viewedRoomState?.slots_json?.[renovateTarget.id]}
           playerStars={profile.stars}
           isAdmin={isAdmin}
           onPreviewStyle={(styleId) =>
@@ -628,7 +830,7 @@ const StarNestGame: React.FC = () => {
         />
       )}
 
-      {/* Modern Bottom Sheet Modals */}
+      {/* Sculpted Game Console Submenus (leave bottom dock visible!) */}
       {activeModal === 'daily' && (
         <DailyRewardsModal
           retention={retention}
@@ -652,22 +854,23 @@ const StarNestGame: React.FC = () => {
       {activeModal === 'quests' && (
         <StoryQuestsModal
           initialTab={questsTab}
-          room={activeRoomMeta}
-          roomState={activeRoomState}
+          room={viewedRoomMeta}
+          roomState={viewedRoomState}
           allRoomsState={rooms}
           playerStars={profile.stars}
           currentLevel={profile.current_level}
           isAdmin={isAdmin}
           onSelectSlotToRenovate={(slot) => {
+            if (isViewedRoomLocked) {
+              showToast(viewedRoomMeta.unlockRequirementText);
+              return;
+            }
             soundEngine.play('ui_click');
             setActiveModal('none');
             setFocusSlotId(slot.id);
             setRenovateTarget(slot);
           }}
-          onSelectRoom={(roomId) => {
-            void selectActiveRoom(roomId);
-            setActiveModal('none');
-          }}
+          onSelectRoom={handleJumpToRoomId}
           onPlayLevel={(lvl) => void handlePlayCurrentLevel(lvl)}
           onPlayMatch3={() => void handlePlayCurrentLevel(profile.current_level)}
           onWatchEpisode={(ep) => {

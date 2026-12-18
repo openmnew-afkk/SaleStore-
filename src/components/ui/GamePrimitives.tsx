@@ -7,54 +7,57 @@ interface GameModalFrameProps {
   title: string;
   subtitle?: string;
   accent?: ModalAccent;
+  leaveDockVisible?: boolean;
   onClose: () => void;
   children: React.ReactNode;
   maxWidthClass?: string;
 }
 
 const ACCENT_AURA_BG: Record<ModalAccent, string> = {
-  violet: 'rgba(139, 92, 246, 0.34)',
-  amber: 'rgba(245, 158, 11, 0.30)',
-  cyan: 'rgba(56, 189, 248, 0.30)',
-  emerald: 'rgba(16, 185, 129, 0.28)',
+  violet: 'rgba(139, 92, 246, 0.36)',
+  amber: 'rgba(245, 158, 11, 0.32)',
+  cyan: 'rgba(56, 189, 248, 0.32)',
+  emerald: 'rgba(16, 185, 129, 0.30)',
 };
 
 export const GameModalFrame: React.FC<GameModalFrameProps> = ({
   title,
   subtitle,
   accent = 'violet',
+  leaveDockVisible = true,
   onClose,
   children,
-  maxWidthClass = 'max-w-[480px]',
+  maxWidthClass = 'max-w-[460px]',
 }) => {
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-40 flex items-end justify-center bg-[#05030F]/72 backdrop-blur-md"
+      style={{
+        paddingTop: 'calc(var(--app-safe-top) + 6px)',
+        paddingBottom: leaveDockVisible
+          ? 'calc(var(--app-safe-bottom) + 92px)'
+          : 'calc(var(--app-safe-bottom) + 12px)',
+      }}
+      className="fixed inset-0 z-30 flex items-center justify-center bg-[#060314]/58 px-3 backdrop-blur-md"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`neo-sheet-panel relative flex max-h-[88dvh] w-full flex-col ${maxWidthClass}`}
+        className={`game-console-panel relative flex max-h-full w-full flex-col ${maxWidthClass}`}
       >
-        {/* Atmospheric Radial Aura matching sheet category */}
+        {/* Atmospheric Ambient Glow matching game section */}
         <div
-          className="pointer-events-none absolute -top-20 left-1/2 h-44 w-[82%] -translate-x-1/2 rounded-full blur-3xl"
+          className="pointer-events-none absolute -top-20 left-1/2 h-40 w-[85%] -translate-x-1/2 rounded-full blur-3xl"
           style={{ background: ACCENT_AURA_BG[accent] }}
         />
 
-        {/* Drag Handle */}
-        <div className="relative z-10 flex justify-center pt-2.5">
-          <div className="h-1 w-10 rounded-full bg-white/22" />
-        </div>
-
-        {/* Spacious Editorial Header */}
-        <div className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-5 pb-3.5 pt-2.5">
+        {/* Sculpted Game Console Header */}
+        <div className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-white/12 px-4 pb-3 pt-3.5">
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-bold tracking-tight text-white">
+            <h2 className="truncate text-[17px] font-extrabold tracking-tight text-white">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 truncate text-[11.5px] font-medium text-violet-200/70">
+              <p className="mt-0.5 truncate text-[11px] font-medium text-violet-200/72">
                 {subtitle}
               </p>
             )}
@@ -64,14 +67,14 @@ export const GameModalFrame: React.FC<GameModalFrameProps> = ({
             type="button"
             onClick={onClose}
             aria-label={`Закрыть: ${title}`}
-            className="neo-btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-violet-100"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/18 bg-white/10 text-white shadow-[0_3px_0_rgba(8,4,22,0.7)] transition-transform active:translate-y-[2px] active:scale-95"
           >
-            <X className="h-4 w-4 stroke-[2.6]" />
+            <X className="h-4 w-4 stroke-[2.8]" />
           </button>
         </div>
 
-        {/* Spacious Scrollable Body */}
-        <div className="relative z-10 flex-1 overflow-y-auto px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-3.5 no-scrollbar">
+        {/* Scrollable Game Content Body */}
+        <div className="relative z-10 flex-1 overflow-y-auto px-4 pb-4 pt-3.5 no-scrollbar">
           {children}
         </div>
       </div>

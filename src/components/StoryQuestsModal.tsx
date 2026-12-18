@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   ChevronRight,
@@ -153,6 +153,9 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
   const [subTab, setSubTab] = useState<'tasks' | 'map' | 'levels' | 'stories'>(
     initialTab
   );
+  useEffect(() => {
+    setSubTab(initialTab);
+  }, [initialTab]);
   const [selectedLevel, setSelectedLevel] = useState<number>(currentLevel);
   const [selectedPinId, setSelectedPinId] = useState<string>(room.id);
 

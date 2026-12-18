@@ -3,6 +3,7 @@ import { ALIEN_PETS, SQUAD_HEROES, type CharacterProfile } from '../data/charact
 import {
   CABIN_STYLE_IMAGES,
   DECK_STYLE_IMAGES,
+  ROOM_CAMERA_PAN,
   ROOM_ZONE_SPOTS,
   resolveStyleVariant,
   type DeckStyleVariant,
@@ -23,6 +24,9 @@ interface LivingRoomSceneProps {
   recentRenovatedSlotId: string | null;
   zoomMode: 'overview' | 'closeup';
   designMode: boolean;
+  transitionDir?: -1 | 0 | 1;
+  isLockedPreview?: boolean;
+  onEdgeSwipe?: (dir: -1 | 1) => void;
   onZoomModeChange?: (mode: 'overview' | 'closeup') => void;
   onSelectSlot: (slot: RoomSlotBlueprint) => void;
 }
@@ -50,13 +54,6 @@ const FLOOR_NODES: FloorWaypoint[] = [
 ];
 
 const MAX_CONCURRENT_WALKERS = 2;
-
-const STAR_BACKDROP = Array.from({ length: 30 }, (_, i) => ({
-  x: ((i * 37) % 97) / 97,
-  y: ((i * 53) % 89) / 89,
-  r: 0.9 + (i % 3) * 0.55,
-  phase: i * 1.13,
-}));
 
 const FLOOR_BY_ID: Record<string, FloorWaypoint> = Object.fromEntries(
   FLOOR_NODES.map((n) => [n.id, n])
@@ -255,6 +252,9 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   recentRenovatedSlotId,
   zoomMode,
   designMode,
+  transitionDir = 0,
+  isLockedPreview = false,
+  onEdgeSwipe,
   onZoomModeChange,
   onSelectSlot,
 }) => {
@@ -270,6 +270,11 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   const popAnimRef = useRef<PopAnimation | null>(null);
   const dialogueCooldownRef = useRef<number>(5);
   const prevPreviewKeyRef = useRef<string | null>(null);
+  const transitionRef = useRef<{ progress: number; dir: -1 | 0 | 1 }>({
+    progress: 1,
+    dir: 0,
+  });
+  const edgeSwipeCooldownRef = useRef<number>(0);
 
   const cameraRef = useRef({
     panNorm: 0.5,
@@ -369,6 +374,8 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     hapticsEnabled,
     previewSlot,
     designMode,
+    isLockedPreview,
+    onEdgeSwipe,
     onZoomModeChange,
     onSelectSlot,
   });
@@ -380,6 +387,8 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     hapticsEnabled,
     previewSlot,
     designMode,
+    isLockedPreview,
+    onEdgeSwipe,
     onZoomModeChange,
     onSelectSlot,
   };
@@ -602,8 +611,15 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     }
   };
 
-  // Load room base art + all 3 physically distinct 3D style masters + walk sheets + 3D hammer badge
+  // Load room base art + all 3 physically distinct 3D style masters + trigger smooth room transition
   useEffect(() => {
+    transitionRef.current = { progress: 0, dir: transitionDir };
+    cameraRef.current.panNorm = ROOM_CAMERA_PAN[room.id] ?? 0.5;
+    cameraRef.current.targetPanNorm = null;
+    cameraRef.current.panYNorm = 0.5;
+    cameraRef.current.vx = 0;
+    cameraRef.current.vy = 0;
+
     const beforeSrc =
       room.beforeImage || '/assets/rooms/living_room/base_v3_before.jpg';
     const styleUrls =
@@ -766,14 +782,30 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         }
       }
 
-      // Refined floating 3D diorama size: breathes cleanly between top HUD and bottom dock
+      // Fullscreen edge-to-edge live world (zero letterbox / zero card mode)
       const baseDrawW = isWideRoom
-        ? Math.max(viewW * 1.12, viewH * 0.85 * ratio)
-        : Math.min(viewW * 0.94, viewH * 0.64 * ratio);
+        ? Math.max(viewW * 1.15, viewH * ratio)
+        : Math.max(viewW * 1.04, viewH * ratio);
       const drawW = baseDrawW * cam.zoom;
       const drawH = drawW / ratio;
       cam.drawW = drawW;
       cam.drawH = drawH;
+
+      // Advance room transition slide/dissolve
+      if (transitionRef.current.progress < 1) {
+        transitionRef.current.progress = Math.min(
+          1,
+          transitionRef.current.progress + dt / 0.46
+        );
+      }
+      if (edgeSwipeCooldownRef.current > 0) {
+        edgeSwipeCooldownRef.current = Math.max(0, edgeSwipeCooldownRef.current - dt);
+      }
+      const trEase = 1 - Math.pow(1 - transitionRef.current.progress, 3);
+      const trOffsetX =
+        transitionRef.current.progress < 1
+          ? transitionRef.current.dir * (1 - trEase) * 86
+          : 0;
 
       if (cam.targetPanNorm !== null) {
         const diff = cam.targetPanNorm - cam.panNorm;
@@ -796,9 +828,9 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       const maxPanX = Math.max(0, drawW - viewW);
       const maxPanY = Math.max(0, drawH - viewH);
       const originX =
-        viewW > drawW ? (viewW - drawW) / 2 : -maxPanX * cam.panNorm;
+        (viewW > drawW ? (viewW - drawW) / 2 : -maxPanX * cam.panNorm) + trOffsetX;
       const originY =
-        viewH > drawH ? (viewH - drawH) * 0.51 : -maxPanY * cam.panYNorm;
+        viewH > drawH ? (viewH - drawH) / 2 : -maxPanY * cam.panYNorm;
       cam.originX = originX;
       cam.originY = originY;
 
@@ -1010,102 +1042,38 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       particlesRef.current = nextParticles;
 
       // === RENDER ===
-      // Luminous cosmic twilight nebula backdrop behind the floating 3D diorama
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
-      bgGrad.addColorStop(0, '#0B0720');
-      bgGrad.addColorStop(0.45, '#191040');
-      bgGrad.addColorStop(1, '#090616');
-      ctx.fillStyle = bgGrad;
+      ctx.fillStyle = '#090616';
       ctx.fillRect(0, 0, viewW, viewH);
-
-      // Soft ambient nebula clouds framing the diorama
-      const nebLeft = ctx.createRadialGradient(
-        viewW * 0.14,
-        viewH * 0.28,
-        10,
-        viewW * 0.14,
-        viewH * 0.28,
-        viewW * 0.72
-      );
-      nebLeft.addColorStop(0, 'rgba(139, 92, 246, 0.28)');
-      nebLeft.addColorStop(1, 'rgba(139, 92, 246, 0)');
-      ctx.fillStyle = nebLeft;
-      ctx.fillRect(0, 0, viewW, viewH);
-
-      const nebRight = ctx.createRadialGradient(
-        viewW * 0.88,
-        viewH * 0.72,
-        10,
-        viewW * 0.88,
-        viewH * 0.72,
-        viewW * 0.65
-      );
-      nebRight.addColorStop(0, 'rgba(56, 189, 248, 0.2)');
-      nebRight.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      ctx.fillStyle = nebRight;
-      ctx.fillRect(0, 0, viewW, viewH);
-
-      ctx.save();
-      for (const st of STAR_BACKDROP) {
-        const sx = st.x * viewW;
-        const sy = st.y * viewH;
-        const tw = 0.28 + 0.6 * (0.5 + 0.5 * Math.sin(tSec * 1.45 + st.phase));
-        ctx.globalAlpha = tw;
-        ctx.fillStyle = st.r > 1.3 ? '#E9D5FF' : '#FFF8DB';
-        ctx.beginPath();
-        ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      const isFramedCard = !isWideRoom && cam.zoom < 1.12;
-      const cardRadius = isFramedCard ? 28 : 0;
 
       const comp = compositeCanvasRef.current;
       if (comp) {
-        if (isFramedCard) {
-          // Outer soft neon aura halo behind the floating diorama card
-          ctx.save();
-          ctx.shadowColor = 'rgba(139, 92, 246, 0.44)';
-          ctx.shadowBlur = 38;
-          ctx.shadowOffsetY = 14;
-          drawRoundedRect(ctx, originX, originY, drawW, drawH, cardRadius);
-          ctx.fillStyle = '#0D0820';
-          ctx.fill();
-          ctx.restore();
+        ctx.drawImage(comp, originX, originY, drawW, drawH);
 
-          // Clip room artwork cleanly inside rounded diorama card
+        // Soft twilight sunbeam from the arched window on living_room so start feels luminous & alive
+        if (!isWideRoom) {
           ctx.save();
-          drawRoundedRect(ctx, originX, originY, drawW, drawH, cardRadius);
-          ctx.clip();
-          ctx.drawImage(comp, originX, originY, drawW, drawH);
-
-          // Soft atmospheric twilight sunbeam from the arched window to lift mood even before renovating
           const winBeam = ctx.createRadialGradient(
             originX + drawW * 0.2,
             originY + drawH * 0.42,
-            12,
-            originX + drawW * 0.36,
+            14,
+            originX + drawW * 0.38,
             originY + drawH * 0.54,
-            drawW * 0.58
+            drawW * 0.56
           );
-          winBeam.addColorStop(0, 'rgba(196, 181, 253, 0.16)');
+          winBeam.addColorStop(0, 'rgba(196, 181, 253, 0.14)');
           winBeam.addColorStop(1, 'rgba(196, 181, 253, 0)');
           ctx.globalCompositeOperation = 'lighter';
           ctx.fillStyle = winBeam;
-          ctx.fillRect(originX, originY, drawW, drawH);
+          ctx.fillRect(0, 0, viewW, viewH);
           ctx.restore();
-
-          // Sleek illuminated glass rim around the floating diorama card
-          ctx.save();
-          drawRoundedRect(ctx, originX, originY, drawW, drawH, cardRadius);
-          ctx.strokeStyle = 'rgba(221, 214, 254, 0.3)';
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-          ctx.restore();
-        } else {
-          ctx.drawImage(comp, originX, originY, drawW, drawH);
         }
+      }
+
+      // Soft cinematic dissolve veil during room-to-room transitions
+      if (transitionRef.current.progress < 1) {
+        const veilAlpha = Math.max(0, (1 - trEase) * 0.72);
+        ctx.fillStyle = `rgba(11, 6, 30, ${veilAlpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, viewW, viewH);
       }
 
       // Active Spring Pop-In Furniture Layer (pops in the actual distinct 3D furniture model!)
@@ -1359,11 +1327,13 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       const pins: PinScreenPos[] = [];
       const slotsMap = curRoomState?.slots_json || {};
       const isDesignMode = latestPropsRef.current.designMode;
-      const nextTasks = latestPropsRef.current.previewSlot
-        ? []
-        : isDesignMode
-        ? curRoom.slots
-        : curRoom.slots.filter((s) => !slotsMap[s.id]?.activeStyle).slice(0, 2);
+      const lockedRoom = Boolean(latestPropsRef.current.isLockedPreview);
+      const nextTasks =
+        latestPropsRef.current.previewSlot || lockedRoom
+          ? []
+          : isDesignMode
+          ? curRoom.slots
+          : curRoom.slots.filter((s) => !slotsMap[s.id]?.activeStyle).slice(0, 2);
 
       for (const slot of nextTasks) {
         const spot = ROOM_ZONE_SPOTS[`${curRoom.id}:${slot.id}`];
@@ -1575,11 +1545,32 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
     const dx = e.clientX - drag.lastX;
     const dy = e.clientY - drag.lastY;
+    const totalDx = e.clientX - drag.startX;
     drag.lastX = e.clientX;
     drag.lastY = e.clientY;
     drag.movedDist += Math.abs(dx) + Math.abs(dy);
     if (drag.movedDist > 10) {
       clearLongPress();
+    }
+
+    // Trigger soft room-to-room transition when pulling confidently past the room edge
+    if (
+      edgeSwipeCooldownRef.current <= 0 &&
+      latestPropsRef.current.onEdgeSwipe &&
+      cameraRef.current.zoom <= 1.08
+    ) {
+      if (cameraRef.current.panNorm <= 0.02 && totalDx > 78) {
+        edgeSwipeCooldownRef.current = 0.65;
+        dragRef.current = null;
+        latestPropsRef.current.onEdgeSwipe(-1);
+        return;
+      }
+      if (cameraRef.current.panNorm >= 0.98 && totalDx < -78) {
+        edgeSwipeCooldownRef.current = 0.65;
+        dragRef.current = null;
+        latestPropsRef.current.onEdgeSwipe(1);
+        return;
+      }
     }
 
     const canvas = canvasRef.current;
