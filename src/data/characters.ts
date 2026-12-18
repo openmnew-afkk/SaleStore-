@@ -73,6 +73,8 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     badgeText: 'Изобретатель',
     avatar: '/assets/characters/kvint_avatar.jpg',
     fullBodySprite: '/assets/characters/kvint_full.png',
+    animSheet: '/assets/characters/kvint_anim.png',
+    animFrameCount: 4,
     unlocked: true,
     unlockHint: 'Всегда под рукой на мостике',
     bio: 'Энергичный коралловый гений с четырьмя руками и голографическим нимбом. Обожает плазма-ракеты и взрывы комбо.',

@@ -384,6 +384,7 @@ const StarNestGame: React.FC = () => {
       {/* Floating Gardenscapes Furniture Picker */}
       {renovateTarget && (
         <RenovateSheet
+          roomId={activeRoomMeta.id}
           slot={renovateTarget}
           slotState={activeRoomState?.slots_json?.[renovateTarget.id]}
           playerStars={profile.stars}

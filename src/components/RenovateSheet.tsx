@@ -1,9 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Play, X } from 'lucide-react';
+import {
+  CABIN_STYLE_IMAGES,
+  DECK_STYLE_IMAGES,
+  ROOM_ZONE_SPOTS,
+  resolveStyleVariant,
+} from '../data/rooms';
 import { soundEngine } from '../game/soundEngine';
 import type { RoomSlotBlueprint, RoomSlotState } from '../types/game';
 
 interface RenovateSheetProps {
+  roomId: string;
   slot: RoomSlotBlueprint;
   slotState: RoomSlotState | undefined;
   playerStars: number;
@@ -15,6 +22,7 @@ interface RenovateSheetProps {
 }
 
 export const RenovateSheet: React.FC<RenovateSheetProps> = ({
+  roomId,
   slot,
   slotState,
   playerStars,
@@ -55,6 +63,12 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
     setBusy(false);
   };
 
+  const zoneSpot = ROOM_ZONE_SPOTS[`${roomId}:${slot.id}`];
+  const bgPosX = zoneSpot ? `${Math.round(zoneSpot.nx * 100)}%` : '50%';
+  const bgPosY = zoneSpot ? `${Math.round(zoneSpot.ny * 100)}%` : '50%';
+  const styleImages =
+    roomId === 'living_room' ? CABIN_STYLE_IMAGES : DECK_STYLE_IMAGES;
+
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-2.5 bg-gradient-to-t from-[#090516]/90 via-[#090516]/45 to-transparent px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-8">
       {/* Compact Floating Header Pill (keeps ~75% of 3D room unobstructed!) */}
@@ -70,11 +84,13 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
         </span>
       </div>
 
-      {/* 3 Circular Playrix Choice Medallions */}
-      <div className="pointer-events-auto flex items-center justify-center gap-3.5">
-        {slot.styles.map((style, idx) => {
+      {/* 3 Real Cropped 3D Furniture Model Choice Cards */}
+      <div className="pointer-events-auto flex items-center justify-center gap-3">
+        {slot.styles.map((style) => {
           const isSelected = selectedStyle.id === style.id;
           const owned = unlockedList.includes(style.id);
+          const variant = resolveStyleVariant(style.id);
+          const thumbUrl = styleImages[variant];
 
           return (
             <button
@@ -84,28 +100,32 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
                 soundEngine.play('ui_click');
                 setSelectedStyleId(style.id);
               }}
-              className={`relative flex h-16 w-16 flex-col items-center justify-center rounded-2xl border-2 transition-all active:scale-90 ${
+              className={`relative flex h-[74px] w-[82px] flex-col overflow-hidden rounded-2xl border-2 transition-all active:scale-90 ${
                 isSelected
-                  ? 'scale-110 border-[#FFF8DB] bg-gradient-to-b from-[#6B52B5] to-[#34206E] shadow-[0_6px_0_#1A0E3D,0_0_24px_rgba(246,210,139,0.75)]'
-                  : 'border-[#F6D28B]/50 bg-[#1D143D]/90 opacity-85 shadow-[0_4px_0_#0D071F]'
+                  ? 'scale-105 border-[#FFF8DB] bg-[#34206E] shadow-[0_6px_0_#1A0E3D,0_0_24px_rgba(246,210,139,0.85)]'
+                  : 'border-[#F6D28B]/55 bg-[#1D143D]/90 opacity-85 shadow-[0_4px_0_#0D071F]'
               }`}
             >
-              <span
-                className="h-7 w-7 rounded-full border-2 border-white/85 shadow-inner"
+              <div
+                className="h-[52px] w-full bg-no-repeat"
                 style={{
-                  background: `radial-gradient(circle at 30% 30%, #ffffffaa, ${style.accentHex})`,
+                  backgroundImage: `url('${thumbUrl}')`,
+                  backgroundPosition: `${bgPosX} ${bgPosY}`,
+                  backgroundSize: '280% auto',
                 }}
               />
-              <span className="mt-1 text-[9px] font-black text-white">
-                {owned ? 'Открыто' : `#${idx + 1}`}
-              </span>
+              <div className="flex flex-1 items-center justify-center bg-[#1B113A]/95 px-1">
+                <span className="truncate text-[8.5px] font-black text-white">
+                  {style.name}
+                </span>
+              </div>
 
               {owned ? (
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white shadow">
+                <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full border border-white bg-emerald-500 text-white shadow">
                   <Check className="h-3 w-3 stroke-[3]" />
                 </span>
               ) : (
-                <span className="absolute -right-1.5 -top-1.5 inline-flex items-center gap-0.5 rounded-full border border-[#FFF8DB] bg-[#F59E0B] px-1.5 py-0.5 text-[9px] font-black text-[#2C1603] shadow">
+                <span className="absolute right-1 top-1 inline-flex items-center rounded-full border border-[#FFF8DB] bg-[#F59E0B] px-1.5 py-[1px] text-[8.5px] font-black text-[#2C1603] shadow">
                   {style.costStars}★
                 </span>
               )}

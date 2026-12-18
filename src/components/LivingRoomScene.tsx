@@ -1,6 +1,13 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { ALIEN_PETS, SQUAD_HEROES, type CharacterProfile } from '../data/characters';
-import { ROOM_ZONE_SPOTS, type RoomZoneSpot } from '../data/rooms';
+import {
+  CABIN_STYLE_IMAGES,
+  DECK_STYLE_IMAGES,
+  ROOM_ZONE_SPOTS,
+  resolveStyleVariant,
+  type DeckStyleVariant,
+  type RoomZoneSpot,
+} from '../data/rooms';
 import { soundEngine } from '../game/soundEngine';
 import { hapticImpact } from '../lib/telegram';
 import type { RoomBlueprint, RoomSlotBlueprint, RoomStateRecord } from '../types/game';
@@ -81,18 +88,41 @@ function findPath(startId: string, endId: string): string[] {
 
 const WALK_SEQUENCE = [0, 1, 2, 1] as const;
 
-const SOLA_BRON_DIALOGUES: Array<{ lineA: string; lineB: string }> = [
+const CREW_PAIR_DIALOGUES: Array<{
+  aId: string;
+  bId: string;
+  lineA: string;
+  lineB: string;
+}> = [
   {
+    aId: 'sola',
+    bId: 'bron',
     lineA: 'Брон, как тебе уют в нашей каюте?',
     lineB: 'Шикарно, Сола! А диван-облако вообще супер!',
   },
   {
+    aId: 'kvint',
+    bId: 'sola',
+    lineA: 'Сола, зацени плазма-камин в стиле Кибер!',
+    lineB: 'Ого, сияет невероятно! И Королевский Люкс тоже хорош!',
+  },
+  {
+    aId: 'kvint',
+    bId: 'bron',
+    lineA: 'Брон, поможешь поменять люстру на неоновые кольца?',
+    lineB: 'Легко! Подавай инструмент, четыре руки!',
+  },
+  {
+    aId: 'sola',
+    bId: 'bron',
     lineA: 'Люми снова занял лучшую подушку у камина.',
     lineB: 'Это кошачья привилегия на борту STAR NEST!',
   },
   {
-    lineA: 'Скоро заменим всю мебель на эксклюзивную!',
-    lineB: 'Уже готов тащить новые элементы на палубу!',
+    aId: 'kvint',
+    bId: 'sola',
+    lineA: 'Мои новые шаги в каюте — огонь, правда?',
+    lineB: 'Настоящая космическая походка, механик!',
   },
 ];
 
@@ -205,7 +235,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const beforeImgRef = useRef<HTMLImageElement | null>(null);
-  const afterImgRef = useRef<HTMLImageElement | null>(null);
+  const styleImgsRef = useRef<Partial<Record<DeckStyleVariant, HTMLImageElement>>>({});
   const compositeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const spriteImgCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const extractedPatchCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
@@ -225,11 +255,11 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     originY: 0,
   });
 
-  // Only characters with real 4-frame walk animations walk on stage until Шаг Б adds Kvint's sheet!
+  // All 5 characters now have genuine 4-frame walk animations (including Kvint!)
   const walkableCrew = [...SQUAD_HEROES, ...ALIEN_PETS].filter((c) =>
     Boolean(c.animSheet)
   );
-  const startNodes = ['center_l', 'hearth', 'left', 'right'];
+  const startNodes = ['center_l', 'hearth', 'right', 'left', 'center_r'];
 
   const actorsRef = useRef<WalkingActor[]>(
     walkableCrew.map((char, idx) => {
@@ -362,18 +392,22 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     }
   };
 
-  // Extract feathered zone patch from `afterImg` into an offscreen layer sprite so pop-in animates cleanly!
-  const getOrExtractZonePatch = (slotId: string): HTMLCanvasElement | null => {
-    const cacheKey = `${room.id}:${slotId}`;
+  // Extract feathered zone patch for a specific 3D style variant so pop-in animates the actual new model!
+  const getOrExtractZonePatch = (
+    slotId: string,
+    variant: DeckStyleVariant
+  ): HTMLCanvasElement | null => {
+    const cacheKey = `${room.id}:${slotId}:${variant}`;
     const existing = extractedPatchCacheRef.current.get(cacheKey);
     if (existing) return existing;
 
-    const afterImg = afterImgRef.current;
-    const spot = ROOM_ZONE_SPOTS[cacheKey];
-    if (!afterImg || !afterImg.complete || !spot) return null;
+    const styleImg =
+      styleImgsRef.current[variant] || styleImgsRef.current.scandi;
+    const spot = ROOM_ZONE_SPOTS[`${room.id}:${slotId}`];
+    if (!styleImg || !styleImg.complete || !spot) return null;
 
-    const w = afterImg.naturalWidth || 900;
-    const h = afterImg.naturalHeight || 1200;
+    const w = styleImg.naturalWidth || 900;
+    const h = styleImg.naturalHeight || 1200;
     const patchW = Math.max(40, Math.round(spot.rx * 2 * w));
     const patchH = Math.max(40, Math.round(spot.ry * 2 * h));
     const left = Math.round(spot.nx * w - patchW / 2);
@@ -389,9 +423,9 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     pctx.translate(patchW / 2, patchH / 2);
     const r = Math.max(patchW, patchH) / 2;
     pctx.scale((patchW / 2) / r, (patchH / 2) / r);
-    const grad = pctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r);
+    const grad = pctx.createRadialGradient(0, 0, r * 0.28, 0, 0, r);
     grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.7, 'rgba(255,255,255,0.95)');
+    grad.addColorStop(0.74, 'rgba(255,255,255,0.96)');
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     pctx.fillStyle = grad;
     pctx.beginPath();
@@ -400,7 +434,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     pctx.restore();
 
     pctx.globalCompositeOperation = 'source-in';
-    pctx.drawImage(afterImg, left, top, patchW, patchH, 0, 0, patchW, patchH);
+    pctx.drawImage(styleImg, left, top, patchW, patchH, 0, 0, patchW, patchH);
 
     extractedPatchCacheRef.current.set(cacheKey, patch);
     return patch;
@@ -408,11 +442,12 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
   const rebuildComposite = (excludeSlotId?: string) => {
     const beforeImg = beforeImgRef.current;
-    const afterImg = afterImgRef.current;
-    if (!beforeImg || !afterImg) return;
+    const defaultAfter =
+      styleImgsRef.current.scandi || styleImgsRef.current.neo;
+    if (!beforeImg || !defaultAfter) return;
 
-    const w = afterImg.naturalWidth || 900;
-    const h = afterImg.naturalHeight || 1200;
+    const w = defaultAfter.naturalWidth || 900;
+    const h = defaultAfter.naturalHeight || 1200;
 
     if (!compositeCanvasRef.current) {
       compositeCanvasRef.current = document.createElement('canvas');
@@ -430,7 +465,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       latestPropsRef.current;
     const slotsMap = curState?.slots_json || {};
 
-    // 2. Draw repaired layers in depth order (with optional spriteUrl per style)
+    // 2. Draw repaired layers in depth order, each pulling its own real 3D style image
     const activeLayers: Array<{
       slotId: string;
       styleId: string;
@@ -469,7 +504,8 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
           sh
         );
       } else {
-        const patch = getOrExtractZonePatch(layer.slotId);
+        const variant = resolveStyleVariant(layer.styleId);
+        const patch = getOrExtractZonePatch(layer.slotId, variant);
         if (patch) {
           cctx.drawImage(
             patch,
@@ -481,12 +517,12 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
     }
   };
 
-  // Load room base art, optional per-style sprites, walk sheets & 3D hammer badge
+  // Load room base art + all 3 physically distinct 3D style masters + walk sheets + 3D hammer badge
   useEffect(() => {
     const beforeSrc =
       room.beforeImage || '/assets/rooms/living_room/cabin_before_v2.jpg';
-    const afterSrc =
-      room.afterImages?.neo || '/assets/rooms/living_room/cabin_after_v2.jpg';
+    const styleUrls =
+      room.id === 'living_room' ? CABIN_STYLE_IMAGES : DECK_STYLE_IMAGES;
 
     let mounted = true;
     extractedPatchCacheRef.current.clear();
@@ -499,10 +535,15 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         img.src = src;
       });
 
-    void Promise.all([loadImg(beforeSrc), loadImg(afterSrc)]).then(([b, a]) => {
+    void Promise.all([
+      loadImg(beforeSrc),
+      loadImg(styleUrls.scandi),
+      loadImg(styleUrls.neo),
+      loadImg(styleUrls.luxe),
+    ]).then(([b, sc, ne, lx]) => {
       if (!mounted) return;
       beforeImgRef.current = b;
-      afterImgRef.current = a;
+      styleImgsRef.current = { scandi: sc, neo: ne, luxe: lx };
       rebuildComposite(popAnimRef.current?.slotId);
     });
 
@@ -753,37 +794,64 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         }
       }
 
-      // Occasional pair mini-dialogue between Sola & Bron
+      // Occasional pair mini-dialogue between idle squad heroes (Sola, Kvint, Bron)
       if (dialogueCooldownRef.current <= 0) {
-        const sola = actorsRef.current.find((a) => a.char.id === 'sola');
-        const bron = actorsRef.current.find((a) => a.char.id === 'bron');
-        if (
-          sola &&
-          bron &&
-          sola.pathQueue.length === 0 &&
-          bron.pathQueue.length === 0 &&
-          !sola.speechText &&
-          !bron.speechText
-        ) {
-          const dlg =
-            SOLA_BRON_DIALOGUES[
-              Math.floor(Math.random() * SOLA_BRON_DIALOGUES.length)
-            ];
-          sola.facingLeft = bron.xNorm < sola.xNorm;
-          bron.facingLeft = sola.xNorm < bron.xNorm;
-          sola.waitTimer = Math.max(sola.waitTimer, 6.2);
-          bron.waitTimer = Math.max(bron.waitTimer, 7.2);
-          sola.speechText = dlg.lineA;
-          sola.speechTimer = 3.5;
-          bron.pendingReply = { text: dlg.lineB, delay: 2.3 };
-          dialogueCooldownRef.current = 18;
+        const idleSquad = actorsRef.current.filter(
+          (a) =>
+            a.char.group === 'squad' &&
+            a.pathQueue.length === 0 &&
+            !a.speechText &&
+            !a.pendingReply
+        );
+        if (idleSquad.length >= 2) {
+          for (let i = 0; i < idleSquad.length; i++) {
+            for (let j = i + 1; j < idleSquad.length; j++) {
+              const a = idleSquad[i];
+              const b = idleSquad[j];
+              const pair = CREW_PAIR_DIALOGUES.find(
+                (d) =>
+                  (d.aId === a.char.id && d.bId === b.char.id) ||
+                  (d.aId === b.char.id && d.bId === a.char.id)
+              );
+              if (pair) {
+                const first = pair.aId === a.char.id ? a : b;
+                const second = first === a ? b : a;
+                first.facingLeft = second.xNorm < first.xNorm;
+                second.facingLeft = first.xNorm < second.xNorm;
+                first.waitTimer = Math.max(first.waitTimer, 6.2);
+                second.waitTimer = Math.max(second.waitTimer, 7.2);
+                first.speechText = pair.lineA;
+                first.speechTimer = 3.5;
+                second.pendingReply = { text: pair.lineB, delay: 2.3 };
+                dialogueCooldownRef.current = 18;
+                break;
+              }
+            }
+            if (dialogueCooldownRef.current > 0) break;
+          }
         }
       }
 
-      // Update particles (dust puffs, sparkles, embers, motes)
-      const fireplaceDone = Boolean(
-        curRoomState?.slots_json?.fireplace?.activeStyle
-      );
+      // Dynamic fireplace style & embers color
+      const curPreview = latestPropsRef.current.previewSlot;
+      const fireplaceStyleId =
+        curPreview?.slotId === 'fireplace'
+          ? curPreview.styleId
+          : curRoomState?.slots_json?.fireplace?.activeStyle || '';
+      const fireplaceDone = Boolean(fireplaceStyleId);
+      const fireVariant = resolveStyleVariant(fireplaceStyleId);
+      const emberHex =
+        fireVariant === 'neo'
+          ? '#7DD3FC'
+          : fireVariant === 'luxe'
+          ? '#F0ABFC'
+          : '#FDBA74';
+      const fireGlowRgb =
+        fireVariant === 'neo'
+          ? '56, 189, 248'
+          : fireVariant === 'luxe'
+          ? '192, 132, 252'
+          : '251, 146, 60';
       const nextParticles: SceneParticle[] = [];
       for (const p of particlesRef.current) {
         if (p.kind === 'ember') {
@@ -824,15 +892,18 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         ctx.fillRect(0, 0, viewW, viewH);
       }
 
-      // Active Spring Pop-In Furniture Layer (Gardenscapes bounce!)
+      // Active Spring Pop-In Furniture Layer (pops in the actual distinct 3D furniture model!)
       const activePop = popAnimRef.current;
       if (activePop) {
         const pSpot = ROOM_ZONE_SPOTS[`${curRoom.id}:${activePop.slotId}`];
         if (pSpot) {
-          const patch = getOrExtractZonePatch(activePop.slotId);
+          const variant = resolveStyleVariant(activePop.styleId);
+          const patch = getOrExtractZonePatch(activePop.slotId, variant);
           if (patch) {
-            const natW = afterImgRef.current?.naturalWidth || imgW;
-            const natH = afterImgRef.current?.naturalHeight || imgH;
+            const styleImg =
+              styleImgsRef.current[variant] || styleImgsRef.current.scandi;
+            const natW = styleImg?.naturalWidth || imgW;
+            const natH = styleImg?.naturalHeight || imgH;
             const pw = (patch.width / natW) * drawW;
             const ph = (patch.height / natH) * drawH;
             const cx = originX + pSpot.nx * drawW;
@@ -852,14 +923,14 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         }
       }
 
-      // Warm fireplace light pulse
+      // Dynamic fireplace light pulse matching selected style
       if (fireplaceDone && curRoom.id === 'living_room') {
         const fx = originX + 0.74 * drawW;
         const fy = originY + 0.51 * drawH;
         const flicker = 0.24 + 0.08 * Math.sin(tSec * 9);
         const fireGlow = ctx.createRadialGradient(fx, fy, 6, fx, fy, drawW * 0.12);
-        fireGlow.addColorStop(0, `rgba(251, 146, 60, ${flicker.toFixed(2)})`);
-        fireGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        fireGlow.addColorStop(0, `rgba(${fireGlowRgb}, ${flicker.toFixed(2)})`);
+        fireGlow.addColorStop(1, `rgba(${fireGlowRgb}, 0)`);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.fillStyle = fireGlow;
@@ -890,7 +961,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         ctx.save();
         if (p.kind === 'puff') {
           ctx.globalAlpha = Math.max(0, (p.life / p.maxLife) * 0.45);
-          ctx.fillStyle = p.color;
+          ctx.fillStyle = p.kind === 'ember' ? emberHex : p.color;
           ctx.beginPath();
           ctx.arc(px, py, p.size, 0, Math.PI * 2);
           ctx.fill();
@@ -900,7 +971,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
             p.kind === 'mote'
               ? 0.24 + 0.25 * Math.sin(tSec * 2 + p.x * 20)
               : Math.max(0, p.life / p.maxLife);
-          ctx.fillStyle = p.color;
+          ctx.fillStyle = p.kind === 'ember' ? emberHex : p.color;
           ctx.beginPath();
           ctx.arc(px, py, p.size, 0, Math.PI * 2);
           ctx.fill();
@@ -920,6 +991,8 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
             ? 0.185
             : actor.char.id === 'bron'
             ? 0.175
+            : actor.char.id === 'kvint'
+            ? 0.148
             : actor.char.id === 'lumi'
             ? 0.102
             : 0.106;

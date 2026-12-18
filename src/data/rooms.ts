@@ -21,6 +21,12 @@ export const MATCH3_SPRITES: Match3SpriteItem[] = [
 
 export type DeckStyleVariant = 'scandi' | 'neo' | 'luxe';
 
+export const CABIN_STYLE_IMAGES: Record<DeckStyleVariant, string> = {
+  scandi: '/assets/rooms/living_room/cabin_after_v2.jpg',
+  neo: '/assets/rooms/living_room/cabin_style_cyber.jpg',
+  luxe: '/assets/rooms/living_room/cabin_style_royal.jpg',
+};
+
 export const DECK_STYLE_IMAGES: Record<DeckStyleVariant, string> = {
   scandi: '/assets/rooms/deck/deck_after_scandi.jpg',
   neo: '/assets/rooms/deck/deck_after_neo.jpg',
@@ -79,24 +85,24 @@ function makeThreeStyles(
   return [
     {
       id: `${slotId}_scandi`,
-      name: 'Вариант 1',
-      paletteLabel: 'Классический дизайн каюты',
+      name: 'Космо-Уют',
+      paletteLabel: 'Облачный диван, тёплый очаг и хрусталь',
       accentHex: '#F6D28B',
       costStars: baseStars,
       altCoins,
     },
     {
       id: `${slotId}_neo`,
-      name: 'Вариант 2',
-      paletteLabel: 'Тёплая подсветка отсека',
+      name: 'Кибер-Плазма',
+      paletteLabel: 'Плазма-камин, неоновые кольца и хром',
       accentHex: '#38BDF8',
       costStars: baseStars,
       altCoins,
     },
     {
       id: `${slotId}_luxe`,
-      name: 'Вариант 3',
-      paletteLabel: 'Премиальный стиль STAR NEST',
+      name: 'Королевский Люкс',
+      paletteLabel: 'Бархат, мраморный очаг и звёздное золото',
       accentHex: '#E879F9',
       costStars: baseStars,
       altCoins: altCoins + 100,
@@ -109,11 +115,13 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
     id: 'living_room',
     order: 1,
     title: 'Звёздная Каюта',
-    subtitle: 'Главный отсек корабля Солы, Брона, Люми и Комета',
+    subtitle: 'Главный отсек корабля Солы, Квинта, Брона, Люми и Комета',
     unlockRequirementText: 'Открыта с начала полёта',
     beforeImage: '/assets/rooms/living_room/cabin_before_v2.jpg',
     afterImages: {
-      neo: '/assets/rooms/living_room/cabin_after_v2.jpg',
+      scandi: '/assets/rooms/living_room/cabin_after_v2.jpg',
+      neo: '/assets/rooms/living_room/cabin_style_cyber.jpg',
+      luxe: '/assets/rooms/living_room/cabin_style_royal.jpg',
     },
     slots: [
       { id: 'floor', title: 'Голо-пол отсека', order: 1, styles: makeThreeStyles('floor', 1, 250) },
