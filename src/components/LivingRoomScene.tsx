@@ -120,32 +120,32 @@ const CREW_PAIR_DIALOGUES: Array<{
   {
     aId: 'sola',
     bId: 'bron',
-    lineA: 'Брон, как тебе уют в нашей каюте?',
-    lineB: 'Шикарно, Сола! А диван-облако вообще супер!',
+    lineA: 'Брон, как тебе наше новое Святилище?',
+    lineB: 'Космос, Сола! А парящий диван вообще огонь!',
   },
   {
     aId: 'kvint',
     bId: 'sola',
-    lineA: 'Сола, зацени плазма-камин в стиле Кибер!',
-    lineB: 'Ого, сияет невероятно! И Королевский Люкс тоже хорош!',
+    lineA: 'Сола, зацени очаг-портал в стиле Бирюзовая Аврора!',
+    lineB: 'Сияет волшебно! И Звёздный Закат тоже супер!',
   },
   {
     aId: 'kvint',
     bId: 'bron',
-    lineA: 'Брон, поможешь поменять люстру на неоновые кольца?',
-    lineB: 'Легко! Подавай инструмент, четыре руки!',
+    lineA: 'Брон, зажжём орбитальную голо-люстру?',
+    lineB: 'Легко! Включай питание, четыре руки!',
   },
   {
     aId: 'sola',
     bId: 'bron',
-    lineA: 'Люми снова занял лучшую подушку у камина.',
-    lineB: 'Это кошачья привилегия на борту STAR NEST!',
+    lineA: 'Люми снова спит у неоновой капсулы.',
+    lineB: 'Главный хозяин Звёздного Святилища!',
   },
   {
     aId: 'kvint',
     bId: 'sola',
-    lineA: 'Мои новые шаги в каюте — огонь, правда?',
-    lineB: 'Настоящая космическая походка, механик!',
+    lineA: 'Смотри, какие кристаллы в портале!',
+    lineB: 'Лучшее место во всей галактике, механик!',
   },
 ];
 
@@ -265,7 +265,6 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   const spriteImgCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const extractedPatchCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const animSheetCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
-  const hammerIconRef = useRef<HTMLImageElement | null>(null);
   const popAnimRef = useRef<PopAnimation | null>(null);
   const dialogueCooldownRef = useRef<number>(5);
   const prevPreviewKeyRef = useRef<string | null>(null);
@@ -600,7 +599,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
   // Load room base art + all 3 physically distinct 3D style masters + walk sheets + 3D hammer badge
   useEffect(() => {
     const beforeSrc =
-      room.beforeImage || '/assets/rooms/living_room/cabin_before_v2.jpg';
+      room.beforeImage || '/assets/rooms/living_room/base_v3_before.jpg';
     const styleUrls =
       room.id === 'living_room' ? CABIN_STYLE_IMAGES : DECK_STYLE_IMAGES;
 
@@ -636,12 +635,6 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
           spriteImgCacheRef.current.set(st.spriteUrl, sp);
         }
       }
-    }
-
-    if (!hammerIconRef.current) {
-      const hm = new Image();
-      hm.src = '/assets/ui/icon_hammer.png';
-      hammerIconRef.current = hm;
     }
 
     for (const char of walkableCrew) {
@@ -960,7 +953,7 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         }
       }
 
-      // Dynamic fireplace style & embers color
+      // Dynamic crystal hearth-portal glow matching selected style
       const curPreview = latestPropsRef.current.previewSlot;
       const fireplaceStyleId =
         curPreview?.slotId === 'fireplace'
@@ -970,24 +963,24 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
       const fireVariant = resolveStyleVariant(fireplaceStyleId);
       const emberHex =
         fireVariant === 'neo'
-          ? '#7DD3FC'
+          ? '#67E8F9'
           : fireVariant === 'luxe'
-          ? '#F0ABFC'
-          : '#FDBA74';
+          ? '#FDA4AF'
+          : '#C4B5FD';
       const fireGlowRgb =
         fireVariant === 'neo'
           ? '56, 189, 248'
           : fireVariant === 'luxe'
-          ? '192, 132, 252'
-          : '251, 146, 60';
+          ? '244, 114, 182'
+          : '167, 139, 250';
       const nextParticles: SceneParticle[] = [];
       for (const p of particlesRef.current) {
         if (p.kind === 'ember') {
           p.x += (p.vx + Math.sin(tSec * 4.2 + p.y * 35) * 0.002) * dt;
           p.y += p.vy * dt;
-          if (p.y < 0.36) {
-            p.y = 0.52;
-            p.x = 0.74 + (Math.random() - 0.5) * 0.05;
+          if (p.y < 0.38) {
+            p.y = 0.59;
+            p.x = 0.87 + (Math.random() - 0.5) * 0.05;
           }
           nextParticles.push(p);
         } else if (p.kind === 'mote') {
@@ -1087,12 +1080,12 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         }
       }
 
-      // Dynamic fireplace light pulse matching selected style
+      // Dynamic crystal hearth-portal pulse matching selected style
       if (fireplaceDone && curRoom.id === 'living_room') {
-        const fx = originX + 0.74 * drawW;
-        const fy = originY + 0.51 * drawH;
-        const flicker = 0.24 + 0.08 * Math.sin(tSec * 9);
-        const fireGlow = ctx.createRadialGradient(fx, fy, 6, fx, fy, drawW * 0.12);
+        const fx = originX + 0.87 * drawW;
+        const fy = originY + 0.53 * drawH;
+        const flicker = 0.24 + 0.08 * Math.sin(tSec * 6.5);
+        const fireGlow = ctx.createRadialGradient(fx, fy, 6, fx, fy, drawW * 0.14);
         fireGlow.addColorStop(0, `rgba(${fireGlowRgb}, ${flicker.toFixed(2)})`);
         fireGlow.addColorStop(1, `rgba(${fireGlowRgb}, 0)`);
         ctx.save();
@@ -1248,10 +1241,10 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
             ctx.save();
             ctx.globalAlpha = Math.min(0.92, actor.waitTimer * 0.65);
             drawRoundedRect(ctx, ax - 14, py - 11, 28, 21, 10.5);
-            ctx.fillStyle = '#FFFDF8';
+            ctx.fillStyle = 'rgba(22, 16, 54, 0.88)';
             ctx.fill();
-            ctx.strokeStyle = actor.char.accentHex;
-            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = 'rgba(167, 139, 250, 0.65)';
+            ctx.lineWidth = 1.4;
             ctx.stroke();
             ctx.font = '12px Inter, sans-serif';
             ctx.textAlign = 'center';
@@ -1261,10 +1254,10 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
           }
         }
 
-        // Playrix-style warm cream comic speech bubble
+        // Modern frosted dark-indigo glass speech bubble
         if (actor.speechText) {
-          ctx.font = '700 11.5px Inter, sans-serif';
-          const lines = wrapTextLines(ctx, actor.speechText, 170);
+          ctx.font = '600 11.5px Inter, sans-serif';
+          const lines = wrapTextLines(ctx, actor.speechText, 174);
           const lineH = 14.5;
           const bw = Math.max(
             ctx.measureText(actor.char.name).width + 26,
@@ -1276,25 +1269,25 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
 
           ctx.save();
           ctx.globalAlpha = Math.min(1, actor.speechTimer * 1.5);
-          ctx.shadowColor = 'rgba(0,0,0,0.35)';
-          ctx.shadowBlur = 10;
-          ctx.shadowOffsetY = 4;
-          drawRoundedRect(ctx, bx, by, bw, bh, 14);
-          ctx.fillStyle = '#FFFDF8';
+          ctx.shadowColor = 'rgba(4, 2, 16, 0.55)';
+          ctx.shadowBlur = 16;
+          ctx.shadowOffsetY = 6;
+          drawRoundedRect(ctx, bx, by, bw, bh, 16);
+          ctx.fillStyle = 'rgba(22, 16, 54, 0.90)';
           ctx.fill();
           ctx.shadowColor = 'transparent';
-          ctx.strokeStyle = '#E2CFA9';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
+          ctx.lineWidth = 1.3;
           ctx.stroke();
 
-          ctx.font = '900 9.5px Inter, sans-serif';
-          ctx.fillStyle = '#7C3AED';
+          ctx.font = '700 9.5px Inter, sans-serif';
+          ctx.fillStyle = '#C4B5FD';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
           ctx.fillText(actor.char.name.toUpperCase(), bx + 11, by + 6);
 
-          ctx.font = '700 11px Inter, sans-serif';
-          ctx.fillStyle = '#2C1D48';
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.fillStyle = '#F8F7FF';
           lines.forEach((ln, li) => {
             ctx.fillText(ln, bx + 11, by + 19 + li * lineH);
           });
@@ -1303,19 +1296,17 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         ctx.restore();
       }
 
-      // Max 2 Clean Glossy Task Beacons (hidden while preview picker is open)
+      // Max 2 Sleek Cosmic Neon-Glass Task Orbs (hidden while preview picker is open)
       const pins: PinScreenPos[] = [];
       const slotsMap = curRoomState?.slots_json || {};
       const nextTasks = latestPropsRef.current.previewSlot
         ? []
         : curRoom.slots.filter((s) => !slotsMap[s.id]?.activeStyle).slice(0, 2);
-      const hmImg = hammerIconRef.current;
-      const hmReady = Boolean(hmImg && hmImg.complete && hmImg.naturalWidth > 0);
 
       for (const slot of nextTasks) {
         const spot = ROOM_ZONE_SPOTS[`${curRoom.id}:${slot.id}`];
         if (!spot) continue;
-        const floatY = Math.sin(tSec * 2.8 + slot.order) * 3.5;
+        const floatY = Math.sin(tSec * 2.5 + slot.order) * 4;
         const px = originX + spot.nx * drawW;
         const py = originY + spot.ny * drawH + floatY;
         pins.push({ slot, x: px, y: py });
@@ -1324,57 +1315,74 @@ export const LivingRoomScene: React.FC<LivingRoomSceneProps> = ({
         const canAfford = adminNow || starsNow >= cost;
 
         ctx.save();
-        if (canAfford) {
-          const pulseProg = (tSec * 0.85 + slot.order * 0.3) % 1;
-          ctx.globalAlpha = (1 - pulseProg) * 0.6;
-          ctx.strokeStyle = '#34D399';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(px, py, 22 + pulseProg * 14, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
-
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetY = 4;
+        // Soft pulsing neon halo ring
+        const pulseProg = (tSec * 0.72 + slot.order * 0.35) % 1;
+        ctx.globalAlpha = (1 - pulseProg) * (canAfford ? 0.65 : 0.3);
+        ctx.strokeStyle = canAfford ? '#C084FC' : '#818CF8';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(px, py, 22, 0, Math.PI * 2);
-        const grad = ctx.createLinearGradient(px - 20, py - 20, px + 20, py + 20);
+        ctx.arc(px, py, 20 + pulseProg * 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Luminous glass orb
+        ctx.shadowColor = canAfford
+          ? 'rgba(168, 85, 247, 0.78)'
+          : 'rgba(15, 10, 40, 0.7)';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(px, py, 20, 0, Math.PI * 2);
+        const grad = ctx.createRadialGradient(px - 6, py - 7, 2, px, py, 22);
         if (canAfford) {
-          grad.addColorStop(0, '#FFF8DB');
-          grad.addColorStop(0.55, '#F6D28B');
-          grad.addColorStop(1, '#D97706');
+          grad.addColorStop(0, '#E9D5FF');
+          grad.addColorStop(0.45, '#9333EA');
+          grad.addColorStop(1, '#4C1D95');
         } else {
-          grad.addColorStop(0, '#5B439E');
-          grad.addColorStop(1, '#2B1B59');
+          grad.addColorStop(0, 'rgba(99, 102, 241, 0.55)');
+          grad.addColorStop(1, 'rgba(22, 16, 54, 0.88)');
         }
         ctx.fillStyle = grad;
         ctx.fill();
         ctx.shadowColor = 'transparent';
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#FFFDF5';
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = canAfford
+          ? 'rgba(243, 232, 255, 0.92)'
+          : 'rgba(196, 181, 253, 0.45)';
         ctx.stroke();
 
-        if (hmReady && hmImg) {
-          ctx.drawImage(hmImg, px - 14, py - 15, 28, 28);
-        }
-
-        // Bottom star price pill
-        const tagW = 32;
-        const tagH = 16;
-        drawRoundedRect(ctx, px - tagW / 2, py + 13, tagW, tagH, 8);
-        ctx.fillStyle = canAfford ? '#16A34A' : '#1E143B';
-        ctx.fill();
-        ctx.strokeStyle = '#FFF8DB';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-
+        // Clean 4-point star sparkle glyph inside orb
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '900 10px Inter, sans-serif';
+        ctx.beginPath();
+        const sr = 8.5;
+        const ir = 3.0;
+        for (let k = 0; k < 8; k++) {
+          const rad = k % 2 === 0 ? sr : ir;
+          const ang = (k * Math.PI) / 4 - Math.PI / 2;
+          const sx = px + Math.cos(ang) * rad;
+          const sy = py - 1 + Math.sin(ang) * rad;
+          if (k === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Sleek frosted cost badge
+        const tagW = 30;
+        const tagH = 15;
+        drawRoundedRect(ctx, px - tagW / 2, py + 14, tagW, tagH, 7.5);
+        ctx.fillStyle = 'rgba(22, 16, 54, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = canAfford
+          ? 'rgba(216, 180, 254, 0.8)'
+          : 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        ctx.fillStyle = canAfford ? '#FDE68A' : '#E2E8F0';
+        ctx.font = '700 9.5px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`${cost}★`, px, py + 21.2);
+        ctx.fillText(`${cost}★`, px, py + 21.8);
         ctx.restore();
       }
       pinHitboxesRef.current = pins;

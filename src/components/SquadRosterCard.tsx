@@ -8,7 +8,7 @@ import {
   Orbit,
   Sparkles,
 } from 'lucide-react';
-import { GameButton, GameModalFrame } from './ui/GamePrimitives';
+import { GameModalFrame } from './ui/GamePrimitives';
 import { useGame } from '../context/GameContext';
 import {
   ALIEN_PETS,
@@ -83,37 +83,38 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
     <GameModalFrame title="Экипаж STAR NEST" onClose={onClose}>
       <div className="space-y-3">
         {/* Squad Promo Banner */}
-        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border-2 border-[#E2CFA9] shadow">
+        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-white/15 shadow-lg">
           <img
             src="/assets/characters/squad_poster.jpg"
             alt="Команда STAR NEST: Сола, Квинт и Брон"
             className="h-full w-full object-cover object-[50%_28%]"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#190F36]/85 via-transparent to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120B2E]/90 via-transparent to-transparent" />
           <div className="absolute bottom-2.5 left-3 right-3">
-            <h2 className="text-sm font-black text-white">Сола, Квинт и Брон</h2>
-            <p className="text-[10px] font-semibold text-white/85">
+            <h2 className="text-sm font-bold text-white">Сола, Квинт и Брон</h2>
+            <p className="text-[10.5px] font-medium text-violet-200/85">
               Экипаж, космические питомцы и гости корабля
             </p>
           </div>
         </div>
 
-        {/* Category Switcher */}
-        <div className="grid grid-cols-3 gap-1.5">
+        {/* Sleek Glass Category Switcher */}
+        <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1">
           {GROUP_TABS.map((tab) => {
             const active = group === tab.id;
             return (
-              <GameButton
+              <button
                 key={tab.id}
                 type="button"
-                variant={active ? 'amber' : 'blue'}
                 onClick={() => handleGroupChange(tab.id)}
-                className={`rounded-xl py-2 text-[11px] font-black ${
-                  active ? '' : 'opacity-65'
+                className={`rounded-xl py-2 text-[11px] font-semibold transition-all ${
+                  active
+                    ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow-[0_6px_16px_-4px_rgba(124,58,237,0.75)]'
+                    : 'text-violet-200/70 hover:text-white'
                 }`}
               >
                 {tab.label} ({tab.count})
-              </GameButton>
+              </button>
             );
           })}
         </div>
@@ -127,11 +128,13 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
                 key={char.id}
                 type="button"
                 onClick={() => handleSelectCharacter(char)}
-                className={`playrix-card-inset flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition-transform active:scale-95 ${
-                  selected ? 'ring-2 ring-[#F59E0B]' : 'opacity-85'
+                className={`playrix-card-inset flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition-all active:scale-95 ${
+                  selected
+                    ? 'border-violet-400/70 shadow-[0_0_18px_rgba(167,139,250,0.4)]'
+                    : 'opacity-80'
                 }`}
               >
-                <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-[#E2CFA9] bg-[#F5E8CE]">
+                <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/5">
                   {char.avatar ? (
                     <img
                       src={char.avatar}
@@ -142,13 +145,13 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
                     renderPlaceholderIcon(char.id, char.accentHex)
                   )}
                   {!char.unlocked && (
-                    <span className="absolute bottom-0.5 right-0.5 rounded-full bg-black/75 p-0.5 text-[#F6D28B]">
+                    <span className="absolute bottom-0.5 right-0.5 rounded-full bg-black/75 p-0.5 text-amber-300">
                       <Lock className="h-2.5 w-2.5" />
                     </span>
                   )}
                 </div>
 
-                <span className="line-clamp-1 text-[11px] font-black text-[#2C1D48]">
+                <span className="line-clamp-1 text-[11px] font-bold text-white">
                   {char.name}
                 </span>
               </button>
@@ -159,7 +162,7 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
         {/* Active Character Detail Card */}
         <div className="playrix-card-inset space-y-2.5 rounded-2xl p-3">
           <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E2CFA9] bg-[#F5E8CE]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/5">
               {activeChar.avatar ? (
                 <img
                   src={activeChar.avatar}
@@ -173,18 +176,18 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
 
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-sm font-black text-[#2C1D48]">
+                <span className="text-sm font-bold text-white">
                   {activeChar.name}
                 </span>
-                <span className="rounded-full bg-amber-400/35 px-2 py-0.5 text-[9px] font-black uppercase text-[#92400E]">
+                <span className="rounded-full bg-violet-500/25 px-2 py-0.5 text-[9px] font-bold uppercase text-violet-200 ring-1 ring-violet-300/30">
                   {activeChar.badgeText}
                 </span>
               </div>
 
-              <p className="text-[11px] font-bold text-[#6E5C8A]">
+              <p className="text-[11px] font-semibold text-violet-300">
                 {activeChar.roleTitle}
               </p>
-              <p className="text-[11px] font-medium leading-relaxed text-[#3E2C5E]">
+              <p className="text-[11px] font-normal leading-relaxed text-violet-100/75">
                 {activeChar.bio}
               </p>
             </div>
@@ -193,14 +196,14 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
           <button
             type="button"
             onClick={() => handleSelectCharacter(activeChar)}
-            className="flex w-full items-start gap-2 rounded-2xl border border-[#E2CFA9] bg-[#FAF0DD] px-3 py-2 text-left transition-transform active:scale-[0.98]"
+            className="flex w-full items-start gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2.5 text-left transition-transform active:scale-[0.98]"
           >
-            <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]" />
+            <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-300" />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold leading-snug text-[#2C1D48]">
+              <p className="text-[11px] font-semibold leading-snug text-white">
                 «{currentQuote}»
               </p>
-              <p className="mt-0.5 text-[9px] font-extrabold text-[#B45309]">
+              <p className="mt-0.5 text-[9.5px] font-medium text-violet-300/80">
                 {activeChar.unlocked
                   ? 'Нажмите для новой реплики'
                   : activeChar.unlockHint}

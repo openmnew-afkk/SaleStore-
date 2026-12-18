@@ -15,27 +15,28 @@ export const GameModalFrame: React.FC<GameModalFrameProps> = ({
   maxWidthClass = 'max-w-[420px]',
 }) => {
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#090516]/75 p-3.5 pt-9 backdrop-blur-md">
-      <div className={`playrix-frame relative flex max-h-[85dvh] w-full flex-col ${maxWidthClass}`}>
-        {/* Arched Golden Ribbon Header */}
-        <div className="pointer-events-none absolute inset-x-0 -top-6 z-20 flex justify-center">
-          <div className="playrix-ribbon text-xs font-black uppercase tracking-wider">
-            <span>{title}</span>
-          </div>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#070414]/72 p-3.5 backdrop-blur-lg">
+      <div
+        className={`playrix-frame relative flex max-h-[86dvh] w-full flex-col ${maxWidthClass}`}
+      >
+        {/* Sleek Modern Cosmic Glass Header */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3.5">
+          <h2 className="truncate text-[15px] font-bold tracking-tight text-white">
+            {title}
+          </h2>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={`Закрыть: ${title}`}
+            className="neo-btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-violet-100"
+          >
+            <X className="h-4 w-4 stroke-[2.6]" />
+          </button>
         </div>
 
-        {/* 3D Glossy Crimson Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={`Закрыть: ${title}`}
-          className="playrix-btn-red absolute -right-2.5 -top-3.5 z-30 flex h-10 w-10 items-center justify-center rounded-full pb-0.5"
-        >
-          <X className="h-[18px] w-[18px] stroke-[3.4] drop-shadow" />
-        </button>
-
-        {/* Warm Cream Parchment Content Area */}
-        <div className="playrix-parchment mt-2 flex-1 overflow-y-auto p-3.5 pt-4 no-scrollbar">
+        {/* Transparent Frosted Content Area */}
+        <div className="playrix-parchment flex-1 overflow-y-auto p-3.5 no-scrollbar">
           {children}
         </div>
       </div>
@@ -44,22 +45,23 @@ export const GameModalFrame: React.FC<GameModalFrameProps> = ({
 };
 
 interface GameButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'green' | 'amber' | 'blue' | 'violet' | 'red';
+  variant?: 'violet' | 'green' | 'amber' | 'blue' | 'red' | 'glass';
   shimmer?: boolean;
 }
 
 export const GameButton: React.FC<GameButtonProps> = ({
-  variant = 'amber',
+  variant = 'violet',
   shimmer = false,
   className = '',
   children,
   ...rest
 }) => {
-  const variantClass = `playrix-btn-${variant}`;
+  const variantClass =
+    variant === 'glass' ? 'neo-btn-glass' : `playrix-btn-${variant}`;
   return (
     <button
       {...rest}
-      className={`${variantClass} ${shimmer ? 'game-shimmer' : ''} pb-1 ${className}`}
+      className={`${variantClass} ${shimmer ? 'game-shimmer' : ''} ${className}`}
     >
       {children}
     </button>
@@ -85,30 +87,30 @@ export const GameSwitch: React.FC<GameSwitchProps> = ({
       onClick={onToggle}
       className="playrix-card-inset flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-transform active:scale-[0.98]"
     >
-      <div className="flex items-center gap-2.5 text-[#2C1D48]">
+      <div className="flex items-center gap-2.5 text-white">
         <div
           className={`flex h-9 w-9 items-center justify-center rounded-xl border ${
             checked
-              ? 'border-emerald-300 bg-emerald-100 text-emerald-700'
-              : 'border-stone-200 bg-stone-100 text-stone-500'
+              ? 'border-violet-400/40 bg-violet-500/20 text-violet-200'
+              : 'border-white/10 bg-white/5 text-violet-200/50'
           }`}
         >
           {icon}
         </div>
         <div>
-          <p className="text-xs font-black leading-tight">{label}</p>
-          <p className="text-[10px] font-bold text-[#6E5C8A]">
+          <p className="text-xs font-bold leading-tight text-white">{label}</p>
+          <p className="text-[10px] font-medium text-violet-200/70">
             {checked ? 'Включено' : 'Отключено'}
           </p>
         </div>
       </div>
 
-      {/* Tactile Pill Switch */}
+      {/* Modern Glowing Pill Switch */}
       <div
-        className={`relative h-7 w-12 shrink-0 rounded-full border-2 transition-colors ${
+        className={`relative h-7 w-12 shrink-0 rounded-full border transition-all ${
           checked
-            ? 'border-emerald-600 bg-emerald-500'
-            : 'border-stone-400 bg-stone-300'
+            ? 'border-violet-300/60 bg-gradient-to-r from-violet-500 to-fuchsia-500 shadow-[0_0_16px_rgba(168,85,247,0.55)]'
+            : 'border-white/15 bg-white/10'
         }`}
       >
         <span
