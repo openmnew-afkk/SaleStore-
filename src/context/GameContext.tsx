@@ -443,12 +443,18 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({
       let nextProfile: GameProfile;
 
       if (payload.won) {
-        const isHard = payload.levelNumber % 5 === 0;
-        starsEarned = isHard ? 2 : 1;
-        coinsEarned = Math.min(
-          450,
-          50 + Math.min(30, Math.max(0, payload.movesLeft)) * 10
-        );
+        const safeLevel = Math.max(1, Math.trunc(payload.levelNumber));
+        const safeMovesLeft = Math.max(0, Math.min(30, Math.trunc(payload.movesLeft)));
+        const isSuperBoss = safeLevel >= 40 && safeLevel % 10 === 0;
+        const isHard =
+          (safeLevel % 10 === 0 && safeLevel < 40) ||
+          (safeLevel >= 35 && safeLevel % 10 === 5);
+        starsEarned = isSuperBoss ? 3 : isHard ? 2 : 1;
+        coinsEarned = isSuperBoss
+          ? Math.min(340, 160 + Math.min(15, safeMovesLeft) * 8)
+          : isHard
+          ? Math.min(240, 95 + Math.min(15, safeMovesLeft) * 7)
+          : Math.min(160, 45 + Math.min(15, safeMovesLeft) * 5);
         const nextLevel =
           payload.levelNumber === profile.current_level
             ? profile.current_level + 1

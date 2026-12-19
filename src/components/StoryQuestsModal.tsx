@@ -164,7 +164,9 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
     setSubTab(initialTab);
   }, [initialTab]);
   const [selectedLevel, setSelectedLevel] = useState<number>(currentLevel);
-  const [orbitRing, setOrbitRing] = useState<1 | 2>(currentLevel >= 13 ? 2 : 1);
+  const [orbitRing, setOrbitRing] = useState<number>(() =>
+    Math.max(1, Math.min(4, Math.ceil(currentLevel / 20)))
+  );
   const [selectedPinId, setSelectedPinId] = useState<string>(room.id);
 
   const slotsMap = roomState?.slots_json || {};
@@ -540,48 +542,37 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
           const rLeft = 10 + boostersRatio * 34;
           const diamondPoints = `60,${60 - rTop} ${60 + rRight},60 60,${60 + rBottom} ${60 - rLeft},60`;
 
-          const orbitLevels =
-            orbitRing === 1
-              ? Array.from({ length: 12 }, (_, i) => i + 1)
-              : Array.from(
-                  { length: Math.max(0, HANDCRAFTED_LEVELS.length - 12) },
-                  (_, i) => i + 13
-                );
+          const chapterStart = (orbitRing - 1) * 20 + 1;
+          const orbitLevels = Array.from({ length: 20 }, (_, i) => chapterStart + i);
           const nodeCount = Math.max(1, orbitLevels.length);
           const ringRadiusPct = 42.5;
 
           return (
             <div className="space-y-3">
-              {/* Orbit Ring Switcher */}
-              <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.play('ui_click');
-                    setOrbitRing(1);
-                  }}
-                  className={`rounded-xl py-1.5 text-[11px] font-bold transition-all ${
-                    orbitRing === 1
-                      ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow'
-                      : 'text-violet-200/70'
-                  }`}
-                >
-                  Орбита I · 1–12
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.play('ui_click');
-                    setOrbitRing(2);
-                  }}
-                  className={`rounded-xl py-1.5 text-[11px] font-bold transition-all ${
-                    orbitRing === 2
-                      ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow'
-                      : 'text-violet-200/70'
-                  }`}
-                >
-                  Орбита II · 13–{HANDCRAFTED_LEVELS.length}
-                </button>
+              {/* 4-Chapter × 20-Level Orbit Switcher */}
+              <div className="grid grid-cols-4 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1">
+                {[
+                  { ch: 1, label: '1–20' },
+                  { ch: 2, label: '21–40' },
+                  { ch: 3, label: '41–60' },
+                  { ch: 4, label: '61–80' },
+                ].map((opt) => (
+                  <button
+                    key={opt.ch}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.play('ui_click');
+                      setOrbitRing(opt.ch);
+                    }}
+                    className={`rounded-xl py-1.5 text-[10px] font-bold transition-all ${
+                      orbitRing === opt.ch
+                        ? 'bg-gradient-to-b from-amber-400 to-amber-600 text-[#261202] shadow'
+                        : 'text-violet-200/75'
+                    }`}
+                  >
+                    Гл.{opt.ch} · {opt.label}
+                  </button>
+                ))}
               </div>
 
               {/* Circular Level Orbit Container */}

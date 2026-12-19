@@ -103,7 +103,7 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
                 : 'text-cyan-100/75 hover:text-white'
             }`}
           >
-            <img src="/assets/ui/icon_gift.png" alt="7 дней" className="h-4 w-4 object-contain" />
+            <img src="/assets/ui/icon_calendar.png" alt="7 дней" className="h-4 w-4 object-contain" />
             <span>7 дней</span>
             {dailyReady && (
               <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_8px_#34D399]" />
@@ -210,16 +210,28 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
               );
             })()}
 
-            <button
-              type="button"
-              disabled={!dailyReady}
-              onClick={handleClaim}
-              className="sn-btn-gold flex h-12 w-full items-center justify-center gap-2 text-base uppercase disabled:opacity-55"
-            >
-              {dailyReady
-                ? 'ЗАБРАТЬ'
-                : 'Получено · Возвращайся завтра'}
-            </button>
+            {dailyReady ? (
+              <button
+                type="button"
+                onClick={handleClaim}
+                aria-label="Забрать награду"
+                className="sn-btn-img mx-auto flex w-full justify-center"
+              >
+                <img
+                  src="/assets/ui/btn_ru_claim.png"
+                  alt="ЗАБРАТЬ"
+                  className="h-12 w-auto object-contain"
+                />
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="sn-btn-gold flex h-11 w-full items-center justify-center gap-2 text-xs uppercase opacity-55"
+              >
+                Получено · Возвращайся завтра
+              </button>
+            )}
           </div>
         )}
 

@@ -96,7 +96,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               tab === 'rank' ? 'sn-tab-gold' : 'text-cyan-100/75'
             }`}
           >
-            <img src="/assets/ui/icon_leaderboard.png" alt="Топ" className="h-4 w-4 object-contain" />
+            <img src="/assets/ui/icon_trophy.png" alt="Топ" className="h-4 w-4 object-contain" />
             <span>Рейтинг</span>
           </button>
           <button

@@ -1,7 +1,10 @@
+export const TOTAL_CAMPAIGN_LEVELS = 80;
+
 export interface AdventureNode {
   level: number;
   xPct: number;
   yPct: number;
+  isHard?: boolean;
   isBoss?: boolean;
   bossName?: string;
 }
@@ -16,7 +19,56 @@ export interface AdventureChapter {
   hasPaintedTrail: boolean;
   accentHex: string;
   unlockLevel: number;
+  endLevel: number;
   nodes: AdventureNode[];
+}
+
+function buildChapterTrail(
+  startLevel: number,
+  options: {
+    amplitude: number;
+    phase: number;
+    freq: number;
+    center?: number;
+    yStart?: number;
+    yEnd?: number;
+    hardLevel?: number;
+    hardName?: string;
+    bossLevel?: number;
+    bossName?: string;
+    overrides?: Record<number, { xPct: number; yPct: number }>;
+  }
+): AdventureNode[] {
+  const count = 20;
+  const center = options.center ?? 50;
+  const yStart = options.yStart ?? 94.0;
+  const yEnd = options.yEnd ?? 8.2;
+  const nodes: AdventureNode[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const level = startLevel + i;
+    const t = i / (count - 1);
+    const defaultY = Number((yStart + (yEnd - yStart) * t).toFixed(1));
+    const defaultX = Number(
+      Math.max(
+        18,
+        Math.min(82, center + Math.sin(t * Math.PI * options.freq + options.phase) * options.amplitude)
+      ).toFixed(1)
+    );
+    const custom = options.overrides?.[level];
+    const isHard = options.hardLevel === level;
+    const isBoss = options.bossLevel === level;
+
+    nodes.push({
+      level,
+      xPct: custom?.xPct ?? defaultX,
+      yPct: custom?.yPct ?? defaultY,
+      ...(isHard ? { isHard: true, bossName: options.hardName } : {}),
+      ...(isBoss ? { isBoss: true, bossName: options.bossName } : {}),
+    });
+  }
+
+  return nodes;
 }
 
 export const ADVENTURE_CHAPTERS: AdventureChapter[] = [
@@ -26,22 +78,23 @@ export const ADVENTURE_CHAPTERS: AdventureChapter[] = [
     title: 'Звёздные Острова',
     subtitle: 'Кристальные архипелаги Солы, Квинта, Брона и Кекса',
     image: '/assets/maps/chapter1_islands.jpg',
-    aspectClass: 'aspect-[900/1282]',
-    hasPaintedTrail: true,
-    accentHex: '#38F2FF',
+    aspectClass: 'aspect-[900/1600]',
+    hasPaintedTrail: false,
+    accentHex: '#5CE7FF',
     unlockLevel: 1,
-    nodes: [
-      { level: 1, xPct: 49.5, yPct: 91.2 },
-      { level: 2, xPct: 36.0, yPct: 81.2 },
-      { level: 3, xPct: 56.0, yPct: 70.6 },
-      { level: 4, xPct: 39.2, yPct: 60.4 },
-      { level: 5, xPct: 51.2, yPct: 51.0, isBoss: true, bossName: 'Страж Кристаллов' },
-      { level: 6, xPct: 33.8, yPct: 42.8 },
-      { level: 7, xPct: 39.2, yPct: 32.5 },
-      { level: 8, xPct: 57.8, yPct: 29.8 },
-      { level: 9, xPct: 66.5, yPct: 22.0 },
-      { level: 10, xPct: 49.5, yPct: 17.8, isBoss: true, bossName: 'Архонт Туманности' },
-    ],
+    endLevel: 20,
+    nodes: buildChapterTrail(1, {
+      amplitude: 25,
+      phase: 0.35,
+      freq: 4.5,
+      center: 49,
+      yStart: 94.2,
+      yEnd: 9.0,
+      hardLevel: 10,
+      hardName: 'Страж Кристаллов',
+      bossLevel: 20,
+      bossName: 'Архонт Туманности',
+    }),
   },
   {
     id: 'ch2_mafia',
@@ -51,15 +104,21 @@ export const ADVENTURE_CHAPTERS: AdventureChapter[] = [
     image: '/assets/maps/chapter2_mafia.jpg',
     aspectClass: 'aspect-[900/1320]',
     hasPaintedTrail: false,
-    accentHex: '#F59E0B',
-    unlockLevel: 11,
-    nodes: [
-      { level: 11, xPct: 55, yPct: 81 },
-      { level: 12, xPct: 23, yPct: 73 },
-      { level: 13, xPct: 44, yPct: 58 },
-      { level: 14, xPct: 72, yPct: 43 },
-      { level: 15, xPct: 60, yPct: 29, isBoss: true, bossName: 'Дон Корлеоне' },
-    ],
+    accentHex: '#E5B95C',
+    unlockLevel: 21,
+    endLevel: 40,
+    nodes: buildChapterTrail(21, {
+      amplitude: 26,
+      phase: 2.2,
+      freq: 4.8,
+      center: 50,
+      yStart: 94.2,
+      yEnd: 8.8,
+      hardLevel: 30,
+      hardName: 'Сейф Синдиката',
+      bossLevel: 40,
+      bossName: 'Дон Корлеоне',
+    }),
   },
   {
     id: 'ch3_winter',
@@ -70,14 +129,20 @@ export const ADVENTURE_CHAPTERS: AdventureChapter[] = [
     aspectClass: 'aspect-[900/1320]',
     hasPaintedTrail: false,
     accentHex: '#7DD3FC',
-    unlockLevel: 16,
-    nodes: [
-      { level: 16, xPct: 45, yPct: 80 },
-      { level: 17, xPct: 58, yPct: 66 },
-      { level: 18, xPct: 64, yPct: 56 },
-      { level: 19, xPct: 32, yPct: 42 },
-      { level: 20, xPct: 50, yPct: 31, isBoss: true, bossName: 'Ледяной Титан' },
-    ],
+    unlockLevel: 41,
+    endLevel: 60,
+    nodes: buildChapterTrail(41, {
+      amplitude: 24,
+      phase: -0.9,
+      freq: 4.4,
+      center: 50,
+      yStart: 94.2,
+      yEnd: 8.8,
+      hardLevel: 50,
+      hardName: 'Снежный Страж',
+      bossLevel: 60,
+      bossName: 'Ледяной Титан',
+    }),
   },
   {
     id: 'ch4_dungeon',
@@ -88,14 +153,20 @@ export const ADVENTURE_CHAPTERS: AdventureChapter[] = [
     aspectClass: 'aspect-[900/1320]',
     hasPaintedTrail: false,
     accentHex: '#C084FC',
-    unlockLevel: 21,
-    nodes: [
-      { level: 21, xPct: 48, yPct: 82 },
-      { level: 22, xPct: 78, yPct: 74 },
-      { level: 23, xPct: 70, yPct: 56 },
-      { level: 24, xPct: 26, yPct: 42 },
-      { level: 25, xPct: 48, yPct: 28, isBoss: true, bossName: 'Капитан Пустоты' },
-    ],
+    unlockLevel: 61,
+    endLevel: 80,
+    nodes: buildChapterTrail(61, {
+      amplitude: 26,
+      phase: 1.4,
+      freq: 5.0,
+      center: 50,
+      yStart: 94.2,
+      yEnd: 8.8,
+      hardLevel: 70,
+      hardName: 'Призрачный Штурман',
+      bossLevel: 80,
+      bossName: 'Капитан Пустоты',
+    }),
   },
 ];
 

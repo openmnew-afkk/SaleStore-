@@ -369,9 +369,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       : 0;
 
     if (won) {
-      const isHard = safeLevel % 5 === 0;
-      const starsEarned = isHard ? 2 : 1;
-      const coinsEarned = Math.min(450, 50 + Math.min(30, safeMovesLeft) * 10);
+      const isSuperBoss = safeLevel >= 40 && safeLevel % 10 === 0;
+      const isHard =
+        (safeLevel % 10 === 0 && safeLevel < 40) ||
+        (safeLevel >= 35 && safeLevel % 10 === 5);
+      const starsEarned = isSuperBoss ? 3 : isHard ? 2 : 1;
+      const coinsEarned = isSuperBoss
+        ? Math.min(340, 160 + Math.min(15, safeMovesLeft) * 8)
+        : isHard
+        ? Math.min(240, 95 + Math.min(15, safeMovesLeft) * 7)
+        : Math.min(160, 45 + Math.min(15, safeMovesLeft) * 5);
       const nextLevel =
         safeLevel === profile.current_level
           ? profile.current_level + 1

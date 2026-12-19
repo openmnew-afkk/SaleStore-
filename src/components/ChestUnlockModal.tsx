@@ -32,7 +32,7 @@ export const ChestUnlockModal: React.FC<ChestUnlockModalProps> = ({
         <div className="relative z-10 flex items-end justify-center gap-4 pt-1">
           <div className="flex flex-col items-center">
             <img src="/assets/ui/icon_coin.png" alt="Монеты" className="h-10 w-10 object-contain drop-shadow" />
-            <span className="text-[11px] font-black text-amber-200">+250</span>
+            <span className="text-[11px] font-black text-amber-200">+220</span>
           </div>
           <div className="-mb-1 flex flex-col items-center">
             <img src="/assets/ui/icon_star.png" alt="Звёзды" className="h-11 w-11 object-contain drop-shadow" />
@@ -71,19 +71,33 @@ export const ChestUnlockModal: React.FC<ChestUnlockModalProps> = ({
         </div>
 
         {/* Open CTA */}
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={() => {
-            soundEngine.unlock();
-            soundEngine.play('win');
-            onOpenChest();
-            onClose();
-          }}
-          className="sn-btn-green flex h-12 w-full items-center justify-center text-base uppercase disabled:opacity-55"
-        >
-          {ready ? 'ОТКРЫТЬ' : `Осталось побед: ${Math.max(0, 3 - chestWins)}`}
-        </button>
+        {ready ? (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.play('win');
+              onOpenChest();
+              onClose();
+            }}
+            aria-label="Забрать награду из сундука"
+            className="sn-btn-img mx-auto flex w-full justify-center"
+          >
+            <img
+              src="/assets/ui/btn_ru_claim.png"
+              alt="ЗАБРАТЬ"
+              className="h-12 w-auto object-contain"
+            />
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="sn-btn-green flex h-11 w-full items-center justify-center text-xs uppercase opacity-55"
+          >
+            Осталось побед: {Math.max(0, 3 - chestWins)}
+          </button>
+        )}
       </div>
     </GameModalFrame>
   );

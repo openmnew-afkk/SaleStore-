@@ -173,7 +173,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
               <div className="flex items-center justify-between py-2.5 text-xs">
                 <span className="inline-flex items-center gap-2 font-black uppercase text-amber-100">
-                  <img src="/assets/ui/icon_flame.png" alt="Серия" className="h-5 w-5 object-contain" />
+                  <img src="/assets/ui/icon_streak.png" alt="Серия" className="h-5 w-5 object-contain" />
                   Серия
                 </span>
                 <span className="text-sm font-black text-orange-300">×{winStreak}</span>

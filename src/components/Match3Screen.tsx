@@ -34,7 +34,7 @@ import { soundEngine, type GameSoundEvent } from '../game/soundEngine';
 import { hapticImpact, hapticNotification } from '../lib/telegram';
 
 const TUTORIAL_STORAGE_KEY = 'star_nest_tutorial_seen_v1';
-const EXTRA_MOVES_COST = 95;
+const EXTRA_MOVES_COST = 120;
 
 interface Match3ScreenProps {
   levelNumber: number;
@@ -990,21 +990,25 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2 pt-0.5">
+            <div className="flex flex-col items-center gap-2 pt-0.5">
               <button
                 type="button"
                 onClick={() => void handleNextLevel()}
-                className="sn-btn-green flex h-12 w-full items-center justify-center gap-2 text-base uppercase"
+                aria-label={`Далее · Уровень ${levelConfig.level + 1}`}
+                className="sn-btn-img w-full"
               >
-                <Play className="h-4 w-4 fill-current" />
-                Далее · Ур. {levelConfig.level + 1}
+                <img
+                  src="/assets/ui/btn_ru_next.png"
+                  alt="ДАЛЕЕ"
+                  className="h-12 w-auto object-contain"
+                />
               </button>
               <button
                 type="button"
                 onClick={onExitToLobby}
                 className="sn-btn-blue flex h-10 w-full items-center justify-center gap-2 text-xs uppercase"
               >
-                В Святилище
+                На карту · Ур. {levelConfig.level + 1}
               </button>
             </div>
           </div>
@@ -1081,10 +1085,14 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               <button
                 type="button"
                 onClick={() => void finalizeLossAndRetry()}
-                className="sn-btn-red flex h-12 items-center justify-center gap-1.5 text-xs uppercase"
+                aria-label="Повтор"
+                className="sn-btn-img flex h-12 items-center justify-center"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Заново
+                <img
+                  src="/assets/ui/btn_ru_retry.png"
+                  alt="ПОВТОР"
+                  className="h-12 w-auto object-contain"
+                />
               </button>
             </div>
 

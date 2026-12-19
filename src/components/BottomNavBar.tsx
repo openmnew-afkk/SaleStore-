@@ -4,29 +4,28 @@ import { soundEngine } from '../game/soundEngine';
 interface BottomNavBarProps {
   activeModal: string;
   homeView: 'map' | 'base';
-  currentLevel: number;
-  launchBusy: boolean;
   questsBadge: number;
   passBadge: number;
+  baseBadge: number;
   onOpenShop: () => void;
-  onOpenMapOrMissions: () => void;
-  onPressCenterStar: () => void;
-  onOpenLeague: () => void;
+  onOpenMap: () => void;
+  onOpenHome: () => void;
+  onOpenClans: () => void;
   onOpenPass: () => void;
 }
 
 const GoldWing: React.FC<{ side: 'left' | 'right' }> = ({ side }) => (
   <svg
     viewBox="0 0 28 60"
-    className={`pointer-events-none absolute top-1/2 h-[54px] w-[24px] -translate-y-1/2 drop-shadow-[0_4px_10px_rgba(0,0,0,0.75)] ${
-      side === 'left' ? '-left-[17px]' : '-right-[17px] -scale-x-100'
+    className={`pointer-events-none absolute top-1/2 h-[54px] w-[22px] -translate-y-1/2 drop-shadow-[0_4px_10px_rgba(0,0,0,0.75)] ${
+      side === 'left' ? '-left-[15px]' : '-right-[15px] -scale-x-100'
     }`}
   >
     <defs>
       <linearGradient id={`wingGold_${side}`} x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#FFF2AE" />
-        <stop offset="48%" stopColor="#F0B941" />
-        <stop offset="100%" stopColor="#9A610C" />
+        <stop offset="0%" stopColor="#FFF0B3" />
+        <stop offset="48%" stopColor="#E5B95C" />
+        <stop offset="100%" stopColor="#9E7022" />
       </linearGradient>
     </defs>
     <path
@@ -36,36 +35,22 @@ const GoldWing: React.FC<{ side: 'left' | 'right' }> = ({ side }) => (
       strokeWidth="1.6"
       strokeLinejoin="round"
     />
-    <path
-      d="M24,11 C17,10 11,9 6,8"
-      stroke="#FFF7CC"
-      strokeWidth="1.2"
-      strokeLinecap="round"
-      opacity="0.7"
-    />
-    <path
-      d="M24,25 C17,24 12,23 7,22"
-      stroke="#FFF7CC"
-      strokeWidth="1"
-      strokeLinecap="round"
-      opacity="0.55"
-    />
   </svg>
 );
 
 const CornerGem: React.FC<{ className: string; fill?: string }> = ({
   className,
-  fill = '#38E0F0',
+  fill = '#5CE7FF',
 }) => (
   <svg
     viewBox="0 0 16 16"
-    className={`pointer-events-none absolute z-20 h-3 w-3 drop-shadow-[0_0_5px_rgba(56,224,240,0.85)] ${className}`}
+    className={`pointer-events-none absolute z-20 h-3 w-3 drop-shadow-[0_0_6px_rgba(92,231,255,0.85)] ${className}`}
   >
     <polygon
       points="8,1 15,8 8,15 1,8"
       fill={fill}
-      stroke="#F5D37B"
-      strokeWidth="1.6"
+      stroke="#FFF0B3"
+      strokeWidth="1.5"
       strokeLinejoin="round"
     />
   </svg>
@@ -74,47 +59,46 @@ const CornerGem: React.FC<{ className: string; fill?: string }> = ({
 export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   activeModal,
   homeView,
-  currentLevel,
-  launchBusy,
   questsBadge,
   passBadge,
+  baseBadge,
   onOpenShop,
-  onOpenMapOrMissions,
-  onPressCenterStar,
-  onOpenLeague,
+  onOpenMap,
+  onOpenHome,
+  onOpenClans,
   onOpenPass,
 }) => {
   const isShop = activeModal === 'shop';
-  const isMap = activeModal === 'quests' || (activeModal === 'none' && homeView === 'map');
-  const isLeague = activeModal === 'league';
+  const isMap = activeModal === 'none' && homeView === 'map';
+  const isHome = activeModal === 'none' && homeView === 'base';
+  const isClans = activeModal === 'league';
   const isPass = activeModal === 'pass';
 
   return (
     <footer
       style={{ paddingBottom: 'max(10px, var(--app-safe-bottom))' }}
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[468px] px-5"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[468px] px-4"
     >
       <div className="pointer-events-auto relative">
-        {/* Exact Photo 1 Sculpted Golden Side Wings */}
         <GoldWing side="left" />
         <GoldWing side="right" />
 
-        {/* 4 Cyan Diamond Corner Jewels + Bottom Center Amethyst Jewel */}
+        {/* 4 Aurora Cyan Corner Diamonds + Bottom Center Diamond */}
         <CornerGem className="-left-1.5 -top-1.5" />
         <CornerGem className="-right-1.5 -top-1.5" />
         <CornerGem className="-bottom-1.5 -left-1.5" />
         <CornerGem className="-bottom-1.5 -right-1.5" />
-        <CornerGem className="-bottom-2 left-1/2 -translate-x-1/2 h-3.5 w-3.5" fill="#C084FC" />
+        <CornerGem className="-bottom-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2" fill="#5CE7FF" />
 
-        {/* Double Gold-Beveled Dock Body */}
+        {/* Champagne-Gold & Sapphire-Glass 5-Tab Bar (RU Pro Spec!) */}
         <nav
-          className="relative grid grid-cols-5 items-stretch overflow-visible rounded-[16px] border-2 border-[#ECC05E] shadow-[0_0_0_1.5px_#4D3107,0_14px_34px_rgba(2,6,22,0.92),inset_0_1.5px_0_rgba(255,244,196,0.45)]"
+          className="relative grid grid-cols-5 items-stretch overflow-visible rounded-[16px] border-2 border-[#E5B95C] shadow-[0_0_0_1.5px_#4D3107,0_14px_34px_rgba(2,6,22,0.92),inset_0_1.5px_0_rgba(255,240,179,0.5)] backdrop-blur-md"
           style={{
             background:
-              'linear-gradient(180deg, #27235C 0%, #171640 58%, #10112F 100%)',
+              'linear-gradient(180deg, rgba(24, 38, 76, 0.96) 0%, rgba(10, 14, 34, 0.98) 100%)',
           }}
         >
-          {/* 1. Shop */}
+          {/* 1. МАГАЗИН */}
           <button
             type="button"
             onClick={() => {
@@ -122,8 +106,8 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               soundEngine.play('ui_click');
               onOpenShop();
             }}
-            className={`relative flex h-[56px] flex-col items-center justify-center gap-0.5 rounded-l-[14px] border-r border-[#E5B95C]/30 transition-all active:scale-95 ${
-              isShop ? 'bg-gradient-to-b from-amber-400/28 to-amber-600/10' : ''
+            className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 rounded-l-[14px] border-r border-[#E5B95C]/28 transition-all active:scale-95 ${
+              isShop ? 'sn-aurora-tab' : ''
             }`}
           >
             <img
@@ -131,21 +115,19 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               alt="Магазин"
               className="h-7 w-7 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
             />
-            <span className="text-[8.5px] font-black uppercase tracking-tight text-amber-100">
-              Магазин
-            </span>
+            <span className="sn-nav-ru-label">МАГАЗИН</span>
           </button>
 
-          {/* 2. Map / Missions */}
+          {/* 2. КАРТА */}
           <button
             type="button"
             onClick={() => {
               soundEngine.unlock();
               soundEngine.play('ui_click');
-              onOpenMapOrMissions();
+              onOpenMap();
             }}
-            className={`relative flex h-[56px] flex-col items-center justify-center gap-0.5 border-r border-[#E5B95C]/30 transition-all active:scale-95 ${
-              isMap ? 'bg-gradient-to-b from-cyan-400/22 to-blue-600/10' : ''
+            className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 border-r border-[#E5B95C]/28 transition-all active:scale-95 ${
+              isMap ? 'sn-aurora-tab' : ''
             }`}
           >
             <img
@@ -153,62 +135,63 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               alt="Карта"
               className="h-7 w-7 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
             />
-            <span className="text-[8.5px] font-black uppercase tracking-tight text-amber-100">
-              Миссии
-            </span>
+            <span className="sn-nav-ru-label">КАРТА</span>
             {questsBadge > 0 && (
-              <span className="absolute right-1.5 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/75 bg-rose-500 px-1 text-[8px] font-black text-white shadow">
+              <span className="absolute right-1.5 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/75 bg-[#E03A4F] px-1 text-[8px] font-black text-white shadow">
                 {questsBadge}
               </span>
             )}
           </button>
 
-          {/* 3. Elevated Center Glowing Gold Star Pedestal (HOME / PLAY) */}
+          {/* 3. ДОМОЙ (Protruding Ornate Gold Star Medallion!) */}
           <button
             type="button"
-            disabled={launchBusy}
             onClick={() => {
               soundEngine.unlock();
               soundEngine.play('ui_click');
-              onPressCenterStar();
+              onOpenHome();
             }}
-            className="sn-home-star-tab relative -mt-2 flex h-[64px] flex-col items-center justify-end overflow-visible rounded-t-[14px] border-t-2 border-[#FFE684] pb-1.5 transition-transform active:scale-95 disabled:opacity-70"
+            className={`relative -mt-2 flex h-[66px] flex-col items-center justify-end overflow-visible rounded-t-[14px] border-t-2 border-[#FFF0B3] pb-1.5 transition-transform active:scale-95 ${
+              isHome ? 'sn-aurora-tab' : 'bg-gradient-to-b from-[#233263]/95 to-[#0E1633]/98'
+            }`}
           >
-            {/* Rotating Golden Starburst Behind Star */}
             <div className="sn-sunbeam-spin star-ray-burst pointer-events-none absolute -top-9 left-1/2 h-24 w-24 -translate-x-1/2 rounded-full opacity-75" />
             <img
               src="/assets/ui/nav_home_star.png"
-              alt="Играть"
-              className="pointer-events-none absolute -top-7 left-1/2 h-[62px] w-[62px] -translate-x-1/2 object-contain drop-shadow-[0_0_18px_rgba(250,204,21,0.85)]"
+              alt="Домой"
+              className="pointer-events-none absolute -top-7 left-1/2 h-[60px] w-[60px] -translate-x-1/2 object-contain drop-shadow-[0_0_16px_rgba(229,185,92,0.85)]"
             />
-            <span className="sn-gold-text relative z-10 text-[9.5px] font-black uppercase leading-none tracking-wide">
-              {activeModal !== 'none' ? 'ДОМ' : `УР. ${currentLevel}`}
+            {baseBadge > 0 && (
+              <span className="absolute right-1.5 top-0 z-20 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/80 bg-[#4EE085] px-1 text-[8px] font-black text-[#052e16] shadow">
+                {baseBadge}
+              </span>
+            )}
+            <span className="sn-gold-text relative z-10 text-[9px] font-black uppercase leading-none tracking-wide">
+              ДОМОЙ
             </span>
           </button>
 
-          {/* 4. League / Clans & Crew */}
+          {/* 4. КЛАНЫ */}
           <button
             type="button"
             onClick={() => {
               soundEngine.unlock();
               soundEngine.play('ui_click');
-              onOpenLeague();
+              onOpenClans();
             }}
-            className={`relative flex h-[56px] flex-col items-center justify-center gap-0.5 border-l border-[#E5B95C]/30 transition-all active:scale-95 ${
-              isLeague ? 'bg-gradient-to-b from-violet-400/26 to-indigo-600/10' : ''
+            className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 border-l border-[#E5B95C]/28 transition-all active:scale-95 ${
+              isClans ? 'sn-aurora-tab' : ''
             }`}
           >
             <img
               src="/assets/ui/nav_clans.png"
-              alt="Лига"
+              alt="Кланы"
               className="h-7 w-7 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
             />
-            <span className="text-[8.5px] font-black uppercase tracking-tight text-amber-100">
-              Лига
-            </span>
+            <span className="sn-nav-ru-label">КЛАНЫ</span>
           </button>
 
-          {/* 5. Star Pass */}
+          {/* 5. ПРОПУСК */}
           <button
             type="button"
             onClick={() => {
@@ -216,8 +199,8 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               soundEngine.play('ui_click');
               onOpenPass();
             }}
-            className={`relative flex h-[56px] flex-col items-center justify-center gap-0.5 rounded-r-[14px] border-l border-[#E5B95C]/30 transition-all active:scale-95 ${
-              isPass ? 'bg-gradient-to-b from-amber-400/28 to-orange-600/10' : ''
+            className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 rounded-r-[14px] border-l border-[#E5B95C]/28 transition-all active:scale-95 ${
+              isPass ? 'sn-aurora-tab' : ''
             }`}
           >
             <img
@@ -225,11 +208,9 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               alt="Пропуск"
               className="h-7 w-7 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
             />
-            <span className="text-[8.5px] font-black uppercase tracking-tight text-amber-100">
-              Пропуск
-            </span>
+            <span className="sn-nav-ru-label">ПРОПУСК</span>
             {passBadge > 0 && (
-              <span className="absolute right-1.5 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/75 bg-emerald-400 px-1 text-[8px] font-black text-[#052e16] shadow">
+              <span className="absolute right-1.5 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/75 bg-[#4EE085] px-1 text-[8px] font-black text-[#052e16] shadow">
                 {passBadge}
               </span>
             )}

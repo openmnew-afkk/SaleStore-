@@ -317,9 +317,14 @@ export const BaseHubScreen: React.FC<BaseHubScreenProps> = ({
                   soundEngine.play('win');
                   onClaimGenerator(activeGen.id);
                 }}
-                className="sn-btn-green h-9 shrink-0 px-4 text-[11px] uppercase"
+                aria-label="Забрать бонус"
+                className="sn-btn-img shrink-0"
               >
-                Забрать
+                <img
+                  src="/assets/ui/btn_ru_claim.png"
+                  alt="ЗАБРАТЬ"
+                  className="h-10 w-auto object-contain"
+                />
               </button>
             ) : (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-cyan-300/35 bg-[#081A30] px-2.5 py-1.5 text-[10.5px] font-black text-cyan-200">

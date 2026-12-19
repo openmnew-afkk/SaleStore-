@@ -380,10 +380,13 @@ const StarNestGame: React.FC = () => {
           currentLevel={profile.current_level}
           isAdmin={isAdmin}
           giftAlert={giftAlert}
-          baseReadyCount={baseReadyCount}
+          questsBadge={affordableQuestsCount}
           onPlayLevel={(lvl) => void handlePlayCurrentLevel(lvl)}
           onOpenDaily={() => setActiveModal('daily')}
-          onSwitchToBase={() => setHomeView('base')}
+          onOpenQuests={() => {
+            setQuestsTab('tasks');
+            setActiveModal('quests');
+          }}
         />
       ) : (
         <BaseHubScreen
@@ -481,6 +484,19 @@ const StarNestGame: React.FC = () => {
               type="button"
               onClick={() => {
                 soundEngine.play('ui_click');
+                setQuestsTab('levels');
+                setActiveModal('quests');
+              }}
+              aria-label="Обзор уровней"
+              className="sn-circle-btn sn-circle-teal h-8 w-8 shrink-0"
+            >
+              <img src="/assets/ui/icon_search.png" alt="Поиск" className="h-[18px] w-[18px] object-contain" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.play('ui_click');
                 setProfileTab('settings');
                 setActiveModal('profile');
               }}
@@ -505,28 +521,24 @@ const StarNestGame: React.FC = () => {
         </div>
       )}
 
-      {/* === EXACT PHOTO 1 WINGED GOLD BOTTOM NAVIGATION BAR === */}
+      {/* === RU PRO 5-TAB BOTTOM NAVIGATION BAR (МАГАЗИН | КАРТА | ДОМОЙ | КЛАНЫ | ПРОПУСК) === */}
       {!renovateTarget && (
         <BottomNavBar
           activeModal={activeModal}
           homeView={homeView}
-          currentLevel={profile.current_level}
-          launchBusy={launchBusy}
           questsBadge={affordableQuestsCount}
           passBadge={passReadyCount}
+          baseBadge={baseReadyCount}
           onOpenShop={() => setActiveModal((cur) => (cur === 'shop' ? 'none' : 'shop'))}
-          onOpenMapOrMissions={() => {
-            setQuestsTab('tasks');
-            setActiveModal((cur) => (cur === 'quests' ? 'none' : 'quests'));
+          onOpenMap={() => {
+            setActiveModal('none');
+            setHomeView('map');
           }}
-          onPressCenterStar={() => {
-            if (activeModal !== 'none') {
-              setActiveModal('none');
-              return;
-            }
-            void handlePlayCurrentLevel(profile.current_level);
+          onOpenHome={() => {
+            setActiveModal('none');
+            setHomeView('base');
           }}
-          onOpenLeague={() => setActiveModal((cur) => (cur === 'league' ? 'none' : 'league'))}
+          onOpenClans={() => setActiveModal((cur) => (cur === 'league' ? 'none' : 'league'))}
           onOpenPass={() => setActiveModal((cur) => (cur === 'pass' ? 'none' : 'pass'))}
         />
       )}

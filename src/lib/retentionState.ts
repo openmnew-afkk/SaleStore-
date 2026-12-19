@@ -49,21 +49,21 @@ export const BASE_GENERATORS: BaseGeneratorConfig[] = [
     tabLabel: 'Святилище',
     title: 'Кристалл Бонусов',
     subtitle: 'Бонусные монеты и молоток от экипажа',
-    rewardBadge: '+180 монет · +1 Молоток',
+    rewardBadge: '+120 монет · +1 Молоток',
     icon: '/assets/ui/icon_coin.png',
-    cooldownMs: 2 * 60 * 60 * 1000, // 2h
-    reward: { coins: 180, hammer: 1 },
+    cooldownMs: 3 * 60 * 60 * 1000, // 3h
+    reward: { coins: 120, hammer: 1 },
   },
   {
     id: 'greenhouse',
     roomId: 'bedroom',
     tabLabel: 'Оранжерея',
     title: 'Источник Жизней',
-    subtitle: 'Восстанавливает все 5/5 сердец (+80 монет)',
-    rewardBadge: '5/5 Жизней · +80 монет',
+    subtitle: 'Восстанавливает все 5/5 сердец (+50 монет)',
+    rewardBadge: '5/5 Жизней · +50 монет',
     icon: '/assets/ui/icon_heart.png',
-    cooldownMs: 30 * 60 * 1000, // 30m
-    reward: { refillLives: true, coins: 80 },
+    cooldownMs: 45 * 60 * 1000, // 45m
+    reward: { refillLives: true, coins: 50 },
     fullRefillNote: 'Полный заряд сердец!',
   },
   {
@@ -74,7 +74,7 @@ export const BASE_GENERATORS: BaseGeneratorConfig[] = [
     subtitle: 'Звезда энергии и бесплатный Энерго-Спин',
     rewardBadge: '+1 ★ · +1 Спин',
     icon: '/assets/ui/icon_star.png',
-    cooldownMs: 3 * 60 * 60 * 1000, // 3h
+    cooldownMs: 4 * 60 * 60 * 1000, // 4h
     reward: { stars: 1 },
     bonusSpin: true,
   },
@@ -140,7 +140,7 @@ export interface StarPassTier {
 }
 
 export const STAR_PASS_MAX_XP = 10;
-export const STAR_PASS_PRICE_COINS = 1200;
+export const STAR_PASS_PRICE_COINS = 1500;
 
 export const STAR_PASS_TIERS: StarPassTier[] = [
   {
@@ -326,7 +326,7 @@ export const SPIN_SEGMENTS: SpinSegment[] = [
 ];
 
 export const CHEST_REWARD: RewardPayload = {
-  coins: 250,
+  coins: 220,
   stars: 1,
   hammer: 1,
 };
