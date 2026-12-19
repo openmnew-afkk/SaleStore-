@@ -38,6 +38,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
   } = useGame();
 
   const [testToast, setTestToast] = useState<string | null>(null);
+  const [musicVol, setMusicVol] = useState<number>(() =>
+    Math.round(soundEngine.getMusicVolume() * 100)
+  );
+  const [sfxVol, setSfxVol] = useState<number>(() =>
+    Math.round(soundEngine.getSfxVolume() * 100)
+  );
 
   const displayName = user?.first_name || 'Капитан';
   const initials = displayName
@@ -269,8 +275,66 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
           </div>
         </div>
 
-        {/* Audio & Haptics Switches */}
-        <div className="space-y-2">
+        {/* Audio & Haptics Switches + Volume Sliders */}
+        <div className="space-y-2.5">
+          <div className="playrix-card-inset space-y-3 rounded-2xl px-4 py-3">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1.5 text-white">
+                  <Volume2 className="h-3.5 w-3.5 text-amber-300" />
+                  Громкость эффектов
+                </span>
+                <span className="text-amber-200">{sfxVol}%</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={sfxVol}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setSfxVol(val);
+                  soundEngine.setSfxVolume(val / 100);
+                }}
+                onPointerUp={() => {
+                  soundEngine.unlock();
+                  soundEngine.play('ui_click');
+                }}
+                aria-label="Громкость эффектов"
+                className="game-slider"
+                style={{
+                  background: `linear-gradient(90deg, #38BDF8 0%, #A855F7 ${sfxVol}%, rgba(10,6,26,0.72) ${sfxVol}%)`,
+                }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1.5 text-white">
+                  <Music className="h-3.5 w-3.5 text-violet-300" />
+                  Громкость музыки
+                </span>
+                <span className="text-violet-200">{musicVol}%</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={musicVol}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setMusicVol(val);
+                  soundEngine.setMusicVolume(val / 100);
+                }}
+                aria-label="Громкость музыки"
+                className="game-slider"
+                style={{
+                  background: `linear-gradient(90deg, #34D399 0%, #38BDF8 ${musicVol}%, rgba(10,6,26,0.72) ${musicVol}%)`,
+                }}
+              />
+            </div>
+          </div>
+
           <GameSwitch
             checked={profile.settings_json.sound}
             label="Звуковые эффекты"

@@ -17,6 +17,9 @@ import {
   ROOM_ZONE_SPOTS,
 } from '../data/rooms';
 import { soundEngine } from '../game/soundEngine';
+import {
+  STAR_PASS_MAX_XP,
+} from '../lib/retentionState';
 import type {
   RoomBlueprint,
   RoomSlotBlueprint,
@@ -30,6 +33,8 @@ interface StoryQuestsModalProps {
   allRoomsState: RoomStateRecord[];
   playerStars: number;
   currentLevel: number;
+  passXp?: number;
+  boostersTotal?: number;
   isAdmin: boolean;
   onSelectSlotToRenovate: (slot: RoomSlotBlueprint) => void;
   onSelectRoom: (roomId: string) => void;
@@ -142,6 +147,8 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
   allRoomsState,
   playerStars,
   currentLevel,
+  passXp = 0,
+  boostersTotal = 0,
   isAdmin,
   onSelectSlotToRenovate,
   onSelectRoom,
@@ -157,6 +164,7 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
     setSubTab(initialTab);
   }, [initialTab]);
   const [selectedLevel, setSelectedLevel] = useState<number>(currentLevel);
+  const [orbitRing, setOrbitRing] = useState<1 | 2>(currentLevel >= 13 ? 2 : 1);
   const [selectedPinId, setSelectedPinId] = useState<string>(room.id);
 
   const slotsMap = roomState?.slots_json || {};
@@ -251,9 +259,9 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
 
           <div className="flex flex-col items-center gap-0.5 rounded-2xl border border-white/10 bg-white/5 px-2 py-1.5">
             <img
-              src="/assets/match3/star_booster_rainbow.png"
-              alt="Награда"
-              className="h-8 w-8 object-contain"
+              src="/assets/ui/shop_chest.png"
+              alt="Сундук награды"
+              className="h-9 w-9 object-contain drop-shadow"
             />
             <span className="text-[8px] font-bold text-amber-200">100%</span>
           </div>
@@ -506,87 +514,247 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
           </div>
         )}
 
-        {/* TAB 3: 3D Level Tiles Path */}
-        {subTab === 'levels' && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-5 gap-2.5 pt-2">
-              {Array.from({ length: HANDCRAFTED_LEVELS.length }, (_, i) => {
-                const lvl = i + 1;
-                const isDone = lvl < currentLevel;
-                const isCurrent = lvl === currentLevel;
-                const isSelected = lvl === selectedLevel;
-                const unlocked = isAdmin || lvl <= currentLevel;
+        {/* TAB 3: Circular 3D Level Orbit Ring + Central 4-Axis Progress Diamond */}
+        {subTab === 'levels' && (() => {
+          const totalZones = MANSION_ROOMS.reduce((s, r) => s + r.slots.length, 0);
+          const doneZones = MANSION_ROOMS.reduce((s, r) => {
+            const st = allRoomsState.find((x) => x.room_id === r.id);
+            const map = st?.slots_json || {};
+            return s + r.slots.filter((sl) => Boolean(map[sl.id]?.activeStyle)).length;
+          }, 0);
+          const sanctuaryRatio = Math.min(1, doneZones / Math.max(1, totalZones));
+          const levelsRatio = Math.min(
+            1,
+            Math.max(0, currentLevel - 1) / Math.max(1, HANDCRAFTED_LEVELS.length)
+          );
+          const passRatio = Math.min(1, passXp / STAR_PASS_MAX_XP);
+          const boostersRatio = Math.min(1, boostersTotal / 12);
+          const overallPct = Math.round(
+            ((sanctuaryRatio + levelsRatio + passRatio + boostersRatio) / 4) * 100
+          );
 
-                return (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => {
-                      soundEngine.play('ui_click');
-                      setSelectedLevel(lvl);
-                    }}
-                    className={`relative flex aspect-square flex-col items-center justify-center transition-transform active:scale-90 ${
-                      isCurrent
-                        ? 'neo-level-node-current scale-105'
-                        : isDone
-                        ? 'neo-level-node-done'
-                        : 'neo-level-node-locked'
-                    } ${isSelected && !isCurrent ? 'ring-2 ring-cyan-300/80' : ''}`}
-                  >
-                    {isCurrent && (
-                      <span className="absolute -top-2.5 h-0 w-0 border-x-[5px] border-t-[7px] border-x-transparent border-t-amber-300 drop-shadow-[0_0_6px_rgba(252,211,77,0.9)]" />
-                    )}
-                    <span className="text-sm font-extrabold leading-none">
-                      {lvl}
-                    </span>
-                    {isDone ? (
-                      <div className="mt-1 flex items-center gap-[1px]">
-                        <Star className="h-2.5 w-2.5 fill-amber-300 text-amber-300" />
-                        <Star className="h-2.5 w-2.5 fill-amber-300 text-amber-300" />
-                        <Star className="h-2.5 w-2.5 fill-amber-300 text-amber-300" />
-                      </div>
-                    ) : !unlocked ? (
-                      <Lock className="mt-1 h-2.5 w-2.5 opacity-75" />
-                    ) : (
-                      <span className="mt-1 text-[8px] font-bold uppercase tracking-wider text-violet-100/90">
-                        {getLevelConfig(lvl).rewardStars}★
-                      </span>
-                    )}
-                  </button>
+          // 4-axis neon radar diamond around (60, 60) with min visual radius 10 and max 44
+          const rTop = 10 + sanctuaryRatio * 34;
+          const rRight = 10 + levelsRatio * 34;
+          const rBottom = 10 + passRatio * 34;
+          const rLeft = 10 + boostersRatio * 34;
+          const diamondPoints = `60,${60 - rTop} ${60 + rRight},60 60,${60 + rBottom} ${60 - rLeft},60`;
+
+          const orbitLevels =
+            orbitRing === 1
+              ? Array.from({ length: 12 }, (_, i) => i + 1)
+              : Array.from(
+                  { length: Math.max(0, HANDCRAFTED_LEVELS.length - 12) },
+                  (_, i) => i + 13
                 );
-              })}
-            </div>
+          const nodeCount = Math.max(1, orbitLevels.length);
+          const ringRadiusPct = 42.5;
 
-            <div className="playrix-card-inset flex items-center justify-between gap-3 rounded-[22px] p-3.5">
-              <div className="min-w-0">
-                <span className="inline-flex rounded-full border border-violet-300/30 bg-violet-500/20 px-2 py-0.5 text-[10px] font-bold text-violet-200">
-                  Уровень {activeLevelMeta.level}
-                </span>
-                <p className="mt-1 truncate text-sm font-bold text-white">
-                  {activeLevelMeta.title}
-                </p>
-                <p className="text-[11px] font-medium text-violet-200/70">
-                  Награда: +{activeLevelMeta.rewardStars} ★ · +{activeLevelMeta.baseCoins} монет
-                </p>
+          return (
+            <div className="space-y-3">
+              {/* Orbit Ring Switcher */}
+              <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.play('ui_click');
+                    setOrbitRing(1);
+                  }}
+                  className={`rounded-xl py-1.5 text-[11px] font-bold transition-all ${
+                    orbitRing === 1
+                      ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow'
+                      : 'text-violet-200/70'
+                  }`}
+                >
+                  Орбита I · 1–12
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.play('ui_click');
+                    setOrbitRing(2);
+                  }}
+                  className={`rounded-xl py-1.5 text-[11px] font-bold transition-all ${
+                    orbitRing === 2
+                      ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow'
+                      : 'text-violet-200/70'
+                  }`}
+                >
+                  Орбита II · 13–{HANDCRAFTED_LEVELS.length}
+                </button>
               </div>
 
-              <GameButton
-                type="button"
-                variant={selectedUnlocked ? 'violet' : 'glass'}
-                disabled={!selectedUnlocked}
-                onClick={() => onPlayLevel(activeLevelMeta.level)}
-                className="inline-flex h-11 shrink-0 items-center gap-1 px-4 text-xs font-bold disabled:opacity-50"
-              >
-                <span>{selectedUnlocked ? 'Играть' : 'Закрыт'}</span>
-                {selectedUnlocked ? (
-                  <ChevronRight className="h-4 w-4 stroke-[2.5]" />
-                ) : (
-                  <Lock className="h-3.5 w-3.5" />
-                )}
-              </GameButton>
+              {/* Circular Level Orbit Container */}
+              <div className="relative mx-auto aspect-square w-full max-w-[336px] select-none">
+                {/* Dotted Cosmic Orbit Ring SVG */}
+                <svg
+                  className="pointer-events-none absolute inset-0 h-full w-full"
+                  viewBox="0 0 100 100"
+                >
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r={ringRadiusPct}
+                    fill="none"
+                    stroke="rgba(196,181,253,0.34)"
+                    strokeWidth="0.9"
+                    strokeDasharray="1.8 2.4"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r={30.5}
+                    fill="rgba(22,15,56,0.88)"
+                    stroke="rgba(196,181,253,0.2)"
+                    strokeWidth="0.5"
+                  />
+                </svg>
+
+                {/* Central 4-Axis Neon Progress Diamond */}
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div className="relative flex h-[58%] w-[58%] flex-col items-center justify-center rounded-full bg-gradient-to-b from-[#251958]/95 to-[#120B2F]/96 shadow-[inset_0_2px_18px_rgba(167,139,250,0.22),0_0_32px_rgba(109,40,217,0.28)]">
+                    <span className="absolute top-2.5 text-[8.5px] font-bold text-emerald-300">
+                      Святилище
+                    </span>
+                    <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[8px] font-bold text-cyan-300">
+                      Ур.
+                    </span>
+                    <span className="absolute bottom-2.5 text-[8.5px] font-bold text-violet-300">
+                      Пропуск
+                    </span>
+                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[8px] font-bold text-amber-300">
+                      Буст.
+                    </span>
+
+                    <svg className="h-[62%] w-[62%]" viewBox="0 0 120 120">
+                      <defs>
+                        <linearGradient id="orbitDiamondStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#34D399" />
+                          <stop offset="35%" stopColor="#38BDF8" />
+                          <stop offset="70%" stopColor="#A855F7" />
+                          <stop offset="100%" stopColor="#FBBF24" />
+                        </linearGradient>
+                        <linearGradient id="orbitDiamondFill" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="rgba(52,211,153,0.28)" />
+                          <stop offset="50%" stopColor="rgba(168,85,247,0.34)" />
+                          <stop offset="100%" stopColor="rgba(251,191,36,0.24)" />
+                        </linearGradient>
+                      </defs>
+                      <polygon
+                        points="60,16 104,60 60,104 16,60"
+                        fill="none"
+                        stroke="rgba(255,255,255,0.12)"
+                        strokeWidth="1.2"
+                      />
+                      <line x1="60" y1="16" x2="60" y2="104" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+                      <line x1="16" y1="60" x2="104" y2="60" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+                      <polygon
+                        points={diamondPoints}
+                        fill="url(#orbitDiamondFill)"
+                        stroke="url(#orbitDiamondStroke)"
+                        strokeWidth="2.8"
+                        strokeLinejoin="round"
+                      />
+                      <circle cx={60} cy={60 - rTop} r="3" fill="#34D399" />
+                      <circle cx={60 + rRight} cy={60} r="3" fill="#38BDF8" />
+                      <circle cx={60} cy={60 + rBottom} r="3" fill="#C084FC" />
+                      <circle cx={60 - rLeft} cy={60} r="3" fill="#FBBF24" />
+                    </svg>
+
+                    <div className="-mt-1 text-center leading-tight">
+                      <p className="text-lg font-black tracking-tight text-white">
+                        {overallPct}%
+                      </p>
+                      <p className="text-[8px] font-semibold uppercase tracking-wider text-violet-200/70">
+                        Общий прогресс
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Orbiting 3D Level Tiles */}
+                {orbitLevels.map((lvl, idx) => {
+                  const angleDeg = -90 + (idx * 360) / nodeCount;
+                  const rad = (angleDeg * Math.PI) / 180;
+                  const x = 50 + Math.cos(rad) * ringRadiusPct;
+                  const y = 50 + Math.sin(rad) * ringRadiusPct;
+
+                  const isDone = lvl < currentLevel;
+                  const isCurrent = lvl === currentLevel;
+                  const isSelected = lvl === selectedLevel;
+                  const unlocked = isAdmin || lvl <= currentLevel;
+
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.play('ui_click');
+                        setSelectedLevel(lvl);
+                      }}
+                      style={{ left: `${x}%`, top: `${y}%` }}
+                      className={`absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center transition-transform active:scale-90 ${
+                        isCurrent
+                          ? 'neo-level-node-current z-20 scale-110'
+                          : isDone
+                          ? 'neo-level-node-done z-10'
+                          : 'neo-level-node-locked z-10'
+                      } ${isSelected && !isCurrent ? 'ring-2 ring-cyan-300' : ''}`}
+                    >
+                      {isCurrent && (
+                        <span className="absolute -top-2 h-0 w-0 border-x-[4px] border-t-[6px] border-x-transparent border-t-amber-300 drop-shadow" />
+                      )}
+                      <span className="text-xs font-black leading-none">{lvl}</span>
+                      {isDone ? (
+                        <div className="mt-0.5 flex items-center">
+                          <Star className="h-2 w-2 fill-amber-300 text-amber-300" />
+                          <Star className="h-2 w-2 fill-amber-300 text-amber-300" />
+                          <Star className="h-2 w-2 fill-amber-300 text-amber-300" />
+                        </div>
+                      ) : !unlocked ? (
+                        <Lock className="mt-0.5 h-2 w-2 opacity-75" />
+                      ) : (
+                        <span className="mt-0.5 text-[7px] font-bold text-amber-200">
+                          {getLevelConfig(lvl).rewardStars}★
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Selected Level Action Bar */}
+              <div className="playrix-card-inset flex items-center justify-between gap-3 rounded-[22px] p-3.5">
+                <div className="min-w-0">
+                  <span className="inline-flex rounded-full border border-violet-300/30 bg-violet-500/20 px-2 py-0.5 text-[10px] font-bold text-violet-200">
+                    Уровень {activeLevelMeta.level}
+                  </span>
+                  <p className="mt-1 truncate text-sm font-bold text-white">
+                    {activeLevelMeta.title}
+                  </p>
+                  <p className="text-[11px] font-medium text-violet-200/70">
+                    Награда: +{activeLevelMeta.rewardStars} ★ · +{activeLevelMeta.baseCoins} монет
+                  </p>
+                </div>
+
+                <GameButton
+                  type="button"
+                  variant={selectedUnlocked ? 'violet' : 'glass'}
+                  disabled={!selectedUnlocked}
+                  onClick={() => onPlayLevel(activeLevelMeta.level)}
+                  className="inline-flex h-11 shrink-0 items-center gap-1 px-4 text-xs font-bold disabled:opacity-50"
+                >
+                  <span>{selectedUnlocked ? 'Играть' : 'Закрыт'}</span>
+                  {selectedUnlocked ? (
+                    <ChevronRight className="h-4 w-4 stroke-[2.5]" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5" />
+                  )}
+                </GameButton>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* TAB 4: Video Story Episodes */}
         {subTab === 'stories' && (

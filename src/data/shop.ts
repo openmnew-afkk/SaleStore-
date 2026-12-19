@@ -25,7 +25,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     title: 'Полные жизни (5/5)',
     subtitle: 'Восстанови все 5 сердец и играй без ожидания',
     priceCoins: 250,
-    icon: '/assets/ui/icon_heart.png',
+    icon: '/assets/ui/shop_heart_pod.png',
     rewards: { refillLives: true },
   },
   {
@@ -62,7 +62,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     subtitle: '+2 Молотка, +2 Перчатки и +2 Микса одним паком',
     priceCoins: 490,
     badge: 'Хит −25%',
-    icon: '/assets/match3/star_booster_bomb.png',
+    icon: '/assets/ui/shop_boosters_kit.png',
     rewards: { hammer: 2, glove: 2, shuffle: 2 },
   },
 
@@ -74,7 +74,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     subtitle: '1 000 монет, +2★ ремонта, по +3 бустера и 5/5 жизней',
     priceStars: 49,
     badge: 'Выгодно',
-    icon: '/assets/ui/icon_star.png',
+    icon: '/assets/ui/shop_coins_vault.png',
     rewards: {
       coins: 1000,
       stars: 2,
@@ -91,7 +91,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     subtitle: '3 000 монет, +5★ ремонта и по +5 бустеров каждого вида',
     priceStars: 99,
     badge: 'Популярно',
-    icon: '/assets/match3/star_booster_rainbow.png',
+    icon: '/assets/ui/shop_chest.png',
     rewards: {
       coins: 3000,
       stars: 5,
@@ -107,7 +107,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     subtitle: '6 500 монет, +10★ ремонта, по +8 бустеров и 5/5 жизней',
     priceStars: 199,
     badge: 'VIP',
-    icon: '/assets/ui/icon_rooms.png',
+    icon: '/assets/ui/shop_chest.png',
     rewards: {
       coins: 6500,
       stars: 10,

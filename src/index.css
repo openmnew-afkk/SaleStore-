@@ -673,3 +673,159 @@ body,
   -webkit-backdrop-filter: blur(28px);
   animation: sheetSlideUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* === Stage 14: Frameless Floating Resource Pills, Ribbons & Sliders === */
+.hud-res-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 4px 0 22px;
+  border-radius: 999px;
+  background: rgba(12, 8, 28, 0.68);
+  border: none;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    0 6px 14px -6px rgba(4, 2, 16, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 120ms ease;
+}
+
+.hud-res-pill:active {
+  transform: scale(0.94);
+}
+
+.hud-res-icon {
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.68));
+}
+
+.hud-plus-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  margin-left: 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow:
+    0 2px 0 #14532d,
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.victory-ribbon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 28px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #86efac 0%, #22c55e 52%, #15803d 100%);
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 5px 0 #14532d,
+    0 14px 32px -4px rgba(34, 197, 94, 0.68),
+    inset 0 2px 1px rgba(255, 255, 255, 0.6);
+  text-shadow: 0 2px 0 #14532d;
+}
+
+.defeat-ribbon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 24px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #a78bfa 0%, #6d28d9 55%, #4c1d95 100%);
+  color: #ffffff;
+  border: 2px solid rgba(233, 213, 255, 0.55);
+  box-shadow:
+    0 5px 0 #2e1065,
+    0 12px 26px -6px rgba(109, 40, 217, 0.6),
+    inset 0 2px 1px rgba(255, 255, 255, 0.35);
+  text-shadow: 0 2px 0 #2e1065;
+}
+
+.star-ray-burst {
+  background: conic-gradient(
+    from 0deg,
+    rgba(253, 224, 71, 0.28) 0deg 14deg,
+    transparent 14deg 36deg,
+    rgba(192, 132, 252, 0.26) 36deg 50deg,
+    transparent 50deg 72deg,
+    rgba(253, 224, 71, 0.28) 72deg 86deg,
+    transparent 86deg 108deg,
+    rgba(56, 189, 248, 0.24) 108deg 122deg,
+    transparent 122deg 144deg,
+    rgba(253, 224, 71, 0.28) 144deg 158deg,
+    transparent 158deg 180deg,
+    rgba(192, 132, 252, 0.26) 180deg 194deg,
+    transparent 194deg 216deg,
+    rgba(253, 224, 71, 0.28) 216deg 230deg,
+    transparent 230deg 252deg,
+    rgba(56, 189, 248, 0.24) 252deg 266deg,
+    transparent 266deg 288deg,
+    rgba(253, 224, 71, 0.28) 288deg 302deg,
+    transparent 302deg 324deg,
+    rgba(192, 132, 252, 0.26) 324deg 338deg,
+    transparent 338deg 360deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 0%, transparent 72%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 0%, transparent 72%);
+}
+
+input[type='range'].game-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(10, 6, 26, 0.72);
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range'].game-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+  border: 2px solid #fef3c7;
+  box-shadow:
+    0 3px 0 #78350f,
+    0 6px 14px rgba(245, 158, 11, 0.55);
+  transition: transform 100ms ease;
+}
+
+input[type='range'].game-slider::-webkit-slider-thumb:active {
+  transform: scale(1.12);
+}
+
+input[type='range'].game-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+  border: 2px solid #fef3c7;
+  box-shadow:
+    0 3px 0 #78350f,
+    0 6px 14px rgba(245, 158, 11, 0.55);
+}

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Crown,
   Flame,
   Gift,
   Lock,
@@ -19,6 +20,7 @@ import { RenovateSheet } from './components/RenovateSheet';
 import { ShopModal } from './components/ShopModal';
 import { SplashLoader } from './components/SplashLoader';
 import { SquadRosterCard } from './components/SquadRosterCard';
+import { StarPassModal } from './components/StarPassModal';
 import { StoryQuestsModal } from './components/StoryQuestsModal';
 import { GameProvider, useGame } from './context/GameContext';
 import { getLevelConfig } from './data/levels';
@@ -27,9 +29,11 @@ import { soundEngine } from './game/soundEngine';
 import {
   canClaimDaily,
   CHEST_REWARD,
+  countClaimablePassRewards,
   getTodayDateKey,
   loadRetentionState,
   saveRetentionState,
+  STAR_PASS_PRICE_STARS,
   type RetentionState,
   type RewardPayload,
 } from './lib/retentionState';
@@ -59,7 +63,7 @@ const StarNestGame: React.FC = () => {
   const [roomTransitionDir, setRoomTransitionDir] = useState<-1 | 0 | 1>(0);
 
   const [activeModal, setActiveModal] = useState<
-    'none' | 'profile' | 'quests' | 'squad' | 'shop' | 'daily'
+    'none' | 'profile' | 'quests' | 'squad' | 'shop' | 'daily' | 'pass'
   >('none');
   const [questsTab, setQuestsTab] = useState<'tasks' | 'map' | 'levels' | 'stories'>('tasks');
   const [shopTab, setShopTab] = useState<'coins' | 'stars'>('coins');
@@ -240,6 +244,7 @@ const StarNestGame: React.FC = () => {
           winStreak: prev.winStreak + 1,
           chestWins: nextChest,
           freeSpins: Math.min(9, prev.freeSpins + earnedSpin),
+          passXp: prev.passXp + 1,
         };
       }
       return {
@@ -247,6 +252,44 @@ const StarNestGame: React.FC = () => {
         winStreak: 0,
       };
     });
+  };
+
+  const handleActivatePass = () => {
+    if (retention.passPremium) return;
+    if (isAdmin) {
+      updateRetention((prev) => ({ ...prev, passPremium: true }));
+      hapticNotification('success', profile.settings_json.haptics);
+      showToast('STAR PASS активирован (ADMIN)!');
+      return;
+    }
+    if (profile.stars < STAR_PASS_PRICE_STARS) {
+      showToast(
+        `Нужно ${STAR_PASS_PRICE_STARS} ★ энергии (у вас ${profile.stars} ★). Проходите уровни!`
+      );
+      return;
+    }
+    grantReward({ stars: -STAR_PASS_PRICE_STARS });
+    updateRetention((prev) => ({ ...prev, passPremium: true }));
+    hapticNotification('success', profile.settings_json.haptics);
+    showToast('STAR PASS активирован! Забирайте золотые награды!');
+  };
+
+  const handleClaimPassTier = (
+    tier: number,
+    track: 'free' | 'premium',
+    reward: RewardPayload
+  ) => {
+    grantReward(reward);
+    updateRetention((prev) => {
+      if (track === 'free') {
+        if (prev.claimedFreeTiers.includes(tier)) return prev;
+        return { ...prev, claimedFreeTiers: [...prev.claimedFreeTiers, tier] };
+      }
+      if (prev.claimedPremiumTiers.includes(tier)) return prev;
+      return { ...prev, claimedPremiumTiers: [...prev.claimedPremiumTiers, tier] };
+    });
+    hapticNotification('success', profile.settings_json.haptics);
+    showToast(`Награда уровня ${tier} получена!`);
   };
 
   const handleOpenChest = () => {
@@ -300,6 +343,7 @@ const StarNestGame: React.FC = () => {
 
     soundEngine.play('renovate');
     hapticNotification('success', profile.settings_json.haptics);
+    updateRetention((prev) => ({ ...prev, passXp: prev.passXp + 1 }));
     setRecentRenovatedSlotId(slotId);
     setRenovateTarget(null);
     setPreviewSlot(null);
@@ -325,6 +369,7 @@ const StarNestGame: React.FC = () => {
   const dailyReady = canClaimDaily(retention);
   const giftAlert = dailyReady || retention.freeSpins > 0;
   const chestReady = retention.chestWins >= 3;
+  const passReadyCount = countClaimablePassRewards(retention);
 
   const roomCompletedCount = viewedRoomMeta.slots.filter((s) =>
     Boolean(viewedRoomState?.slots_json?.[s.id]?.activeStyle)
@@ -332,7 +377,7 @@ const StarNestGame: React.FC = () => {
   const roomRingPct = Math.round(
     (roomCompletedCount / Math.max(1, viewedRoomMeta.slots.length)) * 100
   );
-  const ringCircumference = 2 * Math.PI * 19;
+  const ringCircumference = 2 * Math.PI * 20;
   const ringDashOffset =
     ringCircumference - (Math.max(8, roomRingPct) / 100) * ringCircumference;
 
@@ -426,7 +471,7 @@ const StarNestGame: React.FC = () => {
         className="pointer-events-none fixed inset-x-0 top-0 z-20 mx-auto max-w-[480px] space-y-2 px-3"
       >
         <header className="flex items-center justify-between gap-2">
-          {/* Left: Captain Capsule */}
+          {/* Left: Clean Frameless Captain Avatar with Progress Ring */}
           <button
             type="button"
             onClick={() => {
@@ -436,92 +481,112 @@ const StarNestGame: React.FC = () => {
               setActiveModal((cur) => (cur === 'profile' ? 'none' : 'profile'));
             }}
             aria-label="Открыть профиль"
-            className="pointer-events-auto flex items-center gap-2 rounded-full border border-violet-300/28 bg-[#160F38]/82 py-1 pl-1 pr-3 shadow-[0_4px_0_rgba(7,4,20,0.78),0_10px_24px_rgba(4,2,16,0.62)] backdrop-blur-xl transition-transform active:translate-y-[2px] active:scale-95"
+            className="pointer-events-auto relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#120A2C]/65 shadow-[0_6px_18px_rgba(4,2,16,0.72)] backdrop-blur-md transition-transform active:scale-90"
           >
-            <div className="relative flex h-9 w-9 items-center justify-center rounded-full">
-              <svg
-                className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
-                viewBox="0 0 42 42"
-              >
-                <circle
-                  cx="21"
-                  cy="21"
-                  r="19"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.14)"
-                  strokeWidth="2.4"
-                />
-                <circle
-                  cx="21"
-                  cy="21"
-                  r="19"
-                  fill="none"
-                  stroke="url(#hudRingGrad)"
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  strokeDasharray={ringCircumference}
-                  strokeDashoffset={ringDashOffset}
-                />
-                <defs>
-                  <linearGradient id="hudRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#C084FC" />
-                    <stop offset="100%" stopColor="#38BDF8" />
-                  </linearGradient>
-                </defs>
-              </svg>
-              {user?.photo_url ? (
-                <img
-                  src={user.photo_url}
-                  alt={displayName}
-                  className="h-7 w-7 rounded-full object-cover"
-                />
-              ) : (
-                <span className="text-[11px] font-bold text-white">
-                  {initials || 'SN'}
-                </span>
-              )}
-            </div>
-
-            <div className="text-left leading-tight">
-              <p className="max-w-[82px] truncate text-[11.5px] font-extrabold text-white">
-                {displayName}
-              </p>
-              <p className="text-[9px] font-bold text-violet-300">
-                Ур. {profile.current_level}
-              </p>
-            </div>
+            <svg
+              className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+              viewBox="0 0 46 46"
+            >
+              <circle
+                cx="23"
+                cy="23"
+                r="20"
+                fill="none"
+                stroke="rgba(255,255,255,0.16)"
+                strokeWidth="2.8"
+              />
+              <circle
+                cx="23"
+                cy="23"
+                r="20"
+                fill="none"
+                stroke="url(#hudRingGrad)"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringDashOffset}
+              />
+              <defs>
+                <linearGradient id="hudRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#C084FC" />
+                  <stop offset="100%" stopColor="#38BDF8" />
+                </linearGradient>
+              </defs>
+            </svg>
+            {user?.photo_url ? (
+              <img
+                src={user.photo_url}
+                alt={displayName}
+                className="h-8 w-8 rounded-full object-cover"
+              />
+            ) : (
+              <span className="text-[11px] font-black text-white">
+                {initials || 'SN'}
+              </span>
+            )}
+            <span className="absolute -bottom-1 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 px-1.5 py-[1px] text-[8.5px] font-black leading-none text-white shadow">
+              {profile.current_level}
+            </span>
           </button>
 
-          {/* Right: 3D Jewel Resource Strip */}
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.play('ui_click');
-              setShopTab('coins');
-              setActiveModal((cur) => (cur === 'shop' ? 'none' : 'shop'));
-            }}
-            aria-label="Открыть магазин и ресурсы"
-            className="pointer-events-auto flex items-center gap-2 rounded-full border border-violet-300/28 bg-[#160F38]/82 px-3 py-2 shadow-[0_4px_0_rgba(7,4,20,0.78),0_10px_24px_rgba(4,2,16,0.62)] backdrop-blur-xl transition-transform active:translate-y-[2px] active:scale-95"
-          >
-            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-white">
-              <img src="/assets/ui/icon_heart.png" alt="Жизни" className="h-3.5 w-3.5 object-contain" />
-              {profile.lives}
-            </span>
-            <span className="h-3.5 w-px bg-white/15" />
-            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-white">
-              <img src="/assets/ui/icon_coin.png" alt="Монеты" className="h-3.5 w-3.5 object-contain" />
-              {profile.coins}
-            </span>
-            <span className="h-3.5 w-px bg-white/15" />
-            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-200">
-              <img src="/assets/ui/icon_star.png" alt="Звёзды" className="h-3.5 w-3.5 object-contain" />
-              {profile.stars}
-            </span>
-          </button>
+          {/* Right: 3 Separate Frameless Floating Resource Capsules */}
+          <div className="pointer-events-auto flex items-center gap-3 pl-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.play('ui_click');
+                setShopTab('coins');
+                setActiveModal('shop');
+              }}
+              aria-label="Жизни"
+              className="hud-res-pill"
+            >
+              <img src="/assets/ui/icon_heart.png" alt="Жизни" className="hud-res-icon" />
+              <span className="text-[12.5px] font-black tracking-tight text-white">
+                {profile.lives}
+              </span>
+              <span className="hud-plus-dot">+</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.play('ui_click');
+                setShopTab('coins');
+                setActiveModal('shop');
+              }}
+              aria-label="Монеты"
+              className="hud-res-pill"
+            >
+              <img src="/assets/ui/icon_coin.png" alt="Монеты" className="hud-res-icon" />
+              <span className="text-[12.5px] font-black tracking-tight text-white">
+                {profile.coins}
+              </span>
+              <span className="hud-plus-dot">+</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.play('ui_click');
+                setShopTab('stars');
+                setActiveModal('shop');
+              }}
+              aria-label="Звёзды"
+              className="hud-res-pill pr-2.5"
+            >
+              <img src="/assets/ui/icon_star.png" alt="Звёзды" className="hud-res-icon" />
+              <span className="text-[12.5px] font-black tracking-tight text-amber-200">
+                {profile.stars}
+              </span>
+            </button>
+          </div>
         </header>
 
-        {/* Sub-row: Activities Left | Room Dots Pill Center | Quiet Scene Controls Right */}
+        {/* Sub-row: STAR PASS & Gifts Left | Room Dots Pill Center | Quiet Scene Controls Right */}
         {activeModal === 'none' && !renovateTarget && (
           <div className="flex items-center justify-between gap-2">
             <div className="pointer-events-auto flex items-center gap-1.5">
@@ -530,28 +595,46 @@ const StarNestGame: React.FC = () => {
                 onClick={() => {
                   soundEngine.unlock();
                   soundEngine.play('ui_click');
+                  setActiveModal('pass');
+                }}
+                className="relative inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#2E5BFF] via-[#7C3AED] to-[#D97706] px-2.5 py-1 text-[10px] font-black tracking-wide text-amber-100 shadow-[0_6px_16px_-4px_rgba(124,58,237,0.85)] transition-transform active:scale-95"
+              >
+                <Crown className="h-3 w-3 fill-amber-200 text-amber-200" />
+                <span>PASS</span>
+                {passReadyCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-400 px-1 text-[8.5px] font-black text-[#052e16] shadow">
+                    {passReadyCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.play('ui_click');
                   setActiveModal('daily');
                 }}
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-bold backdrop-blur-xl transition-transform active:scale-95 ${
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold backdrop-blur-md transition-transform active:scale-95 ${
                   giftAlert
-                    ? 'border-emerald-300/65 bg-emerald-500/25 text-emerald-100 shadow-[0_0_16px_rgba(52,211,153,0.45)]'
-                    : 'border-white/15 bg-[#140E30]/68 text-violet-100'
+                    ? 'bg-emerald-500/80 text-white shadow-[0_0_14px_rgba(52,211,153,0.55)]'
+                    : 'bg-[#120A2C]/66 text-violet-100'
                 }`}
               >
                 <Gift className="h-3 w-3" />
-                <span>Подарки</span>
+                <span className="hidden min-[380px]:inline">Подарки</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleOpenChest}
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-bold backdrop-blur-xl transition-transform active:scale-95 ${
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold backdrop-blur-md transition-transform active:scale-95 ${
                   chestReady
-                    ? 'animate-pulse border-amber-300/80 bg-amber-500/30 text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.5)]'
-                    : 'border-white/15 bg-[#140E30]/68 text-violet-100'
+                    ? 'animate-pulse bg-amber-500/85 text-[#261202] shadow-[0_0_16px_rgba(251,191,36,0.65)]'
+                    : 'bg-[#120A2C]/66 text-violet-100'
                 }`}
               >
-                <Trophy className={`h-3 w-3 ${chestReady ? 'text-amber-300' : 'text-violet-300'}`} />
+                <Trophy className={`h-3 w-3 ${chestReady ? 'text-[#261202]' : 'text-amber-300'}`} />
                 <span>{chestReady ? '!' : `${retention.chestWins}/3`}</span>
               </button>
             </div>
@@ -831,6 +914,17 @@ const StarNestGame: React.FC = () => {
       )}
 
       {/* Sculpted Game Console Submenus (leave bottom dock visible!) */}
+      {activeModal === 'pass' && (
+        <StarPassModal
+          retention={retention}
+          playerStars={profile.stars}
+          isAdmin={isAdmin}
+          onActivatePass={handleActivatePass}
+          onClaimTier={handleClaimPassTier}
+          onClose={() => setActiveModal('none')}
+        />
+      )}
+
       {activeModal === 'daily' && (
         <DailyRewardsModal
           retention={retention}
@@ -859,6 +953,12 @@ const StarNestGame: React.FC = () => {
           allRoomsState={rooms}
           playerStars={profile.stars}
           currentLevel={profile.current_level}
+          passXp={retention.passXp}
+          boostersTotal={
+            (profile.boosters_json.hammer ?? 0) +
+            (profile.boosters_json.glove ?? 0) +
+            (profile.boosters_json.shuffle ?? 0)
+          }
           isAdmin={isAdmin}
           onSelectSlotToRenovate={(slot) => {
             if (isViewedRoomLocked) {

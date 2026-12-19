@@ -33,6 +33,113 @@ export interface RetentionState {
   lastDailyClaimDate: string | null;
   freeSpins: number;
   lastDailySpinDate: string | null;
+  passXp: number;
+  passPremium: boolean;
+  claimedFreeTiers: number[];
+  claimedPremiumTiers: number[];
+}
+
+export interface StarPassRewardSpec {
+  label: string;
+  sublabel?: string;
+  icon: string;
+  reward: RewardPayload;
+}
+
+export interface StarPassTier {
+  tier: number;
+  xpRequired: number;
+  free: StarPassRewardSpec;
+  premium: StarPassRewardSpec;
+  isGrand?: boolean;
+}
+
+export const STAR_PASS_MAX_XP = 10;
+export const STAR_PASS_PRICE_STARS = 79;
+
+export const STAR_PASS_TIERS: StarPassTier[] = [
+  {
+    tier: 1,
+    xpRequired: 1,
+    free: { label: '150', sublabel: 'монет', icon: '/assets/ui/icon_coin.png', reward: { coins: 150 } },
+    premium: { label: '400', sublabel: 'монет', icon: '/assets/ui/icon_coin.png', reward: { coins: 400 } },
+  },
+  {
+    tier: 2,
+    xpRequired: 2,
+    free: { label: '+1', sublabel: 'Молоток', icon: '/assets/ui/icon_hammer.png', reward: { hammer: 1 } },
+    premium: { label: '5/5', sublabel: 'Жизни', icon: '/assets/ui/icon_heart.png', reward: { refillLives: true } },
+  },
+  {
+    tier: 3,
+    xpRequired: 3,
+    free: { label: '+1 ★', sublabel: 'энергии', icon: '/assets/ui/icon_star.png', reward: { stars: 1 } },
+    premium: { label: '+2', sublabel: 'Молотка', icon: '/assets/ui/icon_hammer.png', reward: { hammer: 2 } },
+  },
+  {
+    tier: 4,
+    xpRequired: 4,
+    free: { label: '+1', sublabel: 'Перчатка', icon: '/assets/ui/icon_glove.png', reward: { glove: 1 } },
+    premium: { label: '+2 ★', sublabel: 'энергии', icon: '/assets/ui/icon_star.png', reward: { stars: 2 } },
+  },
+  {
+    tier: 5,
+    xpRequired: 5,
+    free: { label: '300', sublabel: 'монет', icon: '/assets/ui/icon_coin.png', reward: { coins: 300 } },
+    premium: { label: '+2', sublabel: 'Перчатки', icon: '/assets/ui/icon_glove.png', reward: { glove: 2 } },
+  },
+  {
+    tier: 6,
+    xpRequired: 6,
+    free: { label: '+1', sublabel: 'Микс', icon: '/assets/ui/icon_shuffle.png', reward: { shuffle: 1 } },
+    premium: { label: '750', sublabel: 'монет', icon: '/assets/ui/icon_coin.png', reward: { coins: 750 } },
+  },
+  {
+    tier: 7,
+    xpRequired: 7,
+    free: { label: '+2 ★', sublabel: 'энергии', icon: '/assets/ui/icon_star.png', reward: { stars: 2 } },
+    premium: { label: '+3', sublabel: 'Микса', icon: '/assets/ui/icon_shuffle.png', reward: { shuffle: 3 } },
+  },
+  {
+    tier: 8,
+    xpRequired: 8,
+    free: { label: '500', sublabel: 'монет', icon: '/assets/ui/icon_coin.png', reward: { coins: 500 } },
+    premium: { label: '+3 ★', sublabel: 'энергии', icon: '/assets/ui/icon_star.png', reward: { stars: 3 } },
+  },
+  {
+    tier: 9,
+    xpRequired: 9,
+    free: { label: 'Дуэт', sublabel: 'Молот+Перч.', icon: '/assets/match3/star_booster_bomb.png', reward: { hammer: 1, glove: 1 } },
+    premium: { label: '1 200', sublabel: 'монет', icon: '/assets/ui/icon_coin.png', reward: { coins: 1200, refillLives: true } },
+  },
+  {
+    tier: 10,
+    xpRequired: 10,
+    free: {
+      label: '1 000',
+      sublabel: '+ 3★',
+      icon: '/assets/match3/star_booster_rainbow.png',
+      reward: { coins: 1000, stars: 3 },
+    },
+    premium: {
+      label: '2 500',
+      sublabel: '+6★ и все буст.',
+      icon: '/assets/match3/star_booster_rainbow.png',
+      reward: { coins: 2500, stars: 6, hammer: 3, glove: 3, shuffle: 3, refillLives: true },
+    },
+    isGrand: true,
+  },
+];
+
+export function countClaimablePassRewards(state: RetentionState): number {
+  let count = 0;
+  for (const t of STAR_PASS_TIERS) {
+    if (state.passXp >= t.xpRequired) {
+      if (!state.claimedFreeTiers.includes(t.tier)) count += 1;
+      if (state.passPremium && !state.claimedPremiumTiers.includes(t.tier)) count += 1;
+    }
+  }
+  return count;
 }
 
 export const DAILY_REWARDS: DailyRewardSlot[] = [
@@ -171,6 +278,10 @@ export function loadRetentionState(userKey: string): RetentionState {
     lastDailyClaimDate: null,
     freeSpins: 1,
     lastDailySpinDate: today,
+    passXp: 0,
+    passPremium: false,
+    claimedFreeTiers: [],
+    claimedPremiumTiers: [],
   };
 
   try {
@@ -189,6 +300,14 @@ export function loadRetentionState(userKey: string): RetentionState {
       freeSpins: typeof parsed.freeSpins === 'number' ? Math.max(0, parsed.freeSpins) : 0,
       lastDailySpinDate:
         typeof parsed.lastDailySpinDate === 'string' ? parsed.lastDailySpinDate : null,
+      passXp: typeof parsed.passXp === 'number' ? Math.max(0, Math.min(999, parsed.passXp)) : 0,
+      passPremium: Boolean(parsed.passPremium),
+      claimedFreeTiers: Array.isArray(parsed.claimedFreeTiers)
+        ? parsed.claimedFreeTiers.filter((n): n is number => typeof n === 'number')
+        : [],
+      claimedPremiumTiers: Array.isArray(parsed.claimedPremiumTiers)
+        ? parsed.claimedPremiumTiers.filter((n): n is number => typeof n === 'number')
+        : [],
     };
 
     // Grant +1 free daily spin on a new calendar day

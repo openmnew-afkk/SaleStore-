@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Check,
+  Crown,
   Flame,
   HelpCircle,
   Play,
   RotateCcw,
   Sparkles,
+  Star,
   Trophy,
   X,
 } from 'lucide-react';
@@ -422,6 +424,12 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
 
   const activeToolMeta = BOOSTER_BUTTONS.find((b) => b.id === hud.activeTool);
   const lowMoves = hud.movesLeft <= 5 && hud.phase === 'idle';
+  const targetScore = Math.max(1200, levelConfig.moves * 110);
+  const scorePct = Math.min(100, Math.round((hud.score / targetScore) * 100));
+  const earnedScoreStars = scorePct >= 100 ? 3 : scorePct >= 65 ? 2 : scorePct >= 30 ? 1 : 0;
+  const endDisplayStars = endReward?.won
+    ? Math.max(1, Math.min(3, earnedScoreStars || 2))
+    : 0;
   const companionSpeech = useMemo(() => {
     if (endReward?.won) {
       return companionHero.matchWinQuotes[
@@ -578,6 +586,33 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               </span>
             </div>
           </div>
+
+          {/* 3-Star Glowing Score Progress Bar (Image 1 Style!) */}
+          <div className="relative mx-1 flex items-center gap-2 pt-0.5">
+            <div className="relative h-2.5 flex-1 rounded-full bg-black/55 shadow-inner">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-sky-400 via-violet-400 to-amber-300 shadow-[0_0_10px_rgba(56,189,248,0.65)] transition-all duration-300"
+                style={{ width: `${Math.max(4, scorePct)}%` }}
+              />
+              {(
+                [
+                  { pct: 30, lit: earnedScoreStars >= 1 },
+                  { pct: 65, lit: earnedScoreStars >= 2 },
+                  { pct: 98, lit: earnedScoreStars >= 3 },
+                ] as const
+              ).map((m, i) => (
+                <Star
+                  key={i}
+                  style={{ left: `${m.pct}%` }}
+                  className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 transition-transform duration-300 ${
+                    m.lit
+                      ? 'scale-110 fill-amber-300 text-amber-100 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]'
+                      : 'fill-[#2A1D4D] text-violet-300/45'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
         </header>
 
         {/* Active Tool / Shuffle / Companion Helper Strip */}
@@ -674,39 +709,52 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
         </footer>
       </div>
 
-      {/* Win / Loss Modal */}
+      {/* Win / Loss Modal with Radiant 3-Star Victory / Defeat Ribbon */}
       {endReward && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-5 backdrop-blur-md">
-          <div className="aura-card-gold w-full max-w-[360px] space-y-4 rounded-[30px] p-6 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#FFF0C2]/25 to-[#D49B45]/30 ring-2 ring-[#F6D28B]/40 shadow-xl">
-              {endReward.won ? (
-                <img
-                  src="/assets/ui/icon_star.png"
-                  alt="Победа"
-                  className="h-11 w-11 object-contain drop-shadow"
-                />
-              ) : (
-                <img
-                  src="/assets/ui/icon_heart.png"
-                  alt="Жизнь"
-                  className="h-11 w-11 object-contain drop-shadow"
-                />
-              )}
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/78 p-5 backdrop-blur-md">
+          <div className="aura-card-gold relative w-full max-w-[360px] space-y-4 overflow-visible rounded-[30px] px-5 pb-6 pt-12 text-center">
+            {/* Radiant Star Burst Behind Ribbon */}
+            {endReward.won && (
+              <div className="star-ray-burst pointer-events-none absolute left-1/2 top-0 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full" />
+            )}
+
+            {/* Floating 3-Star Header Crown + Victory / Defeat Ribbon */}
+            <div className="absolute -top-11 inset-x-0 flex flex-col items-center">
+              <div className="flex items-end justify-center gap-1.5">
+                {[1, 2, 3].map((n) => {
+                  const lit = endDisplayStars >= n;
+                  const isCenter = n === 2;
+                  return (
+                    <Star
+                      key={n}
+                      className={`${
+                        isCenter ? 'h-12 w-12 -mb-0.5' : 'h-9 w-9'
+                      } transition-all duration-500 ${
+                        lit
+                          ? 'fill-amber-300 text-yellow-100 drop-shadow-[0_0_16px_rgba(251,191,36,0.95)]'
+                          : 'fill-[#2B1F4A] text-[#5B4782] opacity-85'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+              <div className={endReward.won ? 'victory-ribbon -mt-2' : 'defeat-ribbon -mt-2'}>
+                <span className="text-lg font-black uppercase tracking-wide">
+                  {endReward.won ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ'}
+                </span>
+              </div>
             </div>
 
-            <div>
-              <h2 className="text-2xl font-black tracking-tight text-white">
-                {endReward.won ? 'Блестящая победа!' : 'Ходы закончились'}
-              </h2>
-              <p className="mt-1 text-xs text-[var(--aura-muted)]">
+            <div className="relative pt-3">
+              <p className="text-xs font-semibold text-violet-100/85">
                 {endReward.won
                   ? `Уровень ${levelConfig.level} пройден · ${endReward.score.toLocaleString('ru-RU')} очк.`
-                  : `В запасе жизней: ${profile.lives}/5`}
+                  : `Ходы закончились · Жизней в запасе: ${profile.lives}/5`}
               </p>
             </div>
 
             {endReward.won && (
-              <div className="space-y-2.5">
+              <div className="relative space-y-2.5">
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="rounded-2xl border border-violet-300/25 bg-white/5 p-3">
                     <div className="flex items-center justify-center gap-1.5 text-lg font-black text-amber-200">
@@ -737,7 +785,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                   </div>
                 </div>
 
-                {/* Live Retention Hook: Win Streak + 3-Win Star Chest Progress */}
+                {/* Live Retention Hook: Win Streak + Chest + STAR PASS XP */}
                 <div className="space-y-1.5 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-left">
                   <div className="flex items-center justify-between text-[11px] font-bold">
                     <span className="inline-flex items-center gap-1 text-emerald-200">
@@ -755,11 +803,15 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                       style={{ width: `${Math.min(100, (chestWins / 3) * 100)}%` }}
                     />
                   </div>
-                  <p className="text-[9.5px] font-medium text-violet-100/75">
-                    {chestWins >= 3
-                      ? 'Сундук готов! Открой его на главном экране.'
-                      : 'Следующий уровень стартует с бесплатными бустерами!'}
-                  </p>
+                  <div className="flex items-center justify-between pt-0.5 text-[9.5px] font-semibold text-amber-200/95">
+                    <span className="inline-flex items-center gap-1">
+                      <Crown className="h-3 w-3 fill-amber-300 text-amber-300" />
+                      +1 опыт STAR PASS
+                    </span>
+                    <span className="text-violet-100/70">
+                      {chestWins >= 3 ? 'Сундук готов!' : 'Бустеры на старте'}
+                    </span>
+                  </div>
                 </div>
               </div>
             )}

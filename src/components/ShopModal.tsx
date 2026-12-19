@@ -136,71 +136,71 @@ export const ShopModal: React.FC<ShopModalProps> = ({
           </div>
         )}
 
-        {/* Hero Featured Showcase Card */}
+        {/* Bold Promo Hero Banner Card (Image 4 Style!) */}
         {featuredItem && (
-          <div className="relative overflow-hidden rounded-[24px] border border-violet-300/30 bg-gradient-to-br from-[#372172]/90 via-[#22164D]/92 to-[#14204A]/92 p-4 shadow-[0_18px_40px_-14px_rgba(124,58,237,0.55)]">
-            <div className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-violet-500/35 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-10 -left-8 h-28 w-28 rounded-full bg-cyan-400/20 blur-3xl" />
-
-            <div className="relative flex items-center gap-3.5">
-              <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-[22px] border border-white/15 bg-white/5 shadow-inner">
-                <div className="pointer-events-none absolute inset-1 rounded-full bg-violet-400/25 blur-md" />
-                <img
-                  src={featuredItem.icon}
-                  alt={featuredItem.title}
-                  className="hero-podium-float relative h-16 w-16 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.55)]"
-                />
-              </div>
-
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[9.5px] font-bold uppercase text-amber-200 ring-1 ring-amber-300/40">
-                    <Sparkles className="h-2.5 w-2.5" />
-                    {featuredItem.badge || 'Хит'}
-                  </span>
-                </div>
-                <h3 className="text-[15px] font-bold leading-tight text-white">
+          <div className="overflow-hidden rounded-[24px] border border-amber-300/45 bg-gradient-to-b from-[#3B2175] via-[#22144C] to-[#160D36] shadow-[0_18px_42px_-12px_rgba(124,58,237,0.65)]">
+            <div className="relative h-[116px] w-full overflow-hidden">
+              <img
+                src={tab === 'stars' ? '/assets/ui/star_pass_hero.jpg' : '/assets/rooms/living_room/base_v3_nebula.jpg'}
+                alt={featuredItem.title}
+                className="h-full w-full object-cover object-center"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#22144C] via-[#22144C]/35 to-transparent" />
+              <img
+                src={featuredItem.icon}
+                alt={featuredItem.title}
+                className="hero-podium-float absolute bottom-1 right-3 h-20 w-20 object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.75)]"
+              />
+              <div className="absolute bottom-2.5 left-3.5 max-w-[64%]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/90 px-2 py-0.5 text-[9px] font-black uppercase text-[#261202] shadow">
+                  <Sparkles className="h-2.5 w-2.5" />
+                  {featuredItem.badge || 'Лучший набор'}
+                </span>
+                <h3 className="mt-1 truncate text-[16px] font-black leading-tight text-white drop-shadow">
                   {featuredItem.title}
                 </h3>
-                <p className="text-[10.5px] font-medium leading-snug text-violet-100/75">
-                  {featuredItem.subtitle}
-                </p>
               </div>
             </div>
 
-            <div className="relative mt-3 flex flex-wrap gap-1.5">
+            {/* Golden Reward Strip */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500/20 via-yellow-400/25 to-amber-500/20 px-3 py-2">
               {getRewardChips(featuredItem).map((chip) => (
                 <span
                   key={chip}
-                  className="rounded-full border border-white/12 bg-white/8 px-2 py-0.5 text-[9.5px] font-semibold text-violet-100"
+                  className="rounded-full bg-[#120A2C]/65 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-100"
                 >
                   {chip}
                 </span>
               ))}
             </div>
 
-            <GameButton
-              type="button"
-              disabled={Boolean(busyId)}
-              variant={featuredItem.currency === 'stars' ? 'violet' : 'amber'}
-              onClick={() => void handleBuy(featuredItem)}
-              className="relative mt-3 flex h-11 w-full items-center justify-center gap-1.5 text-xs font-bold disabled:opacity-60"
-            >
-              {busyId === featuredItem.id ? (
-                <span>Обработка...</span>
-              ) : featuredItem.currency === 'stars' ? (
-                <span>Купить за {featuredItem.priceStars} ⭐</span>
-              ) : (
-                <>
-                  <span>Купить за {featuredItem.priceCoins}</span>
-                  <img
-                    src="/assets/ui/icon_coin.png"
-                    alt="М"
-                    className="h-4 w-4 object-contain"
-                  />
-                </>
-              )}
-            </GameButton>
+            <div className="p-3">
+              <p className="mb-2.5 text-center text-[10.5px] font-medium text-violet-100/80">
+                {featuredItem.subtitle}
+              </p>
+              <GameButton
+                type="button"
+                disabled={Boolean(busyId)}
+                variant="green"
+                onClick={() => void handleBuy(featuredItem)}
+                className="flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl text-xs font-black disabled:opacity-60"
+              >
+                {busyId === featuredItem.id ? (
+                  <span>Обработка...</span>
+                ) : featuredItem.currency === 'stars' ? (
+                  <span>Забрать за {featuredItem.priceStars} ⭐</span>
+                ) : (
+                  <>
+                    <span>Купить за {featuredItem.priceCoins}</span>
+                    <img
+                      src="/assets/ui/icon_coin.png"
+                      alt="М"
+                      className="h-4 w-4 object-contain"
+                    />
+                  </>
+                )}
+              </GameButton>
+            </div>
           </div>
         )}
 
