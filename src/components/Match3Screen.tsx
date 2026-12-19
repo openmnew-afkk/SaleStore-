@@ -415,9 +415,15 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
   };
 
   const finalizeLossAndRetry = useCallback(async () => {
+    const hadMoves = Boolean(outOfMovesPending) || hud.movesUsed > 0;
     const lossScore = outOfMovesPending?.score ?? hud.score;
     setOutOfMovesPending(null);
     setShowPauseModal(false);
+    if (!hadMoves) {
+      // Zero moves used — free instant restart without burning life or streak!
+      setRunNonce((n) => n + 1);
+      return;
+    }
     await completeLevel({
       levelNumber: levelConfig.level,
       won: false,
@@ -434,11 +440,12 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
     setRunNonce((n) => n + 1);
   }, [
     completeLevel,
+    hud.movesUsed,
     hud.score,
     levelConfig.level,
     onExitToLobby,
     onLevelOutcome,
-    outOfMovesPending?.score,
+    outOfMovesPending,
     startLevel,
   ]);
 
@@ -566,20 +573,21 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
           </div>
 
           {/* Photo 3 Main HUD Banner: TARGET | Orbital MOVES Ring | 4 Crew Medallions */}
-          <div className="relative mt-2 pt-2">
-            <div className="sn-card-inset relative grid grid-cols-[1fr_76px_1fr] items-center gap-1.5 rounded-[18px] px-2 py-2">
+          <div className="relative mb-3.5 mt-2 pt-2">
+            <div className="sn-card-inset relative grid grid-cols-[1fr_72px_1fr] items-center gap-1 rounded-[18px] px-1.5 py-2">
               {/* Left Wing: TARGET */}
-              <div className="relative flex items-center gap-1.5">
-                <span className="pointer-events-none absolute -top-4 left-1 rounded-full border border-[#E6BC61] bg-gradient-to-b from-[#1E5673] to-[#113149] px-2 py-[1px] text-[8px] font-black uppercase tracking-wider text-amber-200 shadow">
+              <div className="relative flex min-w-0 items-center">
+                <span className="pointer-events-none absolute -top-4 left-0.5 rounded-full border border-[#E6BC61] bg-gradient-to-b from-[#1E5673] to-[#113149] px-1.5 py-[1px] text-[7.5px] font-black uppercase tracking-wider text-amber-200 shadow">
                   Цели
                 </span>
-                <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                <div className="flex flex-nowrap items-center gap-1 overflow-x-auto pt-0.5 no-scrollbar">
                   {hud.goals.map((g) => {
                     const done = g.remaining === 0;
+                    const compact = hud.goals.length >= 3;
                     return (
                       <div
                         key={g.type}
-                        className={`flex flex-col items-center justify-center rounded-xl border px-1.5 py-0.5 ${
+                        className={`flex shrink-0 flex-col items-center justify-center rounded-xl border px-1 py-0.5 ${
                           done
                             ? 'border-emerald-300/70 bg-emerald-500/25'
                             : 'border-cyan-300/30 bg-[#081C30]/80'
@@ -588,12 +596,12 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                         <img
                           src={g.sprite}
                           alt={g.label}
-                          className="h-6 w-6 object-contain drop-shadow"
+                          className={`${compact ? 'h-5 w-5' : 'h-6 w-6'} object-contain drop-shadow`}
                         />
                         {done ? (
                           <Check className="h-3 w-3 text-emerald-300 stroke-[3]" />
                         ) : (
-                          <span className="text-[10px] font-black leading-tight text-white">
+                          <span className="text-[9.5px] font-black leading-tight text-white">
                             ×{g.remaining}
                           </span>
                         )}
@@ -608,17 +616,17 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
 
               {/* Protruding Golden Orbital MOVES Ring */}
               <div
-                className={`sn-orbital-moves pointer-events-none absolute left-1/2 top-1/2 z-10 h-[78px] w-[78px] -translate-x-1/2 -translate-y-1/2 ${
+                className={`sn-orbital-moves pointer-events-none absolute left-1/2 top-1/2 z-10 h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 ${
                   lowMoves ? 'animate-pulse ring-2 ring-rose-400' : ''
                 }`}
               >
-                <span className="pointer-events-none absolute -top-1.5 h-2.5 w-2.5 rotate-45 border border-[#FFF2B2] bg-[#38E0F0] shadow-[0_0_6px_#38E0F0]" />
-                <span className="pointer-events-none absolute -bottom-1.5 h-2.5 w-2.5 rotate-45 border border-[#FFF2B2] bg-[#38E0F0] shadow-[0_0_6px_#38E0F0]" />
-                <span className="text-[8.5px] font-black uppercase tracking-wider text-amber-200">
+                <span className="pointer-events-none absolute -top-1.5 h-2 w-2 rotate-45 border border-[#FFF2B2] bg-[#38E0F0] shadow-[0_0_6px_#38E0F0]" />
+                <span className="pointer-events-none absolute -bottom-1.5 h-2 w-2 rotate-45 border border-[#FFF2B2] bg-[#38E0F0] shadow-[0_0_6px_#38E0F0]" />
+                <span className="text-[8px] font-black uppercase tracking-wider text-amber-200">
                   Ходы
                 </span>
                 <span
-                  className={`text-[28px] font-black leading-none ${
+                  className={`text-[26px] font-black leading-none ${
                     lowMoves ? 'text-rose-300' : 'sn-gold-text'
                   }`}
                 >
@@ -626,8 +634,8 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                 </span>
               </div>
 
-              {/* Right Wing: 4 Gold-Framed Crew Medallions (Photo 1 Row 5!) */}
-              <div className="flex items-center justify-end -space-x-1.5">
+              {/* Right Wing: 4 Gold-Framed Crew Medallions (Compact for 360px!) */}
+              <div className="flex items-center justify-end -space-x-2">
                 {CREW_MEDALLIONS.map((m, idx) => (
                   <button
                     key={m.id}
@@ -640,7 +648,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                       window.setTimeout(() => setCrewToast(null), 2800);
                     }}
                     aria-label={m.name}
-                    className={`relative h-9 w-9 shrink-0 rounded-full transition-transform active:scale-90 ${
+                    className={`relative h-8 w-8 shrink-0 rounded-full transition-transform active:scale-90 ${
                       selectedCrewIdx === idx ? 'z-10 scale-105' : ''
                     }`}
                   >
@@ -655,8 +663,8 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
             </div>
           </div>
 
-          {/* Slim 3-Star Glowing Score Bar */}
-          <div className="relative mx-2 flex items-center gap-2 pt-0.5">
+          {/* Slim 3-Star Glowing Score Bar (Clean gap below orbital ring!) */}
+          <div className="relative mx-2 flex items-center gap-2 pt-1">
             <div className="relative h-2 flex-1 rounded-full border border-[#E6BC61]/45 bg-[#081A2E]/90 shadow-inner">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-300 to-amber-300 shadow-[0_0_8px_rgba(56,224,240,0.65)] transition-all duration-300"

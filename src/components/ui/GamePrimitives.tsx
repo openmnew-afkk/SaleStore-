@@ -56,12 +56,12 @@ export const GameModalFrame: React.FC<GameModalFrameProps> = ({
     <div
       onClick={onClose}
       style={{
-        paddingTop: 'calc(var(--app-safe-top) + 20px)',
+        paddingTop: 'calc(var(--app-safe-top) + 30px)',
         paddingBottom: leaveDockVisible
           ? 'calc(var(--app-safe-bottom) + 92px)'
-          : 'calc(var(--app-safe-bottom) + 12px)',
+          : 'calc(var(--app-safe-bottom) + 14px)',
       }}
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#05081A]/72 px-3 backdrop-blur-md"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-[#05081A]/78 px-3.5 backdrop-blur-md"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -183,17 +183,24 @@ export const GameSwitch: React.FC<GameSwitchProps> = ({
         </div>
       </div>
 
-      {/* Glowing Gold-Teal Pill Switch */}
+      {/* Photo 2 Window 1: Cyan-Gold ON/OFF Toggle Switch */}
       <div
-        className={`relative h-7 w-12 shrink-0 rounded-full border transition-all ${
+        className={`relative flex h-7 w-[64px] shrink-0 items-center rounded-full border-2 px-1.5 transition-all ${
           checked
-            ? 'border-amber-200/80 bg-gradient-to-r from-emerald-500 to-cyan-400 shadow-[0_0_14px_rgba(52,211,153,0.55)]'
-            : 'border-white/15 bg-white/10'
+            ? 'justify-start border-[#F0C76B] bg-gradient-to-r from-[#0EA5C6] to-[#2DD4BF] shadow-[0_0_12px_rgba(45,212,191,0.45)]'
+            : 'justify-end border-[#8D7D5C]/65 bg-[#121D33]'
         }`}
       >
         <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-md transition-transform ${
-            checked ? 'translate-x-5' : 'translate-x-0.5'
+          className={`text-[8.5px] font-black uppercase tracking-wider ${
+            checked ? 'text-white' : 'text-slate-300'
+          }`}
+        >
+          {checked ? 'ВКЛ' : 'ВЫКЛ'}
+        </span>
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full border border-[#FFF4C2] bg-gradient-to-b from-[#FFE684] to-[#C98212] shadow transition-all ${
+            checked ? 'right-0.5' : 'left-0.5'
           }`}
         />
       </div>

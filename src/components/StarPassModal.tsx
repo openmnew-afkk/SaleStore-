@@ -4,7 +4,7 @@ import { CornerDiamond } from './ui/GamePrimitives';
 import {
   countClaimablePassRewards,
   STAR_PASS_MAX_XP,
-  STAR_PASS_PRICE_STARS,
+  STAR_PASS_PRICE_COINS,
   STAR_PASS_TIERS,
   type RetentionState,
   type RewardPayload,
@@ -13,7 +13,7 @@ import { soundEngine } from '../game/soundEngine';
 
 interface StarPassModalProps {
   retention: RetentionState;
-  playerStars: number;
+  playerCoins: number;
   isAdmin: boolean;
   onActivatePass: () => void;
   onClaimTier: (tier: number, track: 'free' | 'premium', reward: RewardPayload) => void;
@@ -23,7 +23,7 @@ interface StarPassModalProps {
 
 export const StarPassModal: React.FC<StarPassModalProps> = ({
   retention,
-  playerStars,
+  playerCoins,
   isAdmin,
   onActivatePass,
   onClaimTier,
@@ -35,16 +35,16 @@ export const StarPassModal: React.FC<StarPassModalProps> = ({
   const currentTier = Math.min(STAR_PASS_TIERS.length, clampedXp);
   const nextTier = Math.min(STAR_PASS_TIERS.length, clampedXp + 1);
   const claimableCount = countClaimablePassRewards(retention);
-  const canAffordPass = isAdmin || playerStars >= STAR_PASS_PRICE_STARS;
+  const canAffordPass = isAdmin || playerCoins >= STAR_PASS_PRICE_COINS;
 
   return (
     <div
       onClick={onClose}
       style={{
-        paddingTop: 'calc(var(--app-safe-top) + 18px)',
-        paddingBottom: 'calc(var(--app-safe-bottom) + 92px)',
+        paddingTop: 'calc(var(--app-safe-top) + 32px)',
+        paddingBottom: 'calc(var(--app-safe-bottom) + 86px)',
       }}
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#05081A]/75 px-3 backdrop-blur-md"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-[#05081A]/78 px-3.5 backdrop-blur-md"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -80,12 +80,12 @@ export const StarPassModal: React.FC<StarPassModalProps> = ({
           <X className="h-4 w-4 stroke-[3]" />
         </button>
 
-        {/* Gold-Framed Hero Banner (Photo 2 Crop!) */}
-        <div className="relative mx-2.5 mt-9 shrink-0 overflow-hidden rounded-2xl border-2 border-[#E5B95C] shadow-[0_8px_24px_rgba(0,0,0,0.65)]">
+        {/* Compact Gold-Framed Hero Banner (Leaves generous room for 4-5 tiers!) */}
+        <div className="relative mx-2.5 mt-8 shrink-0 overflow-hidden rounded-2xl border-2 border-[#E5B95C] shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
           <img
             src="/assets/ui/star_pass_hero_v2.jpg"
             alt="Экипаж STAR NEST"
-            className="h-[136px] w-full object-cover object-center"
+            className="h-[98px] w-full object-cover object-center"
           />
         </div>
 
@@ -298,8 +298,13 @@ export const StarPassModal: React.FC<StarPassModalProps> = ({
                 {retention.passPremium ? 'VIP АКТИВЕН' : 'ОТКРЫТЬ VIP'}
               </span>
               {!retention.passPremium && (
-                <span className="mt-0.5 text-[9.5px] font-black text-[#4F2802]">
-                  {isAdmin ? 'ADMIN' : `${STAR_PASS_PRICE_STARS} ⭐`}
+                <span className="mt-0.5 inline-flex items-center gap-0.5 text-[9.5px] font-black text-[#4F2802]">
+                  {isAdmin ? 'ADMIN' : (
+                    <>
+                      <img src="/assets/ui/icon_coin.png" alt="М" className="h-3 w-3 object-contain" />
+                      {STAR_PASS_PRICE_COINS.toLocaleString('ru-RU')}
+                    </>
+                  )}
                 </span>
               )}
             </button>

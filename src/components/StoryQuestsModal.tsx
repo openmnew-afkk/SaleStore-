@@ -207,7 +207,7 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
     >
       <div className="space-y-3.5">
         {/* Progress Ring + Reward Prism Card */}
-        <div className="playrix-card-inset flex items-center gap-3 rounded-[22px] p-3">
+        <div className="sn-card-inset flex items-center gap-3 rounded-[22px] p-3">
           <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
             <svg className="h-full w-full -rotate-90" viewBox="0 0 56 56">
               <circle
@@ -367,7 +367,7 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
                       if (done || canAfford) onSelectSlotToRenovate(slot);
                       else onPlayMatch3();
                     }}
-                    className={`playrix-card-inset group overflow-hidden rounded-[20px] text-left transition-transform active:scale-95 ${
+                    className={`sn-card-inset group overflow-hidden rounded-[20px] text-left transition-transform active:scale-95 ${
                       done ? 'border-emerald-400/30' : ''
                     }`}
                   >
@@ -410,7 +410,7 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
         {/* TAB 2: Interactive 3D Sector Map */}
         {subTab === 'map' && (
           <div className="space-y-3">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[22px] border border-violet-300/25 bg-[#0C0720] shadow-[0_14px_34px_rgba(4,2,16,0.65)]">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[22px] border border-[#E5B95C]/40 bg-[#0C0720] shadow-[0_14px_34px_rgba(4,2,16,0.65)]">
               <img
                 src="/assets/rooms/sector_map_3d.jpg"
                 alt="Карта сектора STAR NEST"
@@ -458,7 +458,7 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
               })}
             </div>
 
-            <div className="playrix-card-inset space-y-2.5 rounded-[22px] p-3.5">
+            <div className="sn-card-inset space-y-2.5 rounded-[22px] p-3.5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -724,7 +724,7 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
               </div>
 
               {/* Selected Level Action Bar */}
-              <div className="playrix-card-inset flex items-center justify-between gap-3 rounded-[22px] p-3.5">
+              <div className="sn-card-inset flex items-center justify-between gap-3 rounded-[22px] p-3.5">
                 <div className="min-w-0">
                   <span className="inline-flex rounded-full border border-violet-300/30 bg-violet-500/20 px-2 py-0.5 text-[10px] font-bold text-violet-200">
                     Уровень {activeLevelMeta.level}
@@ -762,7 +762,7 @@ export const StoryQuestsModal: React.FC<StoryQuestsModalProps> = ({
             {STORY_EPISODES.map((ep) => (
               <div
                 key={ep.id}
-                className={`playrix-card-inset flex items-center gap-3 overflow-hidden rounded-[22px] p-2.5 ${
+                className={`sn-card-inset flex items-center gap-3 overflow-hidden rounded-[22px] p-2.5 ${
                   ep.unlocked ? '' : 'opacity-70'
                 }`}
               >

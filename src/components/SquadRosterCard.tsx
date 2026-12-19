@@ -199,7 +199,7 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
                 key={char.id}
                 type="button"
                 onClick={() => handleSelectCharacter(char)}
-                className={`playrix-card-inset flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition-all active:scale-95 ${
+                className={`sn-card-inset flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition-all active:scale-95 ${
                   selected
                     ? 'border-violet-400/75 shadow-[0_0_20px_rgba(167,139,250,0.45)]'
                     : 'opacity-75'
@@ -231,7 +231,7 @@ export const SquadRosterCard: React.FC<SquadRosterCardProps> = ({ onClose }) => 
         </div>
 
         {/* Active Character Bio & Interactive Quote */}
-        <div className="playrix-card-inset space-y-2.5 rounded-2xl p-3">
+        <div className="sn-card-inset space-y-2.5 rounded-2xl p-3">
           <div className="space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-bold text-white">{activeChar.name}</h3>

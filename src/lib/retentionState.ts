@@ -55,7 +55,7 @@ export interface StarPassTier {
 }
 
 export const STAR_PASS_MAX_XP = 10;
-export const STAR_PASS_PRICE_STARS = 79;
+export const STAR_PASS_PRICE_COINS = 1200;
 
 export const STAR_PASS_TIERS: StarPassTier[] = [
   {

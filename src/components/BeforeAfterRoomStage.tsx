@@ -145,7 +145,7 @@ export const BeforeAfterRoomStage: React.FC<BeforeAfterRoomStageProps> = ({
           style={{ left: `${splitPercent}%` }}
         >
           <div className="h-full w-[2.5px] bg-gradient-to-b from-[#FFF0C2]/70 via-[#F6D28B] to-[#D49B45]/80 shadow-[0_0_16px_rgba(246,210,139,0.9)]" />
-          <div className="aura-gold-pill absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/80 shadow-xl">
+          <div className="sn-btn-gold absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/80 shadow-xl">
             <MoveHorizontal className="h-4 w-4 text-[#1F1406]" />
           </div>
         </div>
@@ -173,10 +173,10 @@ export const BeforeAfterRoomStage: React.FC<BeforeAfterRoomStageProps> = ({
               onClick={() => handleSelectStyle(style.id)}
               className={`flex flex-col items-center justify-center rounded-xl py-2 px-1 text-center transition-all active:scale-95 ${
                 isSelected
-                  ? 'aura-gold-pill font-black'
+                  ? 'sn-btn-gold font-black'
                   : isReady
                   ? 'text-white/90 hover:bg-white/5'
-                  : 'text-[var(--aura-muted)] opacity-75'
+                  : 'text-cyan-100/75 opacity-75'
               }`}
             >
               <span className="text-[11px] font-extrabold leading-tight">

@@ -70,17 +70,20 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
     roomId === 'living_room' ? CABIN_STYLE_IMAGES : DECK_STYLE_IMAGES;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-2.5 bg-gradient-to-t from-[#090616]/92 via-[#090616]/55 to-transparent px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-8">
-      {/* Sleek Cosmic Pill Header */}
-      <div className="playrix-hud-pill pointer-events-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5">
-        <Sparkles className="h-3.5 w-3.5 text-violet-300" />
-        <span className="text-xs font-bold text-white">{slot.title}</span>
-        <span className="text-[11px] font-medium text-violet-200/80">
+    <div
+      style={{ paddingBottom: 'var(--app-safe-bottom)' }}
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-2.5 bg-gradient-to-t from-[#070B1E]/95 via-[#070B1E]/55 to-transparent px-3 pt-8"
+    >
+      {/* Ornate Gold-Teal Zone Title Plaque */}
+      <div className="sn-header-plaque pointer-events-auto py-1 px-4">
+        <Sparkles className="h-3.5 w-3.5 text-amber-200" />
+        <span className="sn-gold-text text-xs font-black">{slot.title}</span>
+        <span className="text-[10.5px] font-bold text-cyan-100">
           · {selectedStyle.name}
         </span>
       </div>
 
-      {/* 3 Modern Glowing Style Cards */}
+      {/* 3 Gold-Framed Cartoon Style Cards */}
       <div className="pointer-events-auto flex items-center justify-center gap-2.5">
         {slot.styles.map((style) => {
           const isSelected = selectedStyle.id === style.id;
@@ -96,10 +99,10 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
                 soundEngine.play('ui_click');
                 setSelectedStyleId(style.id);
               }}
-              className={`relative flex h-[78px] w-[96px] flex-col overflow-hidden rounded-[20px] border transition-all active:scale-95 ${
+              className={`relative flex h-[78px] w-[98px] flex-col overflow-hidden rounded-2xl border-2 transition-all active:scale-95 ${
                 isSelected
-                  ? 'scale-105 border-violet-300/90 bg-[#251A52]/95 shadow-[0_0_24px_rgba(167,139,250,0.62)] ring-1 ring-violet-300/60'
-                  : 'border-white/15 bg-[#161036]/82 opacity-80 backdrop-blur-md'
+                  ? 'scale-105 border-[#FFE684] bg-[#163452] shadow-[0_0_20px_rgba(250,204,21,0.55)]'
+                  : 'border-[#E5B95C]/45 bg-[#0E2038]/88 opacity-85'
               }`}
             >
               <div
@@ -110,18 +113,18 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
                   backgroundSize: '260% auto',
                 }}
               />
-              <div className="flex flex-1 items-center justify-center bg-[#140E30]/95 px-1.5">
-                <span className="truncate text-[9.5px] font-semibold text-white">
+              <div className="flex flex-1 items-center justify-center bg-[#0B1C32] px-1">
+                <span className="truncate text-[9.5px] font-black text-amber-100">
                   {style.name}
                 </span>
               </div>
 
               {owned ? (
-                <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-emerald-200/70 bg-emerald-500 text-white shadow">
+                <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-emerald-200 bg-emerald-500 text-white shadow">
                   <Check className="h-3 w-3 stroke-[3]" />
                 </span>
               ) : (
-                <span className="absolute right-1.5 top-1.5 inline-flex items-center rounded-full border border-white/25 bg-[#120B2E]/85 px-1.5 py-[1px] text-[9px] font-bold text-amber-200 backdrop-blur-md">
+                <span className="absolute right-1.5 top-1.5 inline-flex items-center rounded-full border border-[#F0C76B] bg-[#0B1E34]/90 px-1.5 py-[1px] text-[9px] font-black text-amber-200">
                   {style.costStars}★
                 </span>
               )}
@@ -130,24 +133,24 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
         })}
       </div>
 
-      {/* Sleek Glass Action Bar */}
-      <div className="pointer-events-auto flex w-full max-w-[360px] items-center gap-2.5 rounded-[24px] border border-white/12 bg-[#161036]/78 p-1.5 backdrop-blur-2xl">
+      {/* Gold-Teal Action Bar */}
+      <div className="sn-window pointer-events-auto flex w-full max-w-[360px] items-center gap-2.5 p-2">
         <button
           type="button"
           onClick={onClose}
           aria-label="Отменить"
-          className="neo-btn-glass flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[18px] text-violet-100"
+          className="sn-circle-btn sn-circle-red h-11 w-11 shrink-0"
         >
-          <X className="h-5 w-5 stroke-[2.4]" />
+          <X className="h-5 w-5 stroke-[2.8]" />
         </button>
 
         {isCurrentActive ? (
           <button
             type="button"
             onClick={onClose}
-            className="playrix-btn-green flex h-[48px] flex-1 items-center justify-center gap-1.5 px-5 text-sm font-bold"
+            className="sn-btn-green flex h-11 flex-1 items-center justify-center gap-1.5 text-sm uppercase"
           >
-            <Check className="h-4 w-4 stroke-[2.8]" />
+            <Check className="h-4 w-4 stroke-[3]" />
             <span>Готово</span>
           </button>
         ) : canAfford ? (
@@ -155,25 +158,25 @@ export const RenovateSheet: React.FC<RenovateSheetProps> = ({
             type="button"
             disabled={busy}
             onClick={() => void handleConfirm()}
-            className="playrix-btn-violet flex h-[48px] flex-1 items-center justify-center gap-2 px-5 text-sm font-bold disabled:opacity-60"
+            className="sn-btn-green flex h-11 flex-1 items-center justify-center gap-1.5 text-sm uppercase disabled:opacity-60"
           >
             <span>
               {busy
-                ? 'Устанавливаем...'
+                ? 'Применяем...'
                 : alreadyUnlocked
-                ? 'Применить стиль'
+                ? 'Применить'
                 : `Установить · ${cost} ★`}
             </span>
-            {!busy && <ChevronRight className="h-4 w-4 stroke-[2.6]" />}
+            {!busy && <ChevronRight className="h-4 w-4 stroke-[3]" />}
           </button>
         ) : (
           <button
             type="button"
             onClick={onNeedStars}
-            className="playrix-btn-amber flex h-[48px] flex-1 items-center justify-center gap-1.5 px-5 text-sm font-bold"
+            className="sn-btn-gold flex h-11 flex-1 items-center justify-center gap-1.5 text-sm uppercase"
           >
             <span>Добыть {cost} ★</span>
-            <ChevronRight className="h-4 w-4 stroke-[2.6]" />
+            <ChevronRight className="h-4 w-4 stroke-[3]" />
           </button>
         )}
       </div>

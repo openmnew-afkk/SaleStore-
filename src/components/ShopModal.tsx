@@ -80,8 +80,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               setTab('coins');
               setFeedback(null);
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-all ${
-              tab === 'coins' ? 'sn-btn-gold rounded-xl py-2' : 'text-cyan-100/75'
+            className={`flex items-center justify-center gap-1.5 py-2 text-xs font-extrabold ${
+              tab === 'coins' ? 'sn-tab-gold' : 'text-cyan-100/75'
             }`}
           >
             <img src="/assets/ui/icon_coin.png" alt="Монеты" className="h-4 w-4 object-contain" />
@@ -95,8 +95,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               setTab('stars');
               setFeedback(null);
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-all ${
-              tab === 'stars' ? 'sn-btn-blue rounded-xl py-2' : 'text-cyan-100/75'
+            className={`flex items-center justify-center gap-1.5 py-2 text-xs font-extrabold ${
+              tab === 'stars' ? 'sn-tab-blue' : 'text-cyan-100/75'
             }`}
           >
             <img src="/assets/ui/icon_star.png" alt="Звёзды" className="h-4 w-4 object-contain" />

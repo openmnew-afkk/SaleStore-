@@ -97,9 +97,9 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
               soundEngine.play('ui_click');
               setTab('daily');
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-2 text-xs font-extrabold ${
               tab === 'daily'
-                ? 'sn-btn-gold rounded-xl py-2'
+                ? 'sn-tab-gold'
                 : 'text-cyan-100/75 hover:text-white'
             }`}
           >
@@ -116,9 +116,9 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
               soundEngine.play('ui_click');
               setTab('spin');
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-2 text-xs font-extrabold ${
               tab === 'spin'
-                ? 'sn-btn-cyan rounded-xl py-2'
+                ? 'sn-tab-cyan'
                 : 'text-cyan-100/75 hover:text-white'
             }`}
           >
