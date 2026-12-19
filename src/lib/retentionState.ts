@@ -26,6 +26,60 @@ export interface SpinSegment {
   reward: RewardPayload;
 }
 
+export type BaseGeneratorId = 'sanctuary' | 'greenhouse' | 'observatory';
+
+export interface BaseGeneratorConfig {
+  id: BaseGeneratorId;
+  roomId: string;
+  tabLabel: string;
+  title: string;
+  subtitle: string;
+  rewardBadge: string;
+  icon: string;
+  cooldownMs: number;
+  reward: RewardPayload;
+  bonusSpin?: boolean;
+  fullRefillNote?: string;
+}
+
+export const BASE_GENERATORS: BaseGeneratorConfig[] = [
+  {
+    id: 'sanctuary',
+    roomId: 'living_room',
+    tabLabel: 'Святилище',
+    title: 'Кристалл Бонусов',
+    subtitle: 'Бонусные монеты и молоток от экипажа',
+    rewardBadge: '+180 монет · +1 Молоток',
+    icon: '/assets/ui/icon_coin.png',
+    cooldownMs: 2 * 60 * 60 * 1000, // 2h
+    reward: { coins: 180, hammer: 1 },
+  },
+  {
+    id: 'greenhouse',
+    roomId: 'bedroom',
+    tabLabel: 'Оранжерея',
+    title: 'Источник Жизней',
+    subtitle: 'Восстанавливает все 5/5 сердец (+80 монет)',
+    rewardBadge: '5/5 Жизней · +80 монет',
+    icon: '/assets/ui/icon_heart.png',
+    cooldownMs: 30 * 60 * 1000, // 30m
+    reward: { refillLives: true, coins: 80 },
+    fullRefillNote: 'Полный заряд сердец!',
+  },
+  {
+    id: 'observatory',
+    roomId: 'conservatory',
+    tabLabel: 'Обсерватория',
+    title: 'Звёздный Телескоп',
+    subtitle: 'Звезда энергии и бесплатный Энерго-Спин',
+    rewardBadge: '+1 ★ · +1 Спин',
+    icon: '/assets/ui/icon_star.png',
+    cooldownMs: 3 * 60 * 60 * 1000, // 3h
+    reward: { stars: 1 },
+    bonusSpin: true,
+  },
+];
+
 export interface RetentionState {
   winStreak: number;
   chestWins: number;
@@ -37,6 +91,37 @@ export interface RetentionState {
   passPremium: boolean;
   claimedFreeTiers: number[];
   claimedPremiumTiers: number[];
+  baseClaims: Record<BaseGeneratorId, number>;
+}
+
+export function getGeneratorRemainingMs(
+  state: RetentionState,
+  id: BaseGeneratorId,
+  nowMs = Date.now()
+): number {
+  const cfg = BASE_GENERATORS.find((g) => g.id === id);
+  if (!cfg) return 0;
+  const last = state.baseClaims?.[id] ?? 0;
+  if (last <= 0) return 0;
+  return Math.max(0, last + cfg.cooldownMs - nowMs);
+}
+
+export function countReadyBaseGenerators(
+  state: RetentionState,
+  nowMs = Date.now()
+): number {
+  return BASE_GENERATORS.filter(
+    (g) => getGeneratorRemainingMs(state, g.id, nowMs) === 0
+  ).length;
+}
+
+export function formatCooldownShort(ms: number): string {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h}ч ${String(m).padStart(2, '0')}м`;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export interface StarPassRewardSpec {
@@ -282,12 +367,14 @@ export function loadRetentionState(userKey: string): RetentionState {
     passPremium: false,
     claimedFreeTiers: [],
     claimedPremiumTiers: [],
+    baseClaims: { sanctuary: 0, greenhouse: 0, observatory: 0 },
   };
 
   try {
     const raw = window.localStorage.getItem(storageKey(userKey));
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<RetentionState>;
+    const rawClaims = parsed.baseClaims as Partial<Record<BaseGeneratorId, number>> | undefined;
     const state: RetentionState = {
       winStreak: typeof parsed.winStreak === 'number' ? Math.max(0, parsed.winStreak) : 0,
       chestWins: typeof parsed.chestWins === 'number' ? Math.max(0, Math.min(3, parsed.chestWins)) : 0,
@@ -308,6 +395,11 @@ export function loadRetentionState(userKey: string): RetentionState {
       claimedPremiumTiers: Array.isArray(parsed.claimedPremiumTiers)
         ? parsed.claimedPremiumTiers.filter((n): n is number => typeof n === 'number')
         : [],
+      baseClaims: {
+        sanctuary: typeof rawClaims?.sanctuary === 'number' ? rawClaims.sanctuary : 0,
+        greenhouse: typeof rawClaims?.greenhouse === 'number' ? rawClaims.greenhouse : 0,
+        observatory: typeof rawClaims?.observatory === 'number' ? rawClaims.observatory : 0,
+      },
     };
 
     // Grant +1 free daily spin on a new calendar day

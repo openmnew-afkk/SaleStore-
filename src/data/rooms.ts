@@ -138,11 +138,11 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
     id: 'bedroom',
     order: 2,
     title: 'Био-Оранжерея',
-    subtitle: 'Светящиеся инопланетные джунгли и домик питомцев Люми и Комета',
-    unlockRequirementText: 'Откроется после ремонта Звёздной Каюты',
-    beforeImage: '/assets/rooms/deck/deck_before.jpg',
+    subtitle: 'Источник жизней и светящиеся орхидеи',
+    unlockRequirementText: 'Открыто на единой базе STAR NEST',
+    beforeImage: '/assets/rooms/bio_greenhouse_3d.jpg',
     afterImages: {
-      neo: '/assets/rooms/deck/deck_after.jpg',
+      neo: '/assets/rooms/bio_greenhouse_3d.jpg',
     },
     slots: [
       { id: 'floor', title: 'Био-тропа и мох', order: 1, styles: makeThreeStyles('bed_floor', 2, 300) },
@@ -158,11 +158,11 @@ export const MANSION_ROOMS: RoomBlueprint[] = [
     id: 'conservatory',
     order: 3,
     title: 'Лунная Обсерватория',
-    subtitle: 'Стеклянный купол с телескопом и сценой для Леди Нимбы',
-    unlockRequirementText: 'Откроется после Био-Оранжереи',
-    beforeImage: '/assets/rooms/deck/deck_before.jpg',
+    subtitle: 'Звёздный телескоп: +1★ и бесплатный спин',
+    unlockRequirementText: 'Открыто на единой базе STAR NEST',
+    beforeImage: '/assets/rooms/lunar_observatory_3d.jpg',
     afterImages: {
-      neo: '/assets/rooms/deck/deck_after.jpg',
+      neo: '/assets/rooms/lunar_observatory_3d.jpg',
     },
     slots: [
       { id: 'tiles', title: 'Звёздная карта пола', order: 1, styles: makeThreeStyles('con_tiles', 2, 350) },

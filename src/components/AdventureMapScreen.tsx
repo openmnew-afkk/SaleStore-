@@ -8,15 +8,32 @@ interface AdventureMapScreenProps {
   currentLevel: number;
   isAdmin: boolean;
   giftAlert: boolean;
+  baseReadyCount: number;
   onPlayLevel: (levelNum: number) => void;
   onOpenDaily: () => void;
   onSwitchToBase: () => void;
 }
 
+const TWINKLE_STARS = [
+  { left: '8%', top: '14%', delay: '0s', size: 4, color: '#FFF4C2' },
+  { left: '24%', top: '26%', delay: '0.8s', size: 5, color: '#67E8F9' },
+  { left: '78%', top: '18%', delay: '1.4s', size: 4, color: '#FDE68A' },
+  { left: '91%', top: '34%', delay: '0.4s', size: 5, color: '#C4B5FD' },
+  { left: '14%', top: '48%', delay: '1.9s', size: 4, color: '#FFF4C2' },
+  { left: '84%', top: '52%', delay: '1.1s', size: 5, color: '#67E8F9' },
+  { left: '12%', top: '72%', delay: '2.3s', size: 4, color: '#FDE68A' },
+  { left: '88%', top: '78%', delay: '0.6s', size: 4, color: '#FFF4C2' },
+  { left: '46%', top: '12%', delay: '1.7s', size: 3, color: '#67E8F9' },
+  { left: '62%', top: '44%', delay: '2.6s', size: 4, color: '#FDE68A' },
+  { left: '28%', top: '86%', delay: '0.3s', size: 4, color: '#C4B5FD' },
+  { left: '70%', top: '88%', delay: '2.1s', size: 3, color: '#67E8F9' },
+];
+
 export const AdventureMapScreen: React.FC<AdventureMapScreenProps> = ({
   currentLevel,
   isAdmin,
   giftAlert,
+  baseReadyCount,
   onPlayLevel,
   onOpenDaily,
   onSwitchToBase,
@@ -37,134 +54,94 @@ export const AdventureMapScreen: React.FC<AdventureMapScreenProps> = ({
   const chapterUnlocked = isAdmin || currentLevel >= chapter.unlockLevel;
   const selectedMeta = selectedNode ? getLevelConfig(selectedNode.level) : null;
   const selectedUnlocked = selectedNode ? isAdmin || selectedNode.level <= currentLevel : false;
-
   const trailPoints = chapter.nodes.map((n) => `${n.xPct},${n.yPct}`).join(' ');
 
   return (
-    <div
-      style={{
-        paddingTop: 'calc(var(--app-safe-top) + 56px)',
-        paddingBottom: 'calc(var(--app-safe-bottom) + 74px)',
-      }}
-      className="relative h-[100dvh] w-full overflow-hidden bg-[#090B22]"
-    >
-      {/* Chapter Floating Header Switcher */}
-      <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto flex max-w-[480px] items-center justify-between gap-2 px-3 pt-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.play('ui_click');
-            onOpenDaily();
-          }}
-          className={`sn-hud-pill pointer-events-auto relative h-8 gap-1.5 px-2.5 ${
-            giftAlert ? 'border-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.65)]' : ''
-          }`}
+    <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#090B22]">
+      {/* === 1. FULLSCREEN EDGE-TO-EDGE SCROLLABLE SAGA MAP === */}
+      <div className="h-full w-full overflow-y-auto overflow-x-hidden no-scrollbar">
+        <div
+          className={`relative mx-auto min-h-[100dvh] w-full max-w-[480px] ${chapter.aspectClass}`}
         >
-          <img src="/assets/ui/icon_gift.png" alt="Подарки" className="h-5 w-5 object-contain" />
-          <span className="text-[10px] font-black text-white">Бонус</span>
-          {giftAlert && (
-            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0B2038]" />
-          )}
-        </button>
-
-        {/* Chapter Pager */}
-        <div className="sn-hud-pill pointer-events-auto flex h-8 items-center gap-1 px-1.5">
-          <button
-            type="button"
-            disabled={chapterIdx <= 0}
-            onClick={() => {
-              soundEngine.play('ui_click');
-              setSelectedNode(null);
-              setChapterIdx((i) => Math.max(0, i - 1));
-            }}
-            aria-label="Предыдущая глава"
-            className="flex h-6 w-6 items-center justify-center rounded-full text-amber-200 disabled:opacity-30"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-
-          <div className="max-w-[140px] px-1 text-center leading-none">
-            <p className="truncate text-[10px] font-black text-amber-200">
-              Гл. {chapter.order}: {chapter.title}
-            </p>
-            {!chapterUnlocked && (
-              <p className="mt-0.5 text-[8px] font-bold text-slate-300">
-                С ур. {chapter.unlockLevel}
-              </p>
-            )}
-          </div>
-
-          <button
-            type="button"
-            disabled={chapterIdx >= ADVENTURE_CHAPTERS.length - 1}
-            onClick={() => {
-              soundEngine.play('ui_click');
-              setSelectedNode(null);
-              setChapterIdx((i) => Math.min(ADVENTURE_CHAPTERS.length - 1, i + 1));
-            }}
-            aria-label="Следующая глава"
-            className="flex h-6 w-6 items-center justify-center rounded-full text-amber-200 disabled:opacity-30"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Toggle to 3D Living Sanctuary ("До и После") */}
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.play('ui_click');
-            onSwitchToBase();
-          }}
-          className="sn-hud-pill pointer-events-auto h-8 gap-1 px-2.5"
-        >
-          <Home className="h-3.5 w-3.5 text-cyan-300" />
-          <span className="text-[10px] font-black text-cyan-100">База</span>
-        </button>
-      </div>
-
-      {/* Scrollable Cartoon Saga Map Canvas */}
-      <div className="h-full w-full overflow-y-auto no-scrollbar">
-        <div className={`relative mx-auto w-full max-w-[480px] ${chapter.aspectClass}`}>
+          {/* Full-Bleed Chapter Artwork */}
           <img
             src={chapter.image}
             alt={chapter.title}
-            className={`h-full w-full object-cover ${
+            className={`absolute inset-0 h-full w-full object-cover ${
               chapterUnlocked ? '' : 'brightness-75 saturate-75'
             }`}
           />
 
-          {/* Subtle Golden Stardust Gradient Overlays for Chapters 2-4 */}
+          {/* Soft Top & Bottom Edge Gradients so Floating HUD pops cleanly */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#070B1E]/72 via-[#070B1E]/25 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#070B1E]/82 via-[#070B1E]/25 to-transparent" />
+
+          {/* Living Twinkling Starlight Layer */}
+          {TWINKLE_STARS.map((st, idx) => (
+            <span
+              key={idx}
+              style={{
+                left: st.left,
+                top: st.top,
+                width: st.size,
+                height: st.size,
+                backgroundColor: st.color,
+                boxShadow: `0 0 10px ${st.color}`,
+                animationDelay: st.delay,
+              }}
+              className="sn-twinkle pointer-events-none absolute rounded-full"
+            />
+          ))}
+
+          {/* Animated Flowing Golden Stardust Trail (Chapters 2-4!) */}
           {!chapter.hasPaintedTrail && (
-            <>
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#090B22]/30 via-transparent to-[#090B22]/55" />
-              <svg
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-0 h-full w-full"
-              >
-                <polyline
-                  points={trailPoints}
-                  fill="none"
-                  stroke="rgba(255, 224, 122, 0.35)"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <polyline
-                  points={trailPoints}
-                  fill="none"
-                  stroke="#FFE88A"
-                  strokeWidth="0.9"
-                  strokeDasharray="1.8 2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </>
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            >
+              <polyline
+                points={trailPoints}
+                fill="none"
+                stroke="rgba(255, 224, 122, 0.25)"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <polyline
+                points={trailPoints}
+                fill="none"
+                stroke="#FFF0A6"
+                strokeWidth="0.85"
+                strokeDasharray="2.2 3.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="sn-trail-flow"
+              />
+            </svg>
           )}
 
-          {/* Interactive 3D Level Medallions */}
+          {/* Subtle Moving Stardust Glow Pulse along Chapter 1 painted trail too */}
+          {chapter.hasPaintedTrail && (
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
+            >
+              <polyline
+                points={trailPoints}
+                fill="none"
+                stroke="#FFF7CC"
+                strokeWidth="0.65"
+                strokeDasharray="1.4 6.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="sn-trail-flow"
+              />
+            </svg>
+          )}
+
+          {/* Interactive 3D Level Medallions + Floating Pixar 3D Keks Beside Active Node */}
           {chapter.nodes.map((node) => {
             const isDone = node.level < currentLevel;
             const isActive = node.level === currentLevel;
@@ -185,66 +162,165 @@ export const AdventureMapScreen: React.FC<AdventureMapScreenProps> = ({
               ? 'sn-node-done'
               : 'sn-node-locked';
 
+            // Place Keks neatly to the side with room to bob
+            const keksOnLeft = node.xPct > 55;
+
             return (
-              <button
-                key={node.level}
-                type="button"
-                onClick={() => {
-                  soundEngine.unlock();
-                  soundEngine.play('ui_click');
-                  if (isActive && selectedNode?.level === node.level) {
-                    onPlayLevel(node.level);
-                  } else {
-                    setSelectedNode(node);
-                  }
-                }}
-                style={{ left: `${node.xPct}%`, top: `${node.yPct}%` }}
-                className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full transition-transform active:scale-90 ${sizeClass} ${skinClass} ${
-                  isSelected ? 'z-20 scale-110 ring-2 ring-white' : isActive ? 'z-10' : 'z-0'
-                }`}
-              >
-                {/* Floating Crown on Active Level OR Skull on Boss */}
+              <React.Fragment key={node.level}>
                 {isActive && (
-                  <Crown className="pointer-events-none absolute -top-5 h-6 w-6 fill-amber-300 text-amber-100 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
-                )}
-                {!isActive && node.isBoss && (
-                  <span className="pointer-events-none absolute -top-3.5 inline-flex items-center gap-0.5 rounded-full border border-amber-200/80 bg-[#7F1D1D] px-1.5 py-[1px] text-[7.5px] font-black uppercase text-amber-100 shadow">
-                    <Skull className="h-2.5 w-2.5" />
-                    Босс
-                  </span>
+                  <img
+                    src="/assets/characters/keks_celebrate.png"
+                    alt="Кекс"
+                    style={{
+                      left: `${keksOnLeft ? node.xPct - 15 : node.xPct + 15}%`,
+                      top: `${node.yPct - 3}%`,
+                    }}
+                    className="sn-keks-hover pointer-events-none absolute z-10 h-14 w-14 -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_6px_14px_rgba(56,242,255,0.65)]"
+                  />
                 )}
 
-                <span
-                  className={`font-black leading-none drop-shadow ${
-                    isActive ? 'text-xl' : 'text-[17px]'
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.play('ui_click');
+                    if (isActive && selectedNode?.level === node.level) {
+                      onPlayLevel(node.level);
+                    } else {
+                      setSelectedNode(node);
+                    }
+                  }}
+                  style={{ left: `${node.xPct}%`, top: `${node.yPct}%` }}
+                  className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full transition-transform active:scale-90 ${sizeClass} ${skinClass} ${
+                    isSelected ? 'z-20 scale-110 ring-2 ring-white' : isActive ? 'z-10' : 'z-0'
                   }`}
                 >
-                  {node.level}
-                </span>
+                  {isActive && (
+                    <Crown className="pointer-events-none absolute -top-5 h-6 w-6 fill-amber-300 text-amber-100 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+                  )}
+                  {!isActive && node.isBoss && (
+                    <span className="pointer-events-none absolute -top-3.5 inline-flex items-center gap-0.5 rounded-full border border-amber-200/80 bg-[#7F1D1D] px-1.5 py-[1px] text-[7.5px] font-black uppercase text-amber-100 shadow">
+                      <Skull className="h-2.5 w-2.5" />
+                      Босс
+                    </span>
+                  )}
 
-                {/* Bottom Stars (Done) OR Lock (Locked) */}
-                {isDone && (
-                  <div className="pointer-events-none absolute -bottom-2.5 flex items-center -space-x-0.5">
-                    <Star className="h-3.5 w-3.5 fill-amber-300 text-[#693D04] drop-shadow" />
-                    <Star className="h-4 w-4 -mb-0.5 fill-amber-300 text-[#693D04] drop-shadow" />
-                    <Star className="h-3.5 w-3.5 fill-amber-300 text-[#693D04] drop-shadow" />
-                  </div>
-                )}
-                {!isUnlocked && (
-                  <span className="pointer-events-none absolute -bottom-2 flex h-5 w-5 items-center justify-center rounded-full border border-slate-300/75 bg-[#222B45] text-amber-200 shadow">
-                    <Lock className="h-2.5 w-2.5" />
+                  <span
+                    className={`font-black leading-none drop-shadow ${
+                      isActive ? 'text-xl' : 'text-[17px]'
+                    }`}
+                  >
+                    {node.level}
                   </span>
-                )}
-              </button>
+
+                  {isDone && (
+                    <div className="pointer-events-none absolute -bottom-2.5 flex items-center -space-x-0.5">
+                      <Star className="h-3.5 w-3.5 fill-amber-300 text-[#693D04] drop-shadow" />
+                      <Star className="h-4 w-4 -mb-0.5 fill-amber-300 text-[#693D04] drop-shadow" />
+                      <Star className="h-3.5 w-3.5 fill-amber-300 text-[#693D04] drop-shadow" />
+                    </div>
+                  )}
+                  {!isUnlocked && (
+                    <span className="pointer-events-none absolute -bottom-2 flex h-5 w-5 items-center justify-center rounded-full border border-slate-300/75 bg-[#222B45] text-amber-200 shadow">
+                      <Lock className="h-2.5 w-2.5" />
+                    </span>
+                  )}
+                </button>
+              </React.Fragment>
             );
           })}
         </div>
       </div>
 
+      {/* === 2. FLOATING CHAPTER SWITCHER + BONUS + BASE (Overlay on top of fullscreen art!) === */}
+      <div
+        style={{ top: 'calc(var(--app-safe-top) + 52px)' }}
+        className="pointer-events-none fixed inset-x-0 z-20 mx-auto flex max-w-[480px] items-center justify-between gap-2 px-3"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.play('ui_click');
+            onOpenDaily();
+          }}
+          className={`sn-hud-pill pointer-events-auto relative h-8 gap-1 px-2.5 ${
+            giftAlert ? 'border-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.65)]' : ''
+          }`}
+        >
+          <img src="/assets/ui/icon_gift.png" alt="Бонус" className="h-5 w-5 object-contain" />
+          <span className="text-[10px] font-black text-white">Бонус</span>
+          {giftAlert && (
+            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0B2038]" />
+          )}
+        </button>
+
+        {/* Chapter Pager */}
+        <div className="sn-hud-pill pointer-events-auto flex h-8 items-center gap-0.5 px-1">
+          <button
+            type="button"
+            disabled={chapterIdx <= 0}
+            onClick={() => {
+              soundEngine.play('ui_click');
+              setSelectedNode(null);
+              setChapterIdx((i) => Math.max(0, i - 1));
+            }}
+            aria-label="Предыдущая глава"
+            className="flex h-6 w-6 items-center justify-center rounded-full text-amber-200 disabled:opacity-30"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
+          <div className="max-w-[144px] px-1 text-center leading-none">
+            <p className="truncate text-[10px] font-black text-amber-200">
+              Гл. {chapter.order}: {chapter.title}
+            </p>
+            {!chapterUnlocked && (
+              <p className="mt-0.5 text-[7.5px] font-bold text-slate-300">
+                С ур. {chapter.unlockLevel}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={chapterIdx >= ADVENTURE_CHAPTERS.length - 1}
+            onClick={() => {
+              soundEngine.play('ui_click');
+              setSelectedNode(null);
+              setChapterIdx((i) => Math.min(ADVENTURE_CHAPTERS.length - 1, i + 1));
+            }}
+            aria-label="Следующая глава"
+            className="flex h-6 w-6 items-center justify-center rounded-full text-amber-200 disabled:opacity-30"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Open Unified 3-Location Base */}
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.play('ui_click');
+            onSwitchToBase();
+          }}
+          className={`sn-hud-pill pointer-events-auto relative h-8 gap-1 px-2.5 ${
+            baseReadyCount > 0 ? 'border-emerald-300/85' : ''
+          }`}
+        >
+          <Home className="h-3.5 w-3.5 text-cyan-300" />
+          <span className="text-[10px] font-black text-cyan-100">База</span>
+          {baseReadyCount > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-400 px-1 text-[8px] font-black text-[#052e16] shadow">
+              {baseReadyCount}
+            </span>
+          )}
+        </button>
+      </div>
+
       {/* Selected Level Launch Popover Card */}
       {selectedNode && selectedMeta && (
         <div
-          style={{ bottom: 'calc(var(--app-safe-bottom) + 84px)' }}
+          style={{ bottom: 'calc(var(--app-safe-bottom) + 92px)' }}
           className="fixed inset-x-0 z-20 mx-auto max-w-[400px] px-4"
         >
           <div className="sn-window relative p-3.5">
