@@ -47,7 +47,7 @@ export const GEM_HEX: Record<GemColor, string> = {
   green: '#2DD48C',
   blue: '#38BDF8',
   purple: '#B77BFF',
-  pink: '#F472B6',
+  pink: '#38F2FF',
 };
 
 export const GOAL_META: Record<GoalType, { label: string; sprite: string }> = {
@@ -56,7 +56,7 @@ export const GOAL_META: Record<GoalType, { label: string; sprite: string }> = {
   green: { label: 'Био-изумруды', sprite: '/assets/match3/star_gem_green.png' },
   blue: { label: 'Сапфир-орбы', sprite: '/assets/match3/star_gem_blue.png' },
   purple: { label: 'Кристаллы Брона', sprite: '/assets/match3/star_gem_purple.png' },
-  pink: { label: 'Жемчуг туманности', sprite: '/assets/match3/star_gem_pink.png' },
+  pink: { label: 'Ледяные кристаллы', sprite: '/assets/match3/star_gem_pink.png' },
   ice: { label: 'Крио-лёд', sprite: '/assets/match3/star_blocker_ice.png' },
   crate: { label: 'Космо-ящики', sprite: '/assets/match3/star_blocker_crate.png' },
 };

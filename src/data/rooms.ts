@@ -10,7 +10,7 @@ export const MATCH3_SPRITES: Match3SpriteItem[] = [
   { id: 'gem_green', label: 'Био-изумруд', kind: 'gem', src: '/assets/match3/star_gem_green.png' },
   { id: 'gem_blue', label: 'Сапфир-орб', kind: 'gem', src: '/assets/match3/star_gem_blue.png' },
   { id: 'gem_purple', label: 'Кристалл Брона', kind: 'gem', src: '/assets/match3/star_gem_purple.png' },
-  { id: 'gem_pink', label: 'Жемчуг туманности', kind: 'gem', src: '/assets/match3/star_gem_pink.png' },
+  { id: 'gem_pink', label: 'Ледяной кристалл', kind: 'gem', src: '/assets/match3/star_gem_pink.png' },
   { id: 'booster_rocket', label: 'Плазма-ракета', kind: 'booster', src: '/assets/match3/star_booster_rocket.png' },
   { id: 'booster_bomb', label: 'Грави-бомба', kind: 'booster', src: '/assets/match3/star_booster_bomb.png' },
   { id: 'booster_rainbow', label: 'Чёрная призма', kind: 'booster', src: '/assets/match3/star_booster_rainbow.png' },

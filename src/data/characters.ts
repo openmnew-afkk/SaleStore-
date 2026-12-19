@@ -6,6 +6,7 @@ export type CharacterId =
   | 'bron'
   | 'lumi'
   | 'komet'
+  | 'keks'
   | 'oktav'
   | 'nimba'
   | 'grogg';
@@ -173,6 +174,26 @@ export const UNIVERSE_CHARACTERS: CharacterProfile[] = [
     matchComboQuotes: ['Гав! Вот это залп!'],
     matchWinQuotes: ['Ура-гав! Победа!'],
     matchLowMovesQuotes: ['Гав-гав, ещё один точный свайп!'],
+  },
+  {
+    id: 'keks',
+    name: 'Кекс',
+    roleTitle: 'Пушистый космо-осьминожка и талисман STAR NEST',
+    group: 'pet',
+    accentHex: '#38F2FF',
+    badgeText: 'Талисман · Осьминожка',
+    avatar: '/assets/characters/medallion_keks.png',
+    fullBodySprite: '/assets/characters/keks_celebrate.png',
+    unlocked: true,
+    unlockHint: 'Живёт на 10-м уровне STAR PASS и празднует каждую победу!',
+    bio: 'Самый милый бирюзовый талисман экипажа с мягкими щупальцами и добрейшей улыбкой. Обожает салюты из звёзд и обнимает всех после каждого уровня.',
+    lobbyQuotes: [
+      'Буль-буль! Заберём все звёзды в STAR PASS?',
+      'Щупальцами держу кулачки за твою серию побед!',
+    ],
+    matchComboQuotes: ['Буль-бум! Супер-комбо!'],
+    matchWinQuotes: ['Урааа! Танцую всеми восемью щупальцами!'],
+    matchLowMovesQuotes: ['Не сдавайся, я верю в тебя!'],
   },
   {
     id: 'oktav',

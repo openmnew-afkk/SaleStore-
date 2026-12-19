@@ -156,12 +156,11 @@ export function renderMatch3Board(
       );
       const isAlt = (r + c) % 2 === 0;
       ctx.fillStyle = isAlt
-        ? 'rgba(28, 21, 52, 0.88)'
-        : 'rgba(38, 29, 68, 0.88)';
+        ? 'rgba(13, 38, 60, 0.92)'
+        : 'rgba(18, 49, 76, 0.92)';
       ctx.fill();
-
-      ctx.strokeStyle = 'rgba(246, 210, 139, 0.14)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(88, 214, 232, 0.28)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
 
       // Selected or hint highlight

@@ -4,11 +4,9 @@ import {
   ChevronRight,
   Crown,
   Flame,
-  Gift,
   Lock,
   Palette,
   Play,
-  Trophy,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -34,6 +32,7 @@ import {
   loadRetentionState,
   saveRetentionState,
   STAR_PASS_PRICE_STARS,
+  STAR_PASS_TIERS,
   type RetentionState,
   type RewardPayload,
 } from './lib/retentionState';
@@ -290,6 +289,46 @@ const StarNestGame: React.FC = () => {
     });
     hapticNotification('success', profile.settings_json.haptics);
     showToast(`Награда уровня ${tier} получена!`);
+  };
+
+  const handleClaimAllPassRewards = () => {
+    const agg: RewardPayload = {};
+    const nextFree = [...retention.claimedFreeTiers];
+    const nextPrem = [...retention.claimedPremiumTiers];
+    let claimedAny = 0;
+
+    const merge = (r: RewardPayload) => {
+      if (r.coins) agg.coins = (agg.coins || 0) + r.coins;
+      if (r.stars) agg.stars = (agg.stars || 0) + r.stars;
+      if (r.hammer) agg.hammer = (agg.hammer || 0) + r.hammer;
+      if (r.glove) agg.glove = (agg.glove || 0) + r.glove;
+      if (r.shuffle) agg.shuffle = (agg.shuffle || 0) + r.shuffle;
+      if (r.refillLives) agg.refillLives = true;
+    };
+
+    for (const t of STAR_PASS_TIERS) {
+      if (retention.passXp < t.xpRequired) continue;
+      if (!nextFree.includes(t.tier)) {
+        nextFree.push(t.tier);
+        merge(t.free.reward);
+        claimedAny += 1;
+      }
+      if (retention.passPremium && !nextPrem.includes(t.tier)) {
+        nextPrem.push(t.tier);
+        merge(t.premium.reward);
+        claimedAny += 1;
+      }
+    }
+
+    if (claimedAny === 0) return;
+    grantReward(agg);
+    updateRetention((prev) => ({
+      ...prev,
+      claimedFreeTiers: nextFree,
+      claimedPremiumTiers: nextPrem,
+    }));
+    hapticNotification('success', profile.settings_json.haptics);
+    showToast(`Получено наград STAR PASS: ${claimedAny}!`);
   };
 
   const handleOpenChest = () => {
@@ -617,11 +656,11 @@ const StarNestGame: React.FC = () => {
                 }}
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold backdrop-blur-md transition-transform active:scale-95 ${
                   giftAlert
-                    ? 'bg-emerald-500/80 text-white shadow-[0_0_14px_rgba(52,211,153,0.55)]'
+                    ? 'border border-amber-200/70 bg-emerald-500/85 text-white shadow-[0_0_14px_rgba(52,211,153,0.55)]'
                     : 'bg-[#120A2C]/66 text-violet-100'
                 }`}
               >
-                <Gift className="h-3 w-3" />
+                <img src="/assets/ui/icon_gift.png" alt="Подарки" className="h-4 w-4 object-contain" />
                 <span className="hidden min-[380px]:inline">Подарки</span>
               </button>
 
@@ -630,11 +669,11 @@ const StarNestGame: React.FC = () => {
                 onClick={handleOpenChest}
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold backdrop-blur-md transition-transform active:scale-95 ${
                   chestReady
-                    ? 'animate-pulse bg-amber-500/85 text-[#261202] shadow-[0_0_16px_rgba(251,191,36,0.65)]'
+                    ? 'animate-pulse border border-amber-200/80 bg-amber-500/85 text-[#261202] shadow-[0_0_16px_rgba(251,191,36,0.65)]'
                     : 'bg-[#120A2C]/66 text-violet-100'
                 }`}
               >
-                <Trophy className={`h-3 w-3 ${chestReady ? 'text-[#261202]' : 'text-amber-300'}`} />
+                <img src="/assets/ui/icon_trophy.png" alt="Сундук" className="h-4 w-4 object-contain" />
                 <span>{chestReady ? '!' : `${retention.chestWins}/3`}</span>
               </button>
             </div>
@@ -921,6 +960,7 @@ const StarNestGame: React.FC = () => {
           isAdmin={isAdmin}
           onActivatePass={handleActivatePass}
           onClaimTier={handleClaimPassTier}
+          onClaimAll={handleClaimAllPassRewards}
           onClose={() => setActiveModal('none')}
         />
       )}

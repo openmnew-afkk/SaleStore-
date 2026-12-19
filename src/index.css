@@ -829,3 +829,252 @@ input[type='range'].game-slider::-moz-range-thumb {
     0 3px 0 #78350f,
     0 6px 14px rgba(245, 158, 11, 0.55);
 }
+
+/* === Stage 15: Exact STAR NEST Gold-Teal Filigree Design System === */
+.sn-window {
+  position: relative;
+  background: linear-gradient(180deg, #1e194c 0%, #15254e 52%, #0f2f4e 100%);
+  border: 2.5px solid #e5b95c;
+  border-radius: 24px;
+  box-shadow:
+    0 0 0 1.5px #4e3410,
+    0 18px 54px rgba(2, 6, 22, 0.92),
+    inset 0 0 0 1.5px rgba(255, 232, 166, 0.24),
+    inset 0 18px 36px rgba(56, 224, 240, 0.08);
+  animation: sheetSlideUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sn-header-plaque {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1c4b68 0%, #102e47 100%);
+  border: 2px solid #f0c76b;
+  box-shadow:
+    0 0 0 1.5px #4c330d,
+    0 4px 0 #091727,
+    0 10px 22px rgba(0, 0, 0, 0.7),
+    inset 0 1.5px 0 rgba(255, 244, 198, 0.42);
+}
+
+.sn-header-plaque-crimson {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #c73241 0%, #7b1827 100%);
+  border: 2px solid #f0c76b;
+  box-shadow:
+    0 0 0 1.5px #4c1718,
+    0 4px 0 #2e0910,
+    0 10px 22px rgba(0, 0, 0, 0.7),
+    inset 0 1.5px 0 rgba(255, 225, 220, 0.42);
+}
+
+.sn-gold-text {
+  background: linear-gradient(180deg, #fff8cc 0%, #fbd66d 52%, #dc9b2e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1.5px 1px rgba(24, 12, 2, 0.85));
+}
+
+.sn-card-inset {
+  background: linear-gradient(180deg, rgba(16, 40, 68, 0.88) 0%, rgba(11, 24, 48, 0.94) 100%);
+  border: 1.5px solid rgba(232, 191, 99, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 178, 0.16),
+    inset 0 -4px 10px rgba(4, 10, 24, 0.45),
+    0 6px 16px -6px rgba(2, 6, 20, 0.7);
+}
+
+/* Photo 1 Row 4: Exact Gold-Rimmed Beveled Glossy Buttons */
+.sn-btn-green,
+.sn-btn-gold,
+.sn-btn-blue,
+.sn-btn-cyan,
+.sn-btn-red {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 2px solid #e8bf63;
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transition: transform 110ms ease, filter 110ms ease, box-shadow 110ms ease;
+}
+
+.sn-btn-green::before,
+.sn-btn-gold::before,
+.sn-btn-blue::before,
+.sn-btn-cyan::before,
+.sn-btn-red::before,
+.sn-circle-btn::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 2px;
+  height: 44%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.sn-btn-green:active,
+.sn-btn-gold:active,
+.sn-btn-blue:active,
+.sn-btn-cyan:active,
+.sn-btn-red:active {
+  transform: translateY(2px) scale(0.97);
+  filter: brightness(0.96);
+}
+
+.sn-btn-green {
+  background: linear-gradient(180deg, #5be376 0%, #24b64c 52%, #137d32 100%);
+  box-shadow:
+    0 0 0 1.5px #4e340c,
+    0 4px 0 #0d4a1e,
+    0 10px 22px -6px rgba(34, 197, 94, 0.58),
+    inset 0 2px 1px rgba(255, 255, 255, 0.42);
+  text-shadow: 0 1.5px 1px #0d461d;
+}
+
+.sn-btn-gold {
+  background: linear-gradient(180deg, #ffe785 0%, #f5b632 52%, #c97c10 100%);
+  color: #fffef5;
+  box-shadow:
+    0 0 0 1.5px #5a3808,
+    0 4px 0 #7a4508,
+    0 10px 24px -6px rgba(245, 178, 40, 0.62),
+    inset 0 2px 1px rgba(255, 252, 224, 0.6);
+  text-shadow: 0 1.5px 2px #6b3b04;
+}
+
+.sn-btn-blue {
+  background: linear-gradient(180deg, #5ca8ff 0%, #2568d8 52%, #163f96 100%);
+  box-shadow:
+    0 0 0 1.5px #4e340c,
+    0 4px 0 #0e245c,
+    0 10px 22px -6px rgba(37, 104, 216, 0.58),
+    inset 0 2px 1px rgba(255, 255, 255, 0.4);
+  text-shadow: 0 1.5px 1px #0d2255;
+}
+
+.sn-btn-cyan {
+  background: linear-gradient(180deg, #5ee7ff 0%, #17a2c9 52%, #0c6588 100%);
+  box-shadow:
+    0 0 0 1.5px #4e340c,
+    0 4px 0 #083d54,
+    0 10px 22px -6px rgba(23, 162, 201, 0.58),
+    inset 0 2px 1px rgba(255, 255, 255, 0.42);
+  text-shadow: 0 1.5px 1px #08384c;
+}
+
+.sn-btn-red {
+  background: linear-gradient(180deg, #f4665c 0%, #c82b2e 52%, #8c171b 100%);
+  box-shadow:
+    0 0 0 1.5px #4e220c,
+    0 4px 0 #520d10,
+    0 10px 22px -6px rgba(200, 43, 46, 0.55),
+    inset 0 2px 1px rgba(255, 224, 220, 0.38);
+  text-shadow: 0 1.5px 1px #4c0b0e;
+}
+
+/* Round Gold-Rimmed Glossy Circle Buttons */
+.sn-circle-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 2px solid #e8bf63;
+  color: #ffffff;
+  box-shadow:
+    0 0 0 1.5px #4e340c,
+    0 3px 0 #0e1726,
+    0 8px 16px rgba(0, 0, 0, 0.6);
+  transition: transform 110ms ease, filter 110ms ease;
+}
+
+.sn-circle-btn:active {
+  transform: translateY(2px) scale(0.93);
+}
+
+.sn-circle-red {
+  background: linear-gradient(180deg, #f06055 0%, #c2282d 55%, #88161b 100%);
+}
+
+.sn-circle-blue {
+  background: linear-gradient(180deg, #48a7ff 0%, #1d6bc8 55%, #11438a 100%);
+}
+
+.sn-circle-teal {
+  background: linear-gradient(180deg, #2cb6c9 0%, #146a82 55%, #0c3d54 100%);
+}
+
+.sn-circle-purple {
+  background: linear-gradient(180deg, #9d68e8 0%, #6433a8 55%, #411e74 100%);
+}
+
+/* Photo 3: Ornate Gold & Cyan Match-3 Board Frame + Orbital Moves Counter */
+.sn-board-frame {
+  position: relative;
+  border-radius: 22px;
+  border: 3px solid #e6bc61;
+  background: linear-gradient(180deg, rgba(10, 30, 50, 0.94) 0%, rgba(7, 22, 38, 0.96) 100%);
+  box-shadow:
+    0 0 0 2px #4e3410,
+    inset 0 0 0 3px #1c8599,
+    inset 0 0 18px rgba(56, 224, 240, 0.36),
+    0 20px 50px rgba(2, 6, 24, 0.88);
+}
+
+.sn-orbital-moves {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 30%, #1e627e 0%, #0e2e49 70%, #08182c 100%);
+  border: 3px solid #f2c96b;
+  box-shadow:
+    0 0 0 2px #4c330d,
+    0 0 24px rgba(242, 201, 107, 0.45),
+    inset 0 0 14px rgba(56, 224, 240, 0.32),
+    0 8px 20px rgba(0, 0, 0, 0.72);
+}
+
+.sn-nebula-bg {
+  background:
+    radial-gradient(60% 42% at 78% 18%, rgba(124, 58, 237, 0.34) 0%, transparent 70%),
+    radial-gradient(58% 44% at 18% 72%, rgba(20, 120, 168, 0.28) 0%, transparent 70%),
+    radial-gradient(48% 32% at 52% 48%, rgba(168, 85, 247, 0.16) 0%, transparent 72%),
+    linear-gradient(180deg, #090b22 0%, #121840 48%, #0a1430 100%);
+}
+
+.sn-victory-ribbon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 32px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff1a6 0%, #f5b93a 52%, #c98012 100%);
+  border: 2px solid #fff6c9;
+  box-shadow:
+    0 0 0 1.5px #694108,
+    0 5px 0 #7a4806,
+    0 14px 30px rgba(245, 185, 58, 0.55);
+  color: #4f2802;
+  text-shadow: 0 1px 0 rgba(255, 248, 200, 0.7);
+}

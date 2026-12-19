@@ -2089,6 +2089,21 @@ export class Match3Engine {
     });
   }
 
+  public addExtraMoves(extraMoves: number): void {
+    const safeExtra = Math.max(1, Math.trunc(extraMoves));
+    this.movesLeft += safeExtra;
+    this.levelEndDispatched = false;
+    this.phase = 'idle';
+    this.bannerText = `+${safeExtra} ходов! Вперёд!`;
+    this.shuffleBannerTimer = 1.6;
+    this.callbacks.onSound?.('renovate');
+    this.callbacks.onHaptic('success');
+    if (!this.findValidMove()) {
+      this.shuffleBoard(false);
+    }
+    this.emitHud();
+  }
+
   private spawnGemBurst(x: number, y: number, color: string): void {
     for (let i = 0; i < 11; i++) {
       const ang = (Math.PI * 2 * i) / 11 + (Math.random() - 0.5) * 0.4;

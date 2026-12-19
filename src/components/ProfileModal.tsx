@@ -277,11 +277,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
 
         {/* Audio & Haptics Switches + Volume Sliders */}
         <div className="space-y-2.5">
-          <div className="playrix-card-inset space-y-3 rounded-2xl px-4 py-3">
+          <div className="sn-card-inset space-y-3 rounded-2xl px-4 py-3">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px] font-bold">
                 <span className="inline-flex items-center gap-1.5 text-white">
-                  <Volume2 className="h-3.5 w-3.5 text-amber-300" />
+                  <img src="/assets/ui/icon_sound.png" alt="Звук" className="h-4 w-4 object-contain" />
                   Громкость эффектов
                 </span>
                 <span className="text-amber-200">{sfxVol}%</span>
@@ -311,10 +311,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px] font-bold">
                 <span className="inline-flex items-center gap-1.5 text-white">
-                  <Music className="h-3.5 w-3.5 text-violet-300" />
+                  <img src="/assets/ui/icon_settings.png" alt="Музыка" className="h-4 w-4 object-contain" />
                   Громкость музыки
                 </span>
-                <span className="text-violet-200">{musicVol}%</span>
+                <span className="text-amber-200">{musicVol}%</span>
               </div>
               <input
                 type="range"

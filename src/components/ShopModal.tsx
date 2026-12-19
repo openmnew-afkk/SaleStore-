@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import { GameButton, GameModalFrame } from './ui/GamePrimitives';
+import { GameModalFrame } from './ui/GamePrimitives';
 import { useGame } from '../context/GameContext';
 import { SHOP_ITEMS, type ShopItem } from '../data/shop';
 import { soundEngine } from '../game/soundEngine';
@@ -11,19 +10,8 @@ interface ShopModalProps {
   onClose: () => void;
 }
 
-function getRewardChips(item: ShopItem): string[] {
-  const chips: string[] = [];
-  if (item.rewards.coins) chips.push(`+${item.rewards.coins} монет`);
-  if (item.rewards.stars) chips.push(`+${item.rewards.stars} ★`);
-  if (item.rewards.refillLives) chips.push('5/5 жизней');
-  if (item.rewards.hammer) chips.push(`+${item.rewards.hammer} молоток`);
-  if (item.rewards.glove) chips.push(`+${item.rewards.glove} перчатка`);
-  if (item.rewards.shuffle) chips.push(`+${item.rewards.shuffle} микс`);
-  return chips;
-}
-
 export const ShopModal: React.FC<ShopModalProps> = ({
-  initialTab = 'coins',
+  initialTab = 'stars',
   onClose,
 }) => {
   const { profile, isTelegram, buyShopItem } = useGame();
@@ -35,10 +23,6 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   } | null>(null);
 
   const visibleItems = SHOP_ITEMS.filter((item) => item.currency === tab);
-  const featuredId = tab === 'stars' ? 'stars_chest' : 'pack_mechanic';
-  const featuredItem =
-    visibleItems.find((it) => it.id === featuredId) ?? visibleItems[0];
-  const gridItems = visibleItems.filter((it) => it.id !== featuredItem?.id);
 
   const handleBuy = async (item: ShopItem) => {
     if (busyId) return;
@@ -65,30 +49,30 @@ export const ShopModal: React.FC<ShopModalProps> = ({
 
   return (
     <GameModalFrame
-      title="Магазин STAR NEST"
-      subtitle="Бустеры, жизни и наборы за Telegram Stars"
+      title="ЗВЁЗДНЫЙ МАГАЗИН"
+      subtitle="Бустеры, жизни и сундуки за Telegram Stars"
       accent="amber"
       onClose={onClose}
     >
-      <div className="space-y-3.5">
-        {/* Sleek Balance Pills */}
+      <div className="space-y-3">
+        {/* Balance Pills */}
         <div className="grid grid-cols-3 gap-2">
-          <div className="playrix-card-inset flex items-center justify-center gap-1.5 rounded-2xl py-2">
+          <div className="sn-card-inset flex items-center justify-center gap-1.5 rounded-full py-1.5">
             <img src="/assets/ui/icon_coin.png" alt="Монеты" className="h-4 w-4 object-contain" />
-            <span className="text-xs font-bold text-white">{profile.coins}</span>
+            <span className="text-xs font-black text-white">{profile.coins}</span>
           </div>
-          <div className="playrix-card-inset flex items-center justify-center gap-1.5 rounded-2xl py-2">
+          <div className="sn-card-inset flex items-center justify-center gap-1.5 rounded-full py-1.5">
             <img src="/assets/ui/icon_star.png" alt="Звёзды" className="h-4 w-4 object-contain" />
-            <span className="text-xs font-bold text-amber-200">{profile.stars}</span>
+            <span className="text-xs font-black text-amber-200">{profile.stars}</span>
           </div>
-          <div className="playrix-card-inset flex items-center justify-center gap-1.5 rounded-2xl py-2">
+          <div className="sn-card-inset flex items-center justify-center gap-1.5 rounded-full py-1.5">
             <img src="/assets/ui/icon_heart.png" alt="Жизни" className="h-4 w-4 object-contain" />
-            <span className="text-xs font-bold text-rose-300">{profile.lives}/5</span>
+            <span className="text-xs font-black text-rose-200">{profile.lives}/5</span>
           </div>
         </div>
 
-        {/* Glass Segmented Tab Switcher */}
-        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1">
+        {/* Ornate Tab Switcher */}
+        <div className="sn-card-inset grid grid-cols-2 gap-1 rounded-2xl p-1">
           <button
             type="button"
             onClick={() => {
@@ -96,10 +80,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               setTab('coins');
               setFeedback(null);
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition-all ${
-              tab === 'coins'
-                ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow-[0_6px_16px_-4px_rgba(124,58,237,0.75)]'
-                : 'text-violet-200/70 hover:text-white'
+            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-all ${
+              tab === 'coins' ? 'sn-btn-gold rounded-xl py-2' : 'text-cyan-100/75'
             }`}
           >
             <img src="/assets/ui/icon_coin.png" alt="Монеты" className="h-4 w-4 object-contain" />
@@ -113,142 +95,72 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               setTab('stars');
               setFeedback(null);
             }}
-            className={`flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold transition-all ${
-              tab === 'stars'
-                ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow-[0_6px_16px_-4px_rgba(124,58,237,0.75)]'
-                : 'text-violet-200/70 hover:text-white'
+            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-all ${
+              tab === 'stars' ? 'sn-btn-blue rounded-xl py-2' : 'text-cyan-100/75'
             }`}
           >
-            <span>⭐ Telegram Stars</span>
+            <img src="/assets/ui/icon_star.png" alt="Звёзды" className="h-4 w-4 object-contain" />
+            <span>Telegram Stars</span>
           </button>
         </div>
 
-        {/* Feedback Toast */}
         {feedback && (
           <div
-            className={`rounded-2xl border px-3 py-2 text-center text-xs font-semibold ${
+            className={`rounded-2xl border px-3 py-2 text-center text-xs font-bold ${
               feedback.type === 'ok'
-                ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
-                : 'border-rose-400/35 bg-rose-500/15 text-rose-200'
+                ? 'border-emerald-300/50 bg-emerald-500/20 text-emerald-100'
+                : 'border-rose-300/50 bg-rose-500/20 text-rose-100'
             }`}
           >
             {feedback.text}
           </div>
         )}
 
-        {/* Bold Promo Hero Banner Card (Image 4 Style!) */}
-        {featuredItem && (
-          <div className="overflow-hidden rounded-[24px] border border-amber-300/45 bg-gradient-to-b from-[#3B2175] via-[#22144C] to-[#160D36] shadow-[0_18px_42px_-12px_rgba(124,58,237,0.65)]">
-            <div className="relative h-[116px] w-full overflow-hidden">
-              <img
-                src={tab === 'stars' ? '/assets/ui/star_pass_hero.jpg' : '/assets/rooms/living_room/base_v3_nebula.jpg'}
-                alt={featuredItem.title}
-                className="h-full w-full object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#22144C] via-[#22144C]/35 to-transparent" />
-              <img
-                src={featuredItem.icon}
-                alt={featuredItem.title}
-                className="hero-podium-float absolute bottom-1 right-3 h-20 w-20 object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.75)]"
-              />
-              <div className="absolute bottom-2.5 left-3.5 max-w-[64%]">
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/90 px-2 py-0.5 text-[9px] font-black uppercase text-[#261202] shadow">
-                  <Sparkles className="h-2.5 w-2.5" />
-                  {featuredItem.badge || 'Лучший набор'}
-                </span>
-                <h3 className="mt-1 truncate text-[16px] font-black leading-tight text-white drop-shadow">
-                  {featuredItem.title}
-                </h3>
-              </div>
-            </div>
-
-            {/* Golden Reward Strip */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500/20 via-yellow-400/25 to-amber-500/20 px-3 py-2">
-              {getRewardChips(featuredItem).map((chip) => (
-                <span
-                  key={chip}
-                  className="rounded-full bg-[#120A2C]/65 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-100"
-                >
-                  {chip}
-                </span>
-              ))}
-            </div>
-
-            <div className="p-3">
-              <p className="mb-2.5 text-center text-[10.5px] font-medium text-violet-100/80">
-                {featuredItem.subtitle}
-              </p>
-              <GameButton
-                type="button"
-                disabled={Boolean(busyId)}
-                variant="green"
-                onClick={() => void handleBuy(featuredItem)}
-                className="flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl text-xs font-black disabled:opacity-60"
-              >
-                {busyId === featuredItem.id ? (
-                  <span>Обработка...</span>
-                ) : featuredItem.currency === 'stars' ? (
-                  <span>Забрать за {featuredItem.priceStars} ⭐</span>
-                ) : (
-                  <>
-                    <span>Купить за {featuredItem.priceCoins}</span>
-                    <img
-                      src="/assets/ui/icon_coin.png"
-                      alt="М"
-                      className="h-4 w-4 object-contain"
-                    />
-                  </>
-                )}
-              </GameButton>
-            </div>
-          </div>
-        )}
-
-        {/* 2-Column Showcase Grid */}
+        {/* === PHOTO 4 WINDOW 4: 2-Column Gold-Framed Cards with Green Price Buttons === */}
         <div className="grid grid-cols-2 gap-2.5">
-          {gridItems.map((item) => {
+          {visibleItems.map((item, idx) => {
             const isBusy = busyId === item.id;
             const isStars = item.currency === 'stars';
+            const cardBg =
+              idx === 0
+                ? 'from-[#2A7291]/92 via-[#1A4A70]/92 to-[#142F52]/95'
+                : idx % 2 === 1
+                ? 'from-[#6C3F99]/90 via-[#442A73]/92 to-[#211E50]/95'
+                : 'from-[#25558C]/90 via-[#1C3764]/92 to-[#122446]/95';
 
             return (
               <div
                 key={item.id}
-                className="playrix-card-inset relative flex flex-col justify-between gap-2.5 overflow-hidden rounded-[22px] p-3 text-center"
+                className={`relative flex flex-col justify-between gap-2 overflow-hidden rounded-2xl border-2 border-[#E5B95C] bg-gradient-to-b ${cardBg} p-2.5 text-center shadow-[0_6px_18px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,244,196,0.28)]`}
               >
                 {item.badge && (
-                  <span className="absolute right-2 top-2 rounded-full bg-violet-500/30 px-1.5 py-0.5 text-[8.5px] font-bold uppercase text-violet-100 ring-1 ring-violet-300/35">
+                  <span className="absolute right-1.5 top-1.5 z-10 rounded-full border border-[#FFF2B2] bg-gradient-to-b from-[#FFE684] to-[#C98012] px-1.5 py-0.5 text-[8px] font-black uppercase text-[#3A1E02] shadow">
                     {item.badge}
                   </span>
                 )}
 
+                <h4 className="line-clamp-1 pt-0.5 text-[11px] font-black uppercase tracking-tight text-amber-100">
+                  {item.title}
+                </h4>
+
                 <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
-                  <div
-                    className={`pointer-events-none absolute inset-1 rounded-full blur-lg ${
-                      isStars ? 'bg-violet-500/40' : 'bg-amber-400/25'
-                    }`}
-                  />
+                  <div className="pointer-events-none absolute inset-1 rounded-full bg-amber-300/20 blur-md" />
                   <img
                     src={item.icon}
                     alt={item.title}
-                    className="relative h-14 w-14 object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.48)]"
+                    className="relative h-14 w-14 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)]"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <h4 className="line-clamp-1 text-xs font-bold text-white">
-                    {item.title}
-                  </h4>
-                  <p className="line-clamp-2 text-[9.5px] font-medium leading-snug text-violet-200/70">
-                    {item.subtitle}
-                  </p>
-                </div>
+                <p className="line-clamp-2 text-[9px] font-semibold leading-snug text-cyan-50/85">
+                  {item.subtitle}
+                </p>
 
-                <GameButton
+                <button
                   type="button"
                   disabled={Boolean(busyId)}
-                  variant={isStars ? 'violet' : 'amber'}
                   onClick={() => void handleBuy(item)}
-                  className="flex h-9 w-full items-center justify-center gap-1 rounded-xl text-[11px] font-bold disabled:opacity-60"
+                  className="sn-btn-green flex h-9 w-full items-center justify-center gap-1 text-xs uppercase disabled:opacity-60"
                 >
                   {isBusy ? (
                     <span>...</span>
@@ -257,24 +169,33 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                   ) : (
                     <>
                       <span>{item.priceCoins}</span>
-                      <img
-                        src="/assets/ui/icon_coin.png"
-                        alt="М"
-                        className="h-3.5 w-3.5 object-contain"
-                      />
+                      <img src="/assets/ui/icon_coin.png" alt="М" className="h-3.5 w-3.5 object-contain" />
                     </>
                   )}
-                </GameButton>
+                </button>
               </div>
             );
           })}
         </div>
 
-        {tab === 'stars' && !isTelegram && (
-          <p className="playrix-card-inset rounded-2xl p-2.5 text-center text-[10px] font-medium leading-relaxed text-violet-200/75">
-            Оплата в Telegram Stars открывается в приложении Telegram и мгновенно зачисляет награды в облачный профиль.
-          </p>
-        )}
+        {/* Friendly Bron Peeking Footer Card (Exact Photo 4 Window 4!) */}
+        <div className="sn-card-inset relative flex items-center gap-3 overflow-hidden rounded-2xl px-3 pt-2 pb-0">
+          <img
+            src="/assets/characters/bron_full.png"
+            alt="Брон рекомендует"
+            className="h-20 w-16 shrink-0 object-contain object-top drop-shadow"
+          />
+          <div className="min-w-0 flex-1 pb-2">
+            <p className="text-[11px] font-black text-amber-200">
+              Совет Брона
+            </p>
+            <p className="text-[10px] font-medium leading-snug text-cyan-100/80">
+              {tab === 'stars' && !isTelegram
+                ? 'В приложении Telegram покупки за Stars зачисляются мгновенно!'
+                : 'Собери запас молотков и ракет — сложные уровни будут проходиться с первой попытки!'}
+            </p>
+          </div>
+        </div>
       </div>
     </GameModalFrame>
   );

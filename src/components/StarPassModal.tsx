@@ -1,6 +1,8 @@
 import React from 'react';
-import { Check, Clock, Crown, Lock, Sparkles, X } from 'lucide-react';
+import { Check, Clock, Crown, Star, X } from 'lucide-react';
+import { CornerDiamond } from './ui/GamePrimitives';
 import {
+  countClaimablePassRewards,
   STAR_PASS_MAX_XP,
   STAR_PASS_PRICE_STARS,
   STAR_PASS_TIERS,
@@ -15,6 +17,7 @@ interface StarPassModalProps {
   isAdmin: boolean;
   onActivatePass: () => void;
   onClaimTier: (tier: number, track: 'free' | 'premium', reward: RewardPayload) => void;
+  onClaimAll: () => void;
   onClose: () => void;
 }
 
@@ -24,123 +27,108 @@ export const StarPassModal: React.FC<StarPassModalProps> = ({
   isAdmin,
   onActivatePass,
   onClaimTier,
+  onClaimAll,
   onClose,
 }) => {
   const clampedXp = Math.min(STAR_PASS_MAX_XP, retention.passXp);
   const xpPct = Math.round((clampedXp / STAR_PASS_MAX_XP) * 100);
+  const currentTier = Math.min(STAR_PASS_TIERS.length, clampedXp);
+  const nextTier = Math.min(STAR_PASS_TIERS.length, clampedXp + 1);
+  const claimableCount = countClaimablePassRewards(retention);
   const canAffordPass = isAdmin || playerStars >= STAR_PASS_PRICE_STARS;
 
   return (
     <div
       onClick={onClose}
       style={{
-        paddingTop: 'calc(var(--app-safe-top) + 4px)',
+        paddingTop: 'calc(var(--app-safe-top) + 18px)',
         paddingBottom: 'calc(var(--app-safe-bottom) + 92px)',
       }}
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#060314]/65 px-3 backdrop-blur-md"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-[#05081A]/75 px-3 backdrop-blur-md"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="game-console-panel relative flex max-h-full w-full max-w-[460px] flex-col overflow-hidden"
+        className="sn-window relative flex max-h-full w-full max-w-[440px] flex-col"
       >
-        {/* Close Button Floating Over Hero */}
+        {/* 4 Corner Diamond Jewels */}
+        <CornerDiamond className="-left-2 -top-2" color="#38E0F0" />
+        <CornerDiamond className="-right-2 -top-2" color="#C084FC" />
+        <CornerDiamond className="-bottom-2 -left-2" color="#E5B95C" />
+        <CornerDiamond className="-bottom-2 -right-2" color="#E5B95C" />
+
+        {/* Protruding Golden STAR PASS Banner (Photo 2!) */}
+        <div className="pointer-events-none absolute -top-6 inset-x-0 z-20 flex flex-col items-center">
+          <div className="sn-header-plaque px-7 py-1.5">
+            <Crown className="h-4 w-4 fill-amber-300 text-amber-200" />
+            <h2 className="sn-gold-text text-lg font-black uppercase tracking-wider">
+              STAR PASS
+            </h2>
+          </div>
+          <span className="-mt-1 inline-flex items-center gap-1 rounded-full border border-[#E5B95C]/80 bg-[#1B1740] px-2.5 py-0.5 text-[9.5px] font-black text-amber-100 shadow">
+            <Clock className="h-2.5 w-2.5 text-cyan-300" />
+            ОСТАЛОСЬ: 14Д 08Ч
+          </span>
+        </div>
+
+        {/* Purple-Gold Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Закрыть STAR PASS"
-          className="absolute right-3 top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-[#120A2C]/78 text-white shadow-lg backdrop-blur-md transition-transform active:scale-90"
+          className="sn-circle-btn sn-circle-purple absolute -right-2.5 -top-3 z-30 h-9 w-9"
         >
-          <X className="h-4 w-4 stroke-[2.8]" />
+          <X className="h-4 w-4 stroke-[3]" />
         </button>
 
-        {/* Hero Treasure Vault Banner (Image 2 SQUAD PASS vibe!) */}
-        <div className="relative h-[156px] w-full shrink-0 overflow-hidden">
+        {/* Gold-Framed Hero Banner (Photo 2 Crop!) */}
+        <div className="relative mx-2.5 mt-9 shrink-0 overflow-hidden rounded-2xl border-2 border-[#E5B95C] shadow-[0_8px_24px_rgba(0,0,0,0.65)]">
           <img
-            src="/assets/ui/star_pass_hero.jpg"
-            alt="STAR PASS Сокровищница"
-            className="h-full w-full object-cover object-center"
+            src="/assets/ui/star_pass_hero_v2.jpg"
+            alt="Экипаж STAR NEST"
+            className="h-[136px] w-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#160F38] via-[#160F38]/35 to-transparent" />
+        </div>
 
-          {/* Left: Season XP Pill */}
-          <div className="absolute bottom-3 left-3 z-10 w-[56%] space-y-1">
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-amber-200/75 bg-gradient-to-b from-amber-300 to-amber-500 text-[11px] font-black text-[#261202] shadow">
-                {Math.min(10, clampedXp)}
-              </span>
-              <span className="text-[11px] font-extrabold text-white drop-shadow">
-                Опыт: {clampedXp} / {STAR_PASS_MAX_XP}
-              </span>
-            </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full border border-white/20 bg-black/55 shadow-inner">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-emerald-400 transition-all duration-500"
-                style={{ width: `${Math.max(4, xpPct)}%` }}
-              />
-            </div>
+        {/* Photo 2 XP Bar Row: TIER | Glowing Cyan XP Bar | NEXT */}
+        <div className="mx-2.5 mt-2 flex shrink-0 items-center gap-2">
+          <span className="shrink-0 text-[11px] font-black uppercase text-amber-100">
+            УР. {currentTier}
+          </span>
+          <div className="relative h-5 flex-1 overflow-hidden rounded-full border-2 border-[#E5B95C] bg-[#0B1E34] shadow-inner">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#22D3EE] via-[#38BDF8] to-[#5EEAD4] shadow-[0_0_12px_rgba(56,224,240,0.75)] transition-all duration-500"
+              style={{ width: `${Math.max(8, xpPct)}%` }}
+            />
+            <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+              XP: {clampedXp} / {STAR_PASS_MAX_XP}
+            </span>
           </div>
+          <span className="shrink-0 rounded-lg border border-[#F0C76B] bg-gradient-to-b from-[#FFE684] to-[#CA8214] px-2 py-0.5 text-[9.5px] font-black uppercase text-[#3A1E02] shadow">
+            СЛ.: {nextTier}
+          </span>
+        </div>
 
-          {/* Right: Golden STAR PASS Shield */}
-          <div className="absolute bottom-2.5 right-3 z-10 flex flex-col items-center rounded-[20px] border-2 border-amber-200/75 bg-gradient-to-b from-[#2E5BFF] via-[#5B21B6] to-[#3B0764] px-3 py-1.5 shadow-[0_8px_24px_rgba(91,33,182,0.85)]">
-            <div className="flex items-center gap-1">
-              <Crown className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
-              <span className="bg-gradient-to-b from-[#FFF7C2] via-[#FACC15] to-[#D97706] bg-clip-text text-[15px] font-black tracking-tight text-transparent drop-shadow">
-                STAR PASS
-              </span>
-            </div>
-            <span className="inline-flex items-center gap-1 text-[9.5px] font-bold text-violet-100">
-              <Clock className="h-2.5 w-2.5 text-cyan-300" />
-              14д 22ч
+        {/* Dual Column Headers: FREE | VIP */}
+        <div className="mx-2.5 mt-2.5 grid shrink-0 grid-cols-[1fr_28px_1fr] items-center">
+          <div className="flex items-center justify-center gap-1 rounded-t-xl border-x-2 border-t-2 border-[#94A3B8]/70 bg-gradient-to-b from-[#6C88A8] to-[#3B536E] py-1 shadow">
+            <Star className="h-3.5 w-3.5 fill-cyan-100 text-white" />
+            <span className="text-[11px] font-black uppercase tracking-wider text-white">
+              БЕСПЛАТНО
+            </span>
+          </div>
+          <div className="flex items-center justify-center">
+            <span className="h-3.5 w-3.5 rotate-45 border border-[#FFF4BF] bg-[#F5B93A] shadow-[0_0_10px_#F5B93A]" />
+          </div>
+          <div className="flex items-center justify-center gap-1 rounded-t-xl border-x-2 border-t-2 border-[#FDE68A]/85 bg-gradient-to-b from-[#F5C542] to-[#C07B10] py-1 shadow">
+            <Crown className="h-3.5 w-3.5 fill-amber-100 text-white" />
+            <span className="text-[11px] font-black uppercase tracking-wider text-white drop-shadow">
+              VIP
             </span>
           </div>
         </div>
 
-        {/* Activate Bar */}
-        <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-white/12 bg-[#160F38]/95 px-3.5 py-2.5">
-          <div className="min-w-0">
-            <p className="text-[11px] font-extrabold text-white">
-              {retention.passPremium ? 'Премиум-пропуск активен!' : 'Открыть золотой трек'}
-            </p>
-            <p className="truncate text-[9.5px] font-medium text-violet-200/75">
-              +1 опыт за каждую победу или ремонт зоны
-            </p>
-          </div>
-
-          {retention.passPremium ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300/60 bg-emerald-500/25 px-3 py-1.5 text-[11px] font-extrabold text-emerald-200">
-              <Check className="h-3.5 w-3.5" />
-              Активен
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.unlock();
-                soundEngine.play(canAffordPass ? 'renovate' : 'ui_click');
-                onActivatePass();
-              }}
-              className="game-btn-play shrink-0 rounded-full px-3.5 py-1.5 text-[11px] font-extrabold"
-            >
-              {isAdmin ? 'Открыть (ADMIN)' : `Активировать · ${STAR_PASS_PRICE_STARS}⭐`}
-            </button>
-          )}
-        </div>
-
-        {/* Column Headers */}
-        <div className="grid shrink-0 grid-cols-[1fr_44px_1fr] items-center bg-[#120A2C]/92 px-3 py-2 text-center">
-          <span className="rounded-xl border border-sky-300/40 bg-gradient-to-b from-sky-500/35 to-blue-700/45 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-sky-100">
-            Бесплатно
-          </span>
-          <span className="inline-flex items-center justify-center text-amber-300">
-            <Sparkles className="h-4 w-4" />
-          </span>
-          <span className="rounded-xl border border-amber-300/55 bg-gradient-to-b from-amber-400/40 to-amber-600/45 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-amber-100">
-            STAR PASS
-          </span>
-        </div>
-
-        {/* Scrollable Dual-Track Reward Ladder */}
-        <div className="relative flex-1 space-y-2 overflow-y-auto bg-gradient-to-b from-[#0E183D]/85 via-[#180E3B]/92 to-[#12092B]/98 px-3 py-3 no-scrollbar">
+        {/* Scrollable Dual-Track Reward Ladder with Central Glowing Cyan Rail */}
+        <div className="relative mx-2.5 flex-1 space-y-2 overflow-y-auto rounded-b-2xl border-2 border-[#E5B95C]/65 bg-gradient-to-b from-[#172146]/94 to-[#0E2440]/96 p-2 no-scrollbar">
           {STAR_PASS_TIERS.map((tier) => {
             const reached = clampedXp >= tier.xpRequired;
             const freeClaimed = retention.claimedFreeTiers.includes(tier.tier);
@@ -151,9 +139,9 @@ export const StarPassModal: React.FC<StarPassModalProps> = ({
             return (
               <div
                 key={tier.tier}
-                className="relative grid grid-cols-[1fr_44px_1fr] items-center gap-1"
+                className="relative grid grid-cols-[1fr_28px_1fr] items-stretch gap-0.5"
               >
-                {/* Free Track Tile (Blue Theme) */}
+                {/* FREE Track Tile */}
                 <button
                   type="button"
                   disabled={!freeClaimable}
@@ -163,64 +151,63 @@ export const StarPassModal: React.FC<StarPassModalProps> = ({
                     soundEngine.play('win');
                     onClaimTier(tier.tier, 'free', tier.free.reward);
                   }}
-                  className={`relative flex items-center gap-2 rounded-2xl border-2 px-2.5 py-2 text-left transition-transform ${
+                  className={`relative flex items-center gap-1.5 overflow-hidden rounded-xl border-2 px-1.5 py-1.5 text-left transition-transform ${
                     freeClaimed
-                      ? 'border-emerald-400/55 bg-gradient-to-b from-sky-800/45 to-blue-950/70 opacity-80'
+                      ? 'border-[#C99B4E]/60 bg-[#273854]/85 opacity-85'
                       : freeClaimable
-                      ? 'border-cyan-200 bg-gradient-to-b from-sky-400/55 to-blue-600/75 shadow-[0_0_20px_rgba(56,189,248,0.55)] active:scale-95'
-                      : 'border-sky-300/25 bg-gradient-to-b from-sky-700/30 to-blue-950/55'
+                      ? 'border-[#67E8F9] bg-gradient-to-r from-[#1D4E73] to-[#1A6B8A] shadow-[0_0_16px_rgba(56,224,240,0.45)] active:scale-95'
+                      : 'border-[#C99B4E]/45 bg-[#1B2C49]/85'
                   }`}
                 >
+                  <div className="flex w-7 shrink-0 flex-col items-center justify-center rounded-lg bg-[#0D1E34]/85 py-1 text-[8px] font-black leading-tight text-amber-200">
+                    <span>УР</span>
+                    <span className="text-[11px] text-white">{tier.tier}</span>
+                  </div>
                   <img
                     src={tier.free.icon}
                     alt={tier.free.label}
-                    className="h-9 w-9 shrink-0 object-contain drop-shadow"
+                    className="h-8 w-8 shrink-0 object-contain drop-shadow"
                   />
                   <div className="min-w-0 flex-1 leading-tight">
-                    <p className="truncate text-xs font-extrabold text-white">
+                    <p className="truncate text-[10.5px] font-black text-white">
                       {tier.free.label}
                     </p>
                     {tier.free.sublabel && (
-                      <p className="truncate text-[9px] font-semibold text-sky-100/80">
+                      <p className="truncate text-[8.5px] font-semibold text-cyan-100/75">
                         {tier.free.sublabel}
                       </p>
                     )}
-                    {freeClaimable && (
-                      <span className="mt-0.5 inline-block rounded-full bg-emerald-400 px-1.5 py-0.5 text-[8px] font-black text-[#052e16]">
-                        Забрать
-                      </span>
-                    )}
                   </div>
                   {freeClaimed && (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-[#052e16]">
-                      <Check className="h-3 w-3 stroke-[3]" />
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-500 text-white shadow">
+                      <Check className="h-3.5 w-3.5 stroke-[3]" />
                     </span>
                   )}
                 </button>
 
-                {/* Center Vertical Glowing Milestone Rail */}
-                <div className="relative flex h-full flex-col items-center justify-center">
+                {/* Central Vertical Glowing Cyan Energy Rail */}
+                <div className="relative flex flex-col items-center justify-center">
                   <div
-                    className={`absolute inset-y-0 w-2 rounded-full ${
+                    className={`absolute inset-y-[-4px] w-1.5 rounded-full ${
                       reached
-                        ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 shadow-[0_0_12px_rgba(52,211,153,0.75)]'
-                        : 'bg-white/15'
+                        ? 'bg-gradient-to-b from-[#67E8F9] to-[#22D3EE] shadow-[0_0_10px_rgba(56,224,240,0.85)]'
+                        : 'bg-white/16'
                     }`}
                   />
                   <span
-                    className={`relative z-10 flex h-8 w-8 rotate-45 items-center justify-center rounded-lg border-2 font-black shadow-lg ${
+                    className={`relative z-10 flex h-5 w-5 items-center justify-center rounded-full border-2 shadow ${
                       reached
-                        ? 'border-emerald-100 bg-gradient-to-br from-emerald-400 to-green-600 text-white'
-                        : tier.isGrand
-                        ? 'border-amber-200 bg-gradient-to-br from-amber-400 to-purple-600 text-white'
-                        : 'border-violet-200/45 bg-gradient-to-br from-[#352668] to-[#1A1240] text-violet-100'
+                        ? 'border-[#FFF3B0] bg-[#1D9AB5] shadow-[0_0_8px_#38E0F0]'
+                        : 'border-[#E5B95C]/60 bg-[#1B1F3F]'
                     }`}
                   >
-                    <span className="-rotate-45 text-[11px]">{tier.tier}</span>
+                    {tier.isGrand ? (
+                      <Star className="h-2.5 w-2.5 fill-amber-300 text-amber-200" />
+                    ) : null}
                   </span>
                 </div>
 
-                {/* Premium Track Tile (Golden Theme) */}
+                {/* VIP Track Tile */}
                 <button
                   type="button"
                   disabled={!premClaimable}
@@ -230,47 +217,97 @@ export const StarPassModal: React.FC<StarPassModalProps> = ({
                     soundEngine.play('win');
                     onClaimTier(tier.tier, 'premium', tier.premium.reward);
                   }}
-                  className={`relative flex items-center gap-2 rounded-2xl border-2 px-2.5 py-2 text-left transition-transform ${
+                  className={`relative flex items-center gap-1.5 overflow-hidden rounded-xl border-2 px-1.5 py-1.5 text-left transition-transform ${
                     premClaimed
-                      ? 'border-emerald-400/55 bg-gradient-to-b from-amber-600/35 to-amber-900/55 opacity-80'
+                      ? 'border-[#E5B95C]/65 bg-gradient-to-r from-[#3B2668]/85 to-[#213B66]/85 opacity-85'
                       : premClaimable
-                      ? 'border-amber-100 bg-gradient-to-b from-amber-300/65 to-amber-600/80 shadow-[0_0_22px_rgba(251,191,36,0.65)] active:scale-95'
-                      : 'border-amber-300/45 bg-gradient-to-b from-amber-400/28 to-purple-900/60'
+                      ? 'border-[#FDE68A] bg-gradient-to-r from-[#7C3AED]/85 to-[#0EA5E9]/70 shadow-[0_0_18px_rgba(250,204,21,0.5)] active:scale-95'
+                      : 'border-[#E5B95C]/70 bg-gradient-to-r from-[#58287C]/85 via-[#3B2B6E]/85 to-[#1E4B78]/85'
                   }`}
                 >
+                  <div className="flex w-7 shrink-0 flex-col items-center justify-center rounded-lg bg-[#120D2D]/80 py-1 text-[8px] font-black leading-tight text-amber-200">
+                    <span>УР</span>
+                    <span className="text-[11px] text-white">{tier.tier}</span>
+                  </div>
                   <img
                     src={tier.premium.icon}
                     alt={tier.premium.label}
-                    className="h-9 w-9 shrink-0 object-contain drop-shadow"
+                    className="h-8 w-8 shrink-0 object-contain drop-shadow"
                   />
                   <div className="min-w-0 flex-1 leading-tight">
-                    <p className="truncate text-xs font-extrabold text-amber-100">
+                    <p className="truncate text-[10.5px] font-black text-amber-100">
                       {tier.premium.label}
                     </p>
                     {tier.premium.sublabel && (
-                      <p className="truncate text-[9px] font-semibold text-amber-100/75">
+                      <p className="truncate text-[8.5px] font-semibold text-violet-100/80">
                         {tier.premium.sublabel}
                       </p>
                     )}
-                    {premClaimable && (
-                      <span className="mt-0.5 inline-block rounded-full bg-emerald-400 px-1.5 py-0.5 text-[8px] font-black text-[#052e16]">
-                        Забрать
-                      </span>
-                    )}
                   </div>
                   {premClaimed ? (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-[#052e16]">
-                      <Check className="h-3 w-3 stroke-[3]" />
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-500 text-white shadow">
+                      <Check className="h-3.5 w-3.5 stroke-[3]" />
                     </span>
                   ) : !retention.passPremium ? (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400/90 text-[#3B1E02] shadow">
-                      <Lock className="h-3 w-3 stroke-[2.6]" />
-                    </span>
+                    <img
+                      src="/assets/ui/icon_lock.png"
+                      alt="Закрыто"
+                      className="h-4 w-4 shrink-0 object-contain drop-shadow"
+                    />
                   ) : null}
                 </button>
               </div>
             );
           })}
+        </div>
+
+        {/* Bottom Dual CTA Bar (Exact Photo 2!) */}
+        <div className="shrink-0 space-y-1.5 px-3 pb-3 pt-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={claimableCount === 0}
+              onClick={() => {
+                if (claimableCount === 0) return;
+                soundEngine.unlock();
+                soundEngine.play('win');
+                onClaimAll();
+              }}
+              className="sn-btn-green relative flex h-11 items-center justify-center gap-1.5 text-sm uppercase disabled:opacity-55"
+            >
+              <span>ЗАБРАТЬ</span>
+              {claimableCount > 0 && (
+                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-300 px-1 text-[10px] font-black text-[#261202] shadow">
+                  {claimableCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={retention.passPremium}
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.play(canAffordPass ? 'renovate' : 'ui_click');
+                onActivatePass();
+              }}
+              className="sn-btn-gold flex h-11 flex-col items-center justify-center leading-none disabled:opacity-80"
+            >
+              <span className="inline-flex items-center gap-1 text-[12px] font-black uppercase">
+                <Crown className="h-3.5 w-3.5 fill-amber-100 text-amber-100" />
+                {retention.passPremium ? 'VIP АКТИВЕН' : 'ОТКРЫТЬ VIP'}
+              </span>
+              {!retention.passPremium && (
+                <span className="mt-0.5 text-[9.5px] font-black text-[#4F2802]">
+                  {isAdmin ? 'ADMIN' : `${STAR_PASS_PRICE_STARS} ⭐`}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <p className="text-center text-[9.5px] font-bold uppercase tracking-widest text-amber-200/80">
+            Сезон 1: Космическое Гнездо
+          </p>
         </div>
       </div>
     </div>

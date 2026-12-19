@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   Check,
   Crown,
   Flame,
   HelpCircle,
+  Pause,
   Play,
   RotateCcw,
   Sparkles,
@@ -13,8 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import { Match3TutorialModal } from './Match3TutorialModal';
+import { CornerDiamond } from './ui/GamePrimitives';
 import { useGame } from '../context/GameContext';
-import { SQUAD_HEROES } from '../data/characters';
 import {
   getLevelConfig,
   type InGameBoosterType,
@@ -34,6 +34,7 @@ import { soundEngine, type GameSoundEvent } from '../game/soundEngine';
 import { hapticImpact, hapticNotification } from '../lib/telegram';
 
 const TUTORIAL_STORAGE_KEY = 'star_nest_tutorial_seen_v1';
+const EXTRA_MOVES_COST = 95;
 
 interface Match3ScreenProps {
   levelNumber: number;
@@ -70,6 +71,37 @@ const BOOSTER_BUTTONS: Array<{
   },
 ];
 
+const CREW_MEDALLIONS = [
+  {
+    id: 'kvint',
+    name: 'Квинт',
+    color: '#FF7A59',
+    img: '/assets/characters/medallion_kvint.png',
+    quote: 'Скрести Ракета + Бомба — снесём полполя!',
+  },
+  {
+    id: 'sola',
+    name: 'Сола',
+    color: '#F6D28B',
+    img: '/assets/characters/medallion_sola.png',
+    quote: 'Смотри в нижние ряды — там прячутся каскады!',
+  },
+  {
+    id: 'bron',
+    name: 'Брон',
+    color: '#A78BFA',
+    img: '/assets/characters/medallion_bron.png',
+    quote: '4 в ряд дадут ракету, я прикрою!',
+  },
+  {
+    id: 'keks',
+    name: 'Кекс',
+    color: '#38F2FF',
+    img: '/assets/characters/medallion_keks.png',
+    quote: 'Буль-буль! Собирай звёзды, я болею за тебя!',
+  },
+];
+
 export const Match3Screen: React.FC<Match3ScreenProps> = ({
   levelNumber,
   winStreak,
@@ -78,12 +110,9 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
   onExitToLobby,
   onSwitchLevel,
 }) => {
-  const { user, profile, completeLevel, consumeBooster, startLevel } = useGame();
+  const { user, profile, completeLevel, consumeBooster, startLevel, grantReward } =
+    useGame();
   const levelConfig = useMemo(() => getLevelConfig(levelNumber), [levelNumber]);
-  const companionHero = useMemo(
-    () => SQUAD_HEROES[(levelConfig.level - 1) % SQUAD_HEROES.length],
-    [levelConfig.level]
-  );
   const isAdmin = user?.role === 'admin';
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -118,13 +147,22 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
     })),
   }));
 
-  const [endReward, setEndReward] = useState<{
-    won: boolean;
+  const [winReward, setWinReward] = useState<{
     starsEarned: number;
     coinsEarned: number;
     score: number;
   } | null>(null);
-  const [showQuitConfirm, setShowQuitConfirm] = useState(false);
+  const [outOfMovesPending, setOutOfMovesPending] = useState<{
+    score: number;
+  } | null>(null);
+  const [selectedCrewIdx, setSelectedCrewIdx] = useState(3);
+  const [showPauseModal, setShowPauseModal] = useState(false);
+  const [musicVol, setMusicVol] = useState(() =>
+    Math.round(soundEngine.getMusicVolume() * 100)
+  );
+  const [sfxVol, setSfxVol] = useState(() =>
+    Math.round(soundEngine.getSfxVolume() * 100)
+  );
   const [showTutorial, setShowTutorial] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(TUTORIAL_STORAGE_KEY) !== '1';
@@ -133,6 +171,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
     }
   });
   const [actionError, setActionError] = useState<string | null>(null);
+  const [crewToast, setCrewToast] = useState<string | null>(null);
 
   const dismissTutorial = useCallback(() => {
     soundEngine.unlock();
@@ -149,7 +188,6 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
     soundEngine.setMusicEnabled(profile.settings_json.music);
   }, [profile.settings_json.sound, profile.settings_json.music]);
 
-  // Latest callbacks refs to avoid restarting engine when React state updates
   const hapticsEnabledRef = useRef(profile.settings_json.haptics);
   hapticsEnabledRef.current = profile.settings_json.haptics;
 
@@ -176,8 +214,9 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
   }, []);
 
   useEffect(() => {
-    setEndReward(null);
-    setShowQuitConfirm(false);
+    setWinReward(null);
+    setOutOfMovesPending(null);
+    setShowPauseModal(false);
     setActionError(null);
 
     const engine = new Match3Engine(levelConfig, {
@@ -199,22 +238,26 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
         void consumeBoosterRef.current(booster);
       },
       onLevelEnd: (result) => {
-        void completeLevelRef
-          .current({
-            levelNumber: levelConfig.level,
-            won: result.won,
-            movesLeft: result.movesLeft,
-            score: result.score,
-          })
-          .then((reward) => {
-            setEndReward({
-              won: result.won,
-              starsEarned: reward.starsEarned,
-              coinsEarned: reward.coinsEarned,
+        if (result.won) {
+          void completeLevelRef
+            .current({
+              levelNumber: levelConfig.level,
+              won: true,
+              movesLeft: result.movesLeft,
               score: result.score,
+            })
+            .then((reward) => {
+              setWinReward({
+                starsEarned: reward.starsEarned,
+                coinsEarned: reward.coinsEarned,
+                score: result.score,
+              });
+              onLevelOutcomeRef.current(true);
             });
-            onLevelOutcomeRef.current(result.won);
-          });
+        } else {
+          // Defer finalizing loss so player can choose "+5 Moves" for 95 coins!
+          setOutOfMovesPending({ score: result.score });
+        }
       },
     });
 
@@ -245,7 +288,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
 
     const syncCanvasSize = () => {
       const rect = container.getBoundingClientRect();
-      const size = Math.max(240, Math.min(rect.width, rect.height));
+      const size = Math.max(240, Math.min(rect.width - 14, rect.height - 14));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       cssW = size;
       cssH = size;
@@ -287,24 +330,18 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     const engine = engineRef.current;
-    if (!canvas || !engine) return;
+    if (!canvas || !engine || outOfMovesPending || winReward || showPauseModal) return;
 
     e.preventDefault();
     soundEngine.unlock();
     try {
       canvas.setPointerCapture(e.pointerId);
     } catch {
-      // Ignore capture error
+      // Ignore
     }
 
     const rect = canvas.getBoundingClientRect();
-    const cell = canvasPointToCell(
-      e.clientX,
-      e.clientY,
-      rect,
-      engine.rows,
-      engine.cols
-    );
+    const cell = canvasPointToCell(e.clientX, e.clientY, rect, engine.rows, engine.cols);
 
     pointerRef.current = {
       id: e.pointerId,
@@ -318,9 +355,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const ptr = pointerRef.current;
     const engine = engineRef.current;
-    if (!ptr || ptr.id !== e.pointerId || ptr.swiped || !ptr.cell || !engine) {
-      return;
-    }
+    if (!ptr || ptr.id !== e.pointerId || ptr.swiped || !ptr.cell || !engine) return;
 
     const dx = e.clientX - ptr.x;
     const dy = e.clientY - ptr.y;
@@ -366,7 +401,7 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
     const count = profile.boosters_json[id] ?? 0;
     if (count <= 0 && !isAdmin) {
       hapticNotification('warning', profile.settings_json.haptics);
-      setActionError('Бустер закончился — в следующих этапах откроется магазин!');
+      setActionError('Бустер закончился — загляните в Звёздный Магазин!');
       window.setTimeout(() => setActionError(null), 2200);
       return;
     }
@@ -379,38 +414,73 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
     engine.setActiveTool(id);
   };
 
-  const handleRequestExit = useCallback(() => {
-    if (
-      hud.movesUsed === 0 ||
-      hud.phase === 'won' ||
-      hud.phase === 'lost' ||
-      hud.phase === 'bonus_rain'
-    ) {
-      onExitToLobby();
-      return;
-    }
-    setShowQuitConfirm(true);
-  }, [hud.movesUsed, hud.phase, onExitToLobby]);
-
-  const handleConfirmAbandon = useCallback(async () => {
-    setShowQuitConfirm(false);
+  const finalizeLossAndRetry = useCallback(async () => {
+    const lossScore = outOfMovesPending?.score ?? hud.score;
+    setOutOfMovesPending(null);
+    setShowPauseModal(false);
     await completeLevel({
       levelNumber: levelConfig.level,
       won: false,
       movesLeft: 0,
-      score: hud.score,
+      score: lossScore,
     });
-    onExitToLobby();
-  }, [completeLevel, hud.score, levelConfig.level, onExitToLobby]);
-
-  const handleRetry = useCallback(async () => {
+    onLevelOutcome(false);
     const res = await startLevel(levelConfig.level);
     if (!res.ok) {
       setActionError(res.error || 'Недостаточно жизней');
+      onExitToLobby();
       return;
     }
     setRunNonce((n) => n + 1);
-  }, [levelConfig.level, startLevel]);
+  }, [
+    completeLevel,
+    hud.score,
+    levelConfig.level,
+    onExitToLobby,
+    onLevelOutcome,
+    outOfMovesPending?.score,
+    startLevel,
+  ]);
+
+  const finalizeLossAndExit = useCallback(async () => {
+    const shouldFinalize = Boolean(outOfMovesPending) || hud.movesUsed > 0;
+    const lossScore = outOfMovesPending?.score ?? hud.score;
+    setOutOfMovesPending(null);
+    setShowPauseModal(false);
+    if (shouldFinalize && !winReward) {
+      await completeLevel({
+        levelNumber: levelConfig.level,
+        won: false,
+        movesLeft: 0,
+        score: lossScore,
+      });
+      onLevelOutcome(false);
+    }
+    onExitToLobby();
+  }, [
+    completeLevel,
+    hud.movesUsed,
+    hud.score,
+    levelConfig.level,
+    onExitToLobby,
+    onLevelOutcome,
+    outOfMovesPending,
+    winReward,
+  ]);
+
+  const handleBuyExtraMoves = () => {
+    if (!isAdmin && profile.coins < EXTRA_MOVES_COST) {
+      soundEngine.play('invalid');
+      setActionError(`Нужно ${EXTRA_MOVES_COST} монет (у вас ${profile.coins})`);
+      window.setTimeout(() => setActionError(null), 2400);
+      return;
+    }
+    if (!isAdmin) {
+      grantReward({ coins: -EXTRA_MOVES_COST });
+    }
+    setOutOfMovesPending(null);
+    engineRef.current?.addExtraMoves(5);
+  };
 
   const handleNextLevel = useCallback(async () => {
     const nextNum = levelConfig.level + 1;
@@ -426,46 +496,24 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
   const lowMoves = hud.movesLeft <= 5 && hud.phase === 'idle';
   const targetScore = Math.max(1200, levelConfig.moves * 110);
   const scorePct = Math.min(100, Math.round((hud.score / targetScore) * 100));
-  const earnedScoreStars = scorePct >= 100 ? 3 : scorePct >= 65 ? 2 : scorePct >= 30 ? 1 : 0;
-  const endDisplayStars = endReward?.won
+  const earnedScoreStars =
+    scorePct >= 100 ? 3 : scorePct >= 65 ? 2 : scorePct >= 30 ? 1 : 0;
+  const endDisplayStars = winReward
     ? Math.max(1, Math.min(3, earnedScoreStars || 2))
     : 0;
-  const companionSpeech = useMemo(() => {
-    if (endReward?.won) {
-      return companionHero.matchWinQuotes[
-        levelConfig.level % companionHero.matchWinQuotes.length
-      ];
-    }
-    if (lowMoves) {
-      return companionHero.matchLowMovesQuotes[
-        hud.movesLeft % companionHero.matchLowMovesQuotes.length
-      ];
-    }
-    if (hud.combo >= 2) {
-      return companionHero.matchComboQuotes[
-        hud.combo % companionHero.matchComboQuotes.length
-      ];
-    }
-    return companionHero.lobbyQuotes[0];
-  }, [
-    companionHero,
-    endReward?.won,
-    hud.combo,
-    hud.movesLeft,
-    levelConfig.level,
-    lowMoves,
-  ]);
 
   return (
-    <div className="aura-shell relative flex h-[100dvh] w-full select-none flex-col overflow-hidden">
-      {/* Luminous Starlight Sanctuary Backdrop */}
+    <div className="sn-nebula-bg relative flex h-[100dvh] w-full select-none flex-col overflow-hidden">
+      {/* Subtle Starfield Speckles */}
       <div
-        className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center opacity-40 blur-md"
-        style={{ backgroundImage: "url('/assets/rooms/living_room/base_v3_nebula.jpg')" }}
+        className="pointer-events-none absolute inset-0 opacity-65"
+        style={{
+          backgroundImage:
+            'radial-gradient(1.5px 1.5px at 14% 22%, #FFFFFF 100%, transparent), radial-gradient(1.5px 1.5px at 78% 12%, #C4B5FD 100%, transparent), radial-gradient(2px 2px at 42% 8%, #FDE68A 100%, transparent), radial-gradient(1.5px 1.5px at 88% 48%, #7DD3FC 100%, transparent), radial-gradient(1.5px 1.5px at 22% 86%, #FFFFFF 100%, transparent), radial-gradient(2px 2px at 66% 90%, #FDE68A 100%, transparent), radial-gradient(1px 1px at 56% 24%, #FFFFFF 100%, transparent)',
+        }}
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0C0720]/75 via-[#130C34]/60 to-[#090616]/90" />
 
-      {/* Content Shell (respects Telegram native header & fullscreen safe area) */}
+      {/* Content Shell */}
       <div
         style={{
           paddingTop: 'var(--app-safe-top)',
@@ -473,125 +521,145 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
         }}
         className="relative z-10 mx-auto flex h-full w-full max-w-[480px] flex-col justify-between px-3"
       >
-        {/* Top Match-3 HUD */}
+        {/* === TOP HEADER (Exact Photo 3 Architecture!) === */}
         <header className="space-y-2">
+          {/* Mini Row: Level Hex Badge Left | Pause Circle Right */}
           <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={handleRequestExit}
-              aria-label="Выйти на базу"
-              className="aura-card flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white transition-transform active:scale-90"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-
-            <div className="aura-card flex flex-1 items-center justify-between rounded-2xl px-3.5 py-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-black tracking-tight text-white">
-                    Уровень {hud.level}
-                  </span>
-                  {winStreak > 0 && (
-                    <span className="inline-flex items-center gap-0.5 rounded-full border border-orange-300/50 bg-orange-500/25 px-1.5 py-0.5 text-[9px] font-bold text-orange-200">
-                      <Flame className="h-2.5 w-2.5 fill-current" />
-                      ×{winStreak}
-                    </span>
-                  )}
-                  {levelConfig.difficulty !== 'normal' && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase ${
-                        levelConfig.difficulty === 'super_hard'
-                          ? 'bg-rose-500/25 text-rose-300'
-                          : 'bg-amber-500/25 text-[#F6D28B]'
-                      }`}
-                    >
-                      {levelConfig.difficulty === 'super_hard'
-                        ? 'Супер ×2⭐'
-                        : 'Сложный ×2⭐'}
-                    </span>
-                  )}
-                </div>
-                <p className="truncate text-[10px] font-medium text-[var(--aura-muted)]">
-                  {hud.title} · {hud.score.toLocaleString('ru-RU')} очк.
-                </p>
+            <div className="flex items-center gap-2">
+              <div className="sn-header-plaque py-1 px-4">
+                <span className="sn-gold-text text-xs font-black tracking-wide">
+                  УР. {hud.level}
+                </span>
               </div>
-
-              <div className="flex items-center gap-1 text-[11px] font-extrabold text-[#F6D28B]">
-                <img
-                  src="/assets/ui/icon_star.png"
-                  alt="Звёзды"
-                  className="h-4 w-4 object-contain"
-                />
-                <span>+{levelConfig.rewardStars}</span>
-              </div>
+              {winStreak > 0 && (
+                <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-300/60 bg-orange-500/35 px-2 py-0.5 text-[10px] font-black text-amber-100 shadow">
+                  <Flame className="h-3 w-3 fill-current" />×{winStreak}
+                </span>
+              )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.unlock();
-                setShowTutorial(true);
-              }}
-              aria-label="Правила и подсказки"
-              className="aura-card flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[#F6D28B] transition-transform active:scale-90"
-            >
-              <HelpCircle className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  setShowTutorial(true);
+                }}
+                aria-label="Подсказки"
+                className="sn-circle-btn sn-circle-teal h-9 w-9"
+              >
+                <HelpCircle className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.play('ui_click');
+                  setShowPauseModal(true);
+                }}
+                aria-label="Пауза"
+                className="sn-circle-btn sn-circle-blue h-9 w-9"
+              >
+                <Pause className="h-4 w-4 fill-current" />
+              </button>
+            </div>
           </div>
 
-          {/* Goals & Moves Strip */}
-          <div className="aura-card-gold flex items-center justify-between gap-2 rounded-3xl px-3.5 py-2.5">
-            <div className="flex flex-1 flex-wrap items-center gap-2">
-              {hud.goals.map((g) => {
-                const done = g.remaining === 0;
-                return (
-                  <div
-                    key={g.type}
-                    className={`flex items-center gap-1.5 rounded-2xl border px-2.5 py-1.5 transition-all ${
-                      done
-                        ? 'border-emerald-400/40 bg-emerald-500/20'
-                        : 'border-white/10 bg-black/35'
+          {/* Photo 3 Main HUD Banner: TARGET | Orbital MOVES Ring | 4 Crew Medallions */}
+          <div className="relative mt-2 pt-2">
+            <div className="sn-card-inset relative grid grid-cols-[1fr_76px_1fr] items-center gap-1.5 rounded-[18px] px-2 py-2">
+              {/* Left Wing: TARGET */}
+              <div className="relative flex items-center gap-1.5">
+                <span className="pointer-events-none absolute -top-4 left-1 rounded-full border border-[#E6BC61] bg-gradient-to-b from-[#1E5673] to-[#113149] px-2 py-[1px] text-[8px] font-black uppercase tracking-wider text-amber-200 shadow">
+                  Цели
+                </span>
+                <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                  {hud.goals.map((g) => {
+                    const done = g.remaining === 0;
+                    return (
+                      <div
+                        key={g.type}
+                        className={`flex flex-col items-center justify-center rounded-xl border px-1.5 py-0.5 ${
+                          done
+                            ? 'border-emerald-300/70 bg-emerald-500/25'
+                            : 'border-cyan-300/30 bg-[#081C30]/80'
+                        }`}
+                      >
+                        <img
+                          src={g.sprite}
+                          alt={g.label}
+                          className="h-6 w-6 object-contain drop-shadow"
+                        />
+                        {done ? (
+                          <Check className="h-3 w-3 text-emerald-300 stroke-[3]" />
+                        ) : (
+                          <span className="text-[10px] font-black leading-tight text-white">
+                            ×{g.remaining}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Center Spacer for Protruding Orbital Moves Ring */}
+              <div className="relative h-12" />
+
+              {/* Protruding Golden Orbital MOVES Ring */}
+              <div
+                className={`sn-orbital-moves pointer-events-none absolute left-1/2 top-1/2 z-10 h-[78px] w-[78px] -translate-x-1/2 -translate-y-1/2 ${
+                  lowMoves ? 'animate-pulse ring-2 ring-rose-400' : ''
+                }`}
+              >
+                <span className="pointer-events-none absolute -top-1.5 h-2.5 w-2.5 rotate-45 border border-[#FFF2B2] bg-[#38E0F0] shadow-[0_0_6px_#38E0F0]" />
+                <span className="pointer-events-none absolute -bottom-1.5 h-2.5 w-2.5 rotate-45 border border-[#FFF2B2] bg-[#38E0F0] shadow-[0_0_6px_#38E0F0]" />
+                <span className="text-[8.5px] font-black uppercase tracking-wider text-amber-200">
+                  Ходы
+                </span>
+                <span
+                  className={`text-[28px] font-black leading-none ${
+                    lowMoves ? 'text-rose-300' : 'sn-gold-text'
+                  }`}
+                >
+                  {hud.movesLeft}
+                </span>
+              </div>
+
+              {/* Right Wing: 4 Gold-Framed Crew Medallions (Photo 1 Row 5!) */}
+              <div className="flex items-center justify-end -space-x-1.5">
+                {CREW_MEDALLIONS.map((m, idx) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.unlock();
+                      soundEngine.play('ui_click');
+                      setSelectedCrewIdx(idx);
+                      setCrewToast(`${m.name}: ${m.quote}`);
+                      window.setTimeout(() => setCrewToast(null), 2800);
+                    }}
+                    aria-label={m.name}
+                    className={`relative h-9 w-9 shrink-0 rounded-full transition-transform active:scale-90 ${
+                      selectedCrewIdx === idx ? 'z-10 scale-105' : ''
                     }`}
                   >
                     <img
-                      src={g.sprite}
-                      alt={g.label}
-                      className="h-6 w-6 object-contain drop-shadow"
+                      src={m.img}
+                      alt={m.name}
+                      className="h-full w-full object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.75)]"
                     />
-                    {done ? (
-                      <Check className="h-4 w-4 text-emerald-300" />
-                    ) : (
-                      <span className="text-xs font-black text-white">
-                        {g.remaining}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Moves Counter */}
-            <div
-              className={`flex shrink-0 flex-col items-center justify-center rounded-2xl border px-3.5 py-1.5 transition-colors ${
-                lowMoves
-                  ? 'animate-pulse border-rose-400/60 bg-rose-500/25 text-rose-200'
-                  : 'border-[#F6D28B]/40 bg-black/45 text-white'
-              }`}
-            >
-              <span className="text-[9px] font-bold uppercase tracking-wider opacity-75">
-                Ходы
-              </span>
-              <span className="text-xl font-black leading-none">
-                {hud.movesLeft}
-              </span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* 3-Star Glowing Score Progress Bar (Image 1 Style!) */}
-          <div className="relative mx-1 flex items-center gap-2 pt-0.5">
-            <div className="relative h-2.5 flex-1 rounded-full bg-black/55 shadow-inner">
+          {/* Slim 3-Star Glowing Score Bar */}
+          <div className="relative mx-2 flex items-center gap-2 pt-0.5">
+            <div className="relative h-2 flex-1 rounded-full border border-[#E6BC61]/45 bg-[#081A2E]/90 shadow-inner">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-sky-400 via-violet-400 to-amber-300 shadow-[0_0_10px_rgba(56,189,248,0.65)] transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-300 to-amber-300 shadow-[0_0_8px_rgba(56,224,240,0.65)] transition-all duration-300"
                 style={{ width: `${Math.max(4, scorePct)}%` }}
               />
               {(
@@ -604,64 +672,59 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
                 <Star
                   key={i}
                   style={{ left: `${m.pct}%` }}
-                  className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 transition-transform duration-300 ${
+                  className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 transition-transform ${
                     m.lit
-                      ? 'scale-110 fill-amber-300 text-amber-100 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]'
-                      : 'fill-[#2A1D4D] text-violet-300/45'
+                      ? 'scale-110 fill-amber-300 text-yellow-100 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]'
+                      : 'fill-[#132944] text-[#5B7694]'
                   }`}
                 />
               ))}
             </div>
+            <span className="shrink-0 text-[10px] font-black text-amber-200">
+              {hud.score.toLocaleString('ru-RU')}
+            </span>
           </div>
         </header>
 
-        {/* Active Tool / Shuffle / Companion Helper Strip */}
-        <div className="my-1 flex min-h-[34px] items-center justify-center">
+        {/* Active Tool / Banner / Crew Quote Strip */}
+        <div className="my-1 flex min-h-[28px] items-center justify-center">
           {actionError ? (
-            <div className="rounded-full border border-rose-400/40 bg-rose-500/20 px-3 py-1 text-[11px] font-bold text-rose-200 backdrop-blur-md">
+            <div className="rounded-full border border-rose-300/60 bg-rose-600/35 px-3 py-0.5 text-[10.5px] font-bold text-rose-100 backdrop-blur-md">
               {actionError}
             </div>
           ) : activeToolMeta ? (
-            <div className="flex items-center gap-2 rounded-full border border-[#F6D28B]/45 bg-[#2A1D45]/90 px-3 py-1 text-[11px] font-bold text-[#F6D28B] backdrop-blur-md">
+            <div className="flex items-center gap-2 rounded-full border border-amber-300/60 bg-[#12334C]/92 px-3 py-0.5 text-[10.5px] font-bold text-amber-100 backdrop-blur-md">
               <span>{activeToolMeta.hint}</span>
               <button
                 type="button"
                 onClick={() => engineRef.current?.setActiveTool(null)}
-                className="rounded-full bg-white/10 p-0.5 text-white"
+                className="rounded-full bg-white/15 p-0.5 text-white"
               >
                 <X className="h-3 w-3" />
               </button>
             </div>
           ) : hud.bannerText ? (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F6D28B]/45 bg-[#F6D28B]/20 px-3.5 py-1 text-[11px] font-extrabold text-[#F6D28B] backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5" />
+            <div className="inline-flex items-center gap-1 rounded-full border border-amber-300/65 bg-amber-500/25 px-3 py-0.5 text-[10.5px] font-black text-amber-100 backdrop-blur-md">
+              <Sparkles className="h-3 w-3" />
               <span>{hud.bannerText}</span>
             </div>
-          ) : (
-            <div className="flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 backdrop-blur-md">
-              {companionHero.avatar && (
-                <img
-                  src={companionHero.avatar}
-                  alt={companionHero.name}
-                  className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-[#F6D28B]/60"
-                />
-              )}
-              <span className="truncate text-[10px] font-bold text-white/90">
-                <strong style={{ color: companionHero.accentHex }}>
-                  {companionHero.name}:
-                </strong>{' '}
-                {companionSpeech}
-              </span>
+          ) : crewToast ? (
+            <div className="max-w-full truncate rounded-full border border-cyan-300/40 bg-[#0D2842]/88 px-3 py-0.5 text-[10px] font-bold text-cyan-100 backdrop-blur-md">
+              {crewToast}
             </div>
-          )}
+          ) : null}
         </div>
 
-        {/* Central 60 FPS Canvas Board */}
+        {/* === CENTRAL 60 FPS BOARD IN PHOTO 3 GOLD-TEAL FILIGREE FRAME === */}
         <div
           ref={containerRef}
           className="relative flex min-h-0 flex-1 items-center justify-center"
         >
-          <div className="aura-card relative flex items-center justify-center rounded-[28px] p-1.5">
+          <div className="sn-board-frame relative flex items-center justify-center p-1.5">
+            <CornerDiamond className="-left-2 -top-2" color="#38E0F0" />
+            <CornerDiamond className="-right-2 -top-2" color="#38E0F0" />
+            <CornerDiamond className="-bottom-2 -left-2" color="#38E0F0" />
+            <CornerDiamond className="-bottom-2 -right-2" color="#38E0F0" />
             <canvas
               ref={canvasRef}
               onPointerDown={handlePointerDown}
@@ -669,221 +732,365 @@ export const Match3Screen: React.FC<Match3ScreenProps> = ({
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerCancel}
               style={{ touchAction: 'none' }}
-              className="block cursor-pointer rounded-[22px]"
+              className="block cursor-pointer rounded-[16px]"
             />
           </div>
         </div>
 
-        {/* Bottom In-Game Boosters Dock */}
-        <footer className="mt-2 grid grid-cols-3 gap-2">
-          {BOOSTER_BUTTONS.map(({ id, label, iconSrc }) => {
-            const count = profile.boosters_json[id] ?? 0;
-            const isSelected = hud.activeTool === id;
-            const usable = count > 0 || isAdmin;
+        {/* === BOTTOM BOOSTER DOCK (Exact Photo 3 Medallions + Settings Gear!) === */}
+        <footer className="mt-2 flex items-center justify-between gap-2.5 px-1">
+          <div className="sn-card-inset flex flex-1 items-center justify-around rounded-[22px] px-2 py-1.5">
+            {BOOSTER_BUTTONS.map(({ id, label, iconSrc }) => {
+              const count = profile.boosters_json[id] ?? 0;
+              const isSelected = hud.activeTool === id;
+              const usable = count > 0 || isAdmin;
 
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => handleBoosterClick(id)}
-                className={`playrix-square-btn relative flex items-center justify-center gap-1.5 px-2.5 py-2.5 text-xs font-semibold ${
-                  isSelected
-                    ? 'border-violet-300/80 text-white shadow-[0_0_20px_rgba(167,139,250,0.55)]'
-                    : usable
-                    ? 'text-white'
-                    : 'opacity-50 text-violet-200/70'
-                }`}
-              >
-                <img
-                  src={iconSrc}
-                  alt={label}
-                  className="h-6 w-6 shrink-0 object-contain drop-shadow"
-                />
-                <span className="truncate">{label}</span>
-                <span className="rounded-full bg-black/45 px-1.5 py-0.5 text-[10px] font-black text-[#F6D28B]">
-                  {count > 0 ? count : isAdmin ? '∞' : '0'}
-                </span>
-              </button>
-            );
-          })}
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleBoosterClick(id)}
+                  aria-label={label}
+                  className={`relative flex h-[54px] w-[54px] items-center justify-center rounded-full border-2 transition-transform active:scale-90 ${
+                    isSelected
+                      ? 'border-cyan-200 bg-gradient-to-b from-cyan-500/65 to-blue-800/80 shadow-[0_0_20px_rgba(56,224,240,0.85)]'
+                      : usable
+                      ? 'border-[#E6BC61] bg-gradient-to-b from-[#1F5678] to-[#0C2640] shadow-[0_4px_10px_rgba(0,0,0,0.65)]'
+                      : 'border-[#E6BC61]/40 bg-[#0D2138]/70 opacity-60'
+                  }`}
+                >
+                  <img
+                    src={iconSrc}
+                    alt={label}
+                    className="h-9 w-9 object-contain drop-shadow"
+                  />
+                  <span className="absolute -bottom-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-[#FFF2B2] bg-gradient-to-b from-[#F5B632] to-[#B96E08] px-1 text-[9.5px] font-black text-white shadow">
+                    ×{count > 0 ? count : isAdmin ? '∞' : '0'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.play('ui_click');
+              setShowPauseModal(true);
+            }}
+            aria-label="Меню уровня"
+            className="sn-circle-btn sn-circle-teal h-12 w-12 shrink-0"
+          >
+            <img
+              src="/assets/ui/icon_settings.png"
+              alt="Настройки"
+              className="h-8 w-8 object-contain"
+            />
+          </button>
         </footer>
       </div>
 
-      {/* Win / Loss Modal with Radiant 3-Star Victory / Defeat Ribbon */}
-      {endReward && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/78 p-5 backdrop-blur-md">
-          <div className="aura-card-gold relative w-full max-w-[360px] space-y-4 overflow-visible rounded-[30px] px-5 pb-6 pt-12 text-center">
-            {/* Radiant Star Burst Behind Ribbon */}
-            {endReward.won && (
-              <div className="star-ray-burst pointer-events-none absolute left-1/2 top-0 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full" />
-            )}
+      {/* === PAUSE / SETTINGS OVERLAY === */}
+      {showPauseModal && (
+        <div
+          onClick={() => setShowPauseModal(false)}
+          className="fixed inset-0 z-30 flex items-center justify-center bg-[#05081A]/75 px-4 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="sn-window relative w-full max-w-[330px] space-y-4 px-5 pb-5 pt-8 text-center"
+          >
+            <CornerDiamond className="-left-2 -top-2" color="#38E0F0" />
+            <CornerDiamond className="-right-2 -top-2" color="#38E0F0" />
+            <CornerDiamond className="-bottom-2 -left-2" color="#E5B95C" />
+            <CornerDiamond className="-bottom-2 -right-2" color="#E5B95C" />
 
-            {/* Floating 3-Star Header Crown + Victory / Defeat Ribbon */}
-            <div className="absolute -top-11 inset-x-0 flex flex-col items-center">
-              <div className="flex items-end justify-center gap-1.5">
-                {[1, 2, 3].map((n) => {
-                  const lit = endDisplayStars >= n;
-                  const isCenter = n === 2;
-                  return (
-                    <Star
-                      key={n}
-                      className={`${
-                        isCenter ? 'h-12 w-12 -mb-0.5' : 'h-9 w-9'
-                      } transition-all duration-500 ${
-                        lit
-                          ? 'fill-amber-300 text-yellow-100 drop-shadow-[0_0_16px_rgba(251,191,36,0.95)]'
-                          : 'fill-[#2B1F4A] text-[#5B4782] opacity-85'
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-              <div className={endReward.won ? 'victory-ribbon -mt-2' : 'defeat-ribbon -mt-2'}>
-                <span className="text-lg font-black uppercase tracking-wide">
-                  {endReward.won ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ'}
+            <div className="pointer-events-none absolute -top-5 inset-x-0 flex justify-center">
+              <div className="sn-header-plaque">
+                <span className="sn-gold-text text-sm font-black uppercase">
+                  ПАУЗА
                 </span>
               </div>
             </div>
 
-            <div className="relative pt-3">
-              <p className="text-xs font-semibold text-violet-100/85">
-                {endReward.won
-                  ? `Уровень ${levelConfig.level} пройден · ${endReward.score.toLocaleString('ru-RU')} очк.`
-                  : `Ходы закончились · Жизней в запасе: ${profile.lives}/5`}
-              </p>
+            <button
+              type="button"
+              onClick={() => setShowPauseModal(false)}
+              className="sn-circle-btn sn-circle-red absolute -right-2.5 -top-3 h-9 w-9"
+            >
+              <X className="h-4 w-4 stroke-[3]" />
+            </button>
+
+            {/* Quick Audio Sliders */}
+            <div className="sn-card-inset space-y-2.5 rounded-2xl p-3 text-left">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1.5 text-cyan-100">
+                    <img src="/assets/ui/icon_sound.png" alt="Звук" className="h-4 w-4 object-contain" />
+                    Эффекты
+                  </span>
+                  <span className="text-amber-200">{sfxVol}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={sfxVol}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setSfxVol(v);
+                    soundEngine.setSfxVolume(v / 100);
+                  }}
+                  className="game-slider"
+                />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-bold">
+                  <span className="text-cyan-100">Музыка</span>
+                  <span className="text-amber-200">{musicVol}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={musicVol}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setMusicVol(v);
+                    soundEngine.setMusicVolume(v / 100);
+                  }}
+                  className="game-slider"
+                />
+              </div>
             </div>
 
-            {endReward.won && (
-              <div className="relative space-y-2.5">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-2xl border border-violet-300/25 bg-white/5 p-3">
-                    <div className="flex items-center justify-center gap-1.5 text-lg font-black text-amber-200">
-                      <img
-                        src="/assets/ui/icon_star.png"
-                        alt="Звёзды"
-                        className="h-5 w-5 object-contain"
-                      />
-                      <span>+{endReward.starsEarned}</span>
-                    </div>
-                    <p className="mt-0.5 text-[10px] font-semibold text-violet-200/70">
-                      Звёзды энергии
-                    </p>
-                  </div>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setShowPauseModal(false)}
+                className="sn-btn-green flex h-11 w-full items-center justify-center gap-2 text-sm uppercase"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                Продолжить
+              </button>
+              <button
+                type="button"
+                onClick={() => void finalizeLossAndRetry()}
+                className="sn-btn-blue flex h-11 w-full items-center justify-center gap-2 text-sm uppercase"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Заново
+              </button>
+              <button
+                type="button"
+                onClick={() => void finalizeLossAndExit()}
+                className="sn-btn-red flex h-10 w-full items-center justify-center gap-2 text-xs uppercase"
+              >
+                В Святилище
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-                  <div className="rounded-2xl border border-violet-300/25 bg-white/5 p-3">
-                    <div className="flex items-center justify-center gap-1.5 text-lg font-black text-amber-200">
-                      <img
-                        src="/assets/ui/icon_coin.png"
-                        alt="Монеты"
-                        className="h-5 w-5 object-contain"
-                      />
-                      <span>+{endReward.coinsEarned}</span>
-                    </div>
-                    <p className="mt-0.5 text-[10px] font-semibold text-violet-200/70">
-                      Монеты
-                    </p>
-                  </div>
+      {/* === PHOTO 4 WINDOW 1: VICTORY! (Keks Celebration + Gold Ribbon!) === */}
+      {winReward && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#05081A]/80 px-4 backdrop-blur-md">
+          <div className="sn-window relative w-full max-w-[350px] space-y-3.5 px-5 pb-5 pt-11 text-center">
+            <CornerDiamond className="-left-2 -top-2" color="#FACC15" />
+            <CornerDiamond className="-right-2 -top-2" color="#FACC15" />
+            <CornerDiamond className="-bottom-2 -left-2" color="#38E0F0" />
+            <CornerDiamond className="-bottom-2 -right-2" color="#38E0F0" />
+
+            {/* Radiant Star Burst */}
+            <div className="star-ray-burst pointer-events-none absolute left-1/2 top-0 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full" />
+
+            {/* Floating 3 Golden Stars + Ribbon */}
+            <div className="pointer-events-none absolute -top-12 inset-x-0 flex flex-col items-center">
+              <div className="flex items-end justify-center gap-1.5">
+                {[1, 2, 3].map((n) => (
+                  <Star
+                    key={n}
+                    className={`${n === 2 ? 'h-12 w-12' : 'h-9 w-9'} ${
+                      endDisplayStars >= n
+                        ? 'fill-amber-300 text-yellow-100 drop-shadow-[0_0_14px_rgba(251,191,36,0.95)]'
+                        : 'fill-[#1F2D4A] text-[#5B7694]'
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="sn-victory-ribbon -mt-2">
+                <span className="text-lg font-black uppercase tracking-wide">
+                  ПОБЕДА!
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onExitToLobby}
+              aria-label="Закрыть"
+              className="sn-circle-btn sn-circle-blue absolute -right-2.5 -top-3 z-30 h-9 w-9"
+            >
+              <X className="h-4 w-4 stroke-[3]" />
+            </button>
+
+            {/* Joyful Keks Mascot */}
+            <img
+              src="/assets/characters/keks_celebrate.png"
+              alt="Кекс радуется победе"
+              className="hero-podium-float relative mx-auto h-32 w-32 object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.65)]"
+            />
+
+            {/* Score Plaque */}
+            <div className="sn-header-plaque mx-auto py-1.5 px-6">
+              <span className="sn-gold-text text-sm font-black tracking-wide">
+                СЧЁТ: {winReward.score.toLocaleString('ru-RU')}
+              </span>
+            </div>
+
+            {/* Rewards Inset Box */}
+            <div className="sn-card-inset space-y-2 rounded-2xl p-3">
+              <p className="text-[10px] font-black uppercase tracking-widest text-amber-200/90">
+                Награды
+              </p>
+              <div className="flex items-center justify-center gap-6">
+                <div className="flex flex-col items-center">
+                  <img src="/assets/ui/icon_coin.png" alt="Монеты" className="h-10 w-10 object-contain drop-shadow" />
+                  <span className="mt-0.5 text-sm font-black text-amber-200">
+                    +{winReward.coinsEarned}
+                  </span>
                 </div>
-
-                {/* Live Retention Hook: Win Streak + Chest + STAR PASS XP */}
-                <div className="space-y-1.5 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-left">
-                  <div className="flex items-center justify-between text-[11px] font-bold">
-                    <span className="inline-flex items-center gap-1 text-emerald-200">
-                      <Trophy className="h-3.5 w-3.5" />
-                      Сундук побед: {Math.min(3, chestWins)}/3
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 text-orange-200">
-                      <Flame className="h-3 w-3 fill-current" />
-                      Серия ×{winStreak}
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-violet-400 transition-all duration-500"
-                      style={{ width: `${Math.min(100, (chestWins / 3) * 100)}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between pt-0.5 text-[9.5px] font-semibold text-amber-200/95">
-                    <span className="inline-flex items-center gap-1">
-                      <Crown className="h-3 w-3 fill-amber-300 text-amber-300" />
-                      +1 опыт STAR PASS
-                    </span>
-                    <span className="text-violet-100/70">
-                      {chestWins >= 3 ? 'Сундук готов!' : 'Бустеры на старте'}
-                    </span>
-                  </div>
+                <div className="flex flex-col items-center">
+                  <img src="/assets/ui/icon_star.png" alt="Звёзды" className="h-10 w-10 object-contain drop-shadow" />
+                  <span className="mt-0.5 text-sm font-black text-violet-200">
+                    +{winReward.starsEarned}
+                  </span>
                 </div>
               </div>
-            )}
 
-            <div className="space-y-2.5 pt-1">
-              {endReward.won ? (
-                <button
-                  type="button"
-                  onClick={() => void handleNextLevel()}
-                  className="playrix-btn-violet flex h-[52px] w-full items-center justify-center gap-2 px-5 text-sm font-bold"
-                >
-                  <Play className="h-4 w-4 fill-current" />
-                  <span>Уровень {levelConfig.level + 1}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void handleRetry()}
-                  className="playrix-btn-amber flex h-[52px] w-full items-center justify-center gap-2 px-5 text-sm font-bold"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  <span>Попробовать снова</span>
-                </button>
-              )}
+              <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 text-emerald-300">
+                  <Trophy className="h-3.5 w-3.5" />
+                  Сундук: {Math.min(3, chestWins)}/3
+                </span>
+                <span className="inline-flex items-center gap-1 text-amber-200">
+                  <Crown className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
+                  +1 STAR PASS
+                </span>
+              </div>
+            </div>
 
+            <div className="space-y-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => void handleNextLevel()}
+                className="sn-btn-green flex h-12 w-full items-center justify-center gap-2 text-base uppercase"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                Далее · Ур. {levelConfig.level + 1}
+              </button>
               <button
                 type="button"
                 onClick={onExitToLobby}
-                className="neo-btn-glass flex h-[48px] w-full items-center justify-center gap-2 px-5 text-xs font-semibold text-white"
+                className="sn-btn-blue flex h-10 w-full items-center justify-center gap-2 text-xs uppercase"
               >
-                <img
-                  src="/assets/ui/icon_rooms.png"
-                  alt="На базу"
-                  className="h-5 w-5 object-contain"
-                />
-                <span>В Святилище</span>
+                В Святилище
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Quit Confirmation Modal */}
-      {showQuitConfirm && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-5 backdrop-blur-md">
-          <div className="aura-card w-full max-w-[340px] space-y-4 rounded-[28px] p-5 text-center">
-            <h3 className="text-lg font-black text-white">Выйти из уровня?</h3>
-            <p className="text-xs leading-relaxed text-[var(--aura-muted)]">
-              {isAdmin
-                ? 'Текущий прогресс уровня будет сброшен.'
-                : 'Вы уже начали партию — выход спишет 1 жизнь.'}
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
+      {/* === PHOTO 4 WINDOW 2: OUT OF MOVES! (+5 Moves for 95 coins!) === */}
+      {outOfMovesPending && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#05081A]/80 px-4 backdrop-blur-md">
+          <div className="sn-window relative w-full max-w-[350px] space-y-4 px-5 pb-5 pt-10 text-center">
+            <CornerDiamond className="-left-2 -top-2" color="#C084FC" />
+            <CornerDiamond className="-right-2 -top-2" color="#C084FC" />
+            <CornerDiamond className="-bottom-2 -left-2" color="#E5B95C" />
+            <CornerDiamond className="-bottom-2 -right-2" color="#E5B95C" />
+
+            <div className="pointer-events-none absolute -top-5 inset-x-0 flex justify-center">
+              <div className="sn-header-plaque-crimson">
+                <span className="sn-gold-text text-sm font-black uppercase tracking-wide">
+                  ХОДЫ ЗАКОНЧИЛИСЬ!
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void finalizeLossAndExit()}
+              aria-label="Выйти"
+              className="sn-circle-btn sn-circle-red absolute -right-2.5 -top-3 z-30 h-9 w-9"
+            >
+              <X className="h-4 w-4 stroke-[3]" />
+            </button>
+
+            <img
+              src="/assets/ui/icon_broken_heart.png"
+              alt="Закончились ходы"
+              className="mx-auto h-28 w-28 object-contain drop-shadow-[0_10px_22px_rgba(244,63,94,0.45)]"
+            />
+
+            <div className="space-y-1">
+              <p className="text-sm font-extrabold text-white">
+                +5 ходов спасут уровень!
+              </p>
+              <p className="text-[11px] font-medium text-cyan-100/75">
+                Ваш баланс: <strong className="text-amber-200">{profile.coins}</strong> монет
+              </p>
+            </div>
+
+            {/* Decorative Row of 3 Power-Up Icons */}
+            <div className="flex items-center justify-center gap-4">
+              <img src="/assets/match3/star_gem_gold.png" alt="Звезда" className="h-10 w-10 object-contain drop-shadow" />
+              <img src="/assets/match3/star_booster_rocket.png" alt="Ракета" className="h-11 w-11 object-contain drop-shadow" />
+              <img src="/assets/ui/icon_hammer.png" alt="Молоток" className="h-10 w-10 object-contain drop-shadow" />
+            </div>
+
+            {actionError && (
+              <p className="rounded-xl border border-rose-300/45 bg-rose-500/20 px-3 py-1.5 text-[11px] font-bold text-rose-100">
+                {actionError}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={() => setShowQuitConfirm(false)}
-                className="playrix-btn-violet h-[46px] px-4 text-xs font-bold"
+                onClick={handleBuyExtraMoves}
+                className="sn-btn-gold flex h-12 flex-col items-center justify-center leading-tight"
               >
-                Играть
+                <span className="text-xs font-black uppercase">+5 ходов</span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-black">
+                  <img src="/assets/ui/icon_coin.png" alt="М" className="h-3.5 w-3.5 object-contain" />
+                  {isAdmin ? 'ADMIN' : EXTRA_MOVES_COST}
+                </span>
               </button>
+
               <button
                 type="button"
-                onClick={() => void handleConfirmAbandon()}
-                className="playrix-btn-red h-[46px] text-xs font-semibold"
+                onClick={() => void finalizeLossAndRetry()}
+                className="sn-btn-red flex h-12 items-center justify-center gap-1.5 text-xs uppercase"
               >
-                Выйти
+                <RotateCcw className="h-3.5 w-3.5" />
+                Заново
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => void finalizeLossAndExit()}
+              className="text-[11px] font-bold text-cyan-200/80 underline-offset-2 hover:underline"
+            >
+              Выйти в Святилище
+            </button>
           </div>
         </div>
       )}
-      {/* Tutorial Modal */}
+
       {showTutorial && <Match3TutorialModal onClose={dismissTutorial} />}
     </div>
   );

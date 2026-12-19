@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Check, Gift, Sparkles } from 'lucide-react';
-import { GameButton, GameModalFrame } from './ui/GamePrimitives';
+import { Check, Sparkles } from 'lucide-react';
+import { GameModalFrame } from './ui/GamePrimitives';
 import {
   canClaimDaily,
   DAILY_REWARDS,
@@ -68,7 +68,6 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
 
     const winnerIdx = Math.floor(Math.random() * SPIN_SEGMENTS.length);
     const segment = SPIN_SEGMENTS[winnerIdx];
-    // Align chosen segment center under top pointer (0 deg)
     const targetMod = 360 - (winnerIdx * segAngle + segAngle / 2);
     const baseNext = wheelAngle + 360 * 5;
     const aligned = baseNext + ((targetMod - (baseNext % 360) + 360) % 360);
@@ -84,30 +83,30 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
 
   return (
     <GameModalFrame
-      title="Подарки и Спин"
+      title="ЕЖЕДНЕВНЫЕ НАГРАДЫ"
       subtitle="Заходи каждый день и крути Энерго-Спин"
-      accent="emerald"
+      accent="amber"
       onClose={onClose}
     >
-      <div className="space-y-4">
-        {/* Glass Tab Switcher */}
-        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1">
+      <div className="space-y-3.5">
+        {/* Ornate Tab Switcher */}
+        <div className="sn-card-inset grid grid-cols-2 gap-1 rounded-2xl p-1">
           <button
             type="button"
             onClick={() => {
               soundEngine.play('ui_click');
               setTab('daily');
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition-all ${
+            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-all ${
               tab === 'daily'
-                ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow-[0_6px_16px_-4px_rgba(124,58,237,0.75)]'
-                : 'text-violet-200/70 hover:text-white'
+                ? 'sn-btn-gold rounded-xl py-2'
+                : 'text-cyan-100/75 hover:text-white'
             }`}
           >
-            <Gift className="h-3.5 w-3.5" />
+            <img src="/assets/ui/icon_gift.png" alt="7 дней" className="h-4 w-4 object-contain" />
             <span>7 дней</span>
             {dailyReady && (
-              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" />
+              <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_8px_#34D399]" />
             )}
           </button>
 
@@ -117,16 +116,16 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
               soundEngine.play('ui_click');
               setTab('spin');
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition-all ${
+            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-all ${
               tab === 'spin'
-                ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow-[0_6px_16px_-4px_rgba(124,58,237,0.75)]'
-                : 'text-violet-200/70 hover:text-white'
+                ? 'sn-btn-cyan rounded-xl py-2'
+                : 'text-cyan-100/75 hover:text-white'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>Энерго-Спин</span>
             {retention.freeSpins > 0 && (
-              <span className="rounded-full bg-emerald-500/30 px-1.5 text-[10px] font-bold text-emerald-200">
+              <span className="rounded-full bg-emerald-400 px-1.5 text-[10px] font-black text-[#052e16]">
                 {retention.freeSpins}
               </span>
             )}
@@ -134,42 +133,48 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
         </div>
 
         {toast && (
-          <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-center text-xs font-bold text-emerald-200">
+          <div className="rounded-2xl border border-emerald-300/55 bg-emerald-500/20 px-4 py-2 text-center text-xs font-bold text-emerald-100">
             {toast}
           </div>
         )}
 
+        {/* === PHOTO 4 WINDOW 3: 3x2 Grid + Wide Day 7 Chest + Gold CLAIM === */}
         {tab === 'daily' && (
           <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
               {DAILY_REWARDS.slice(0, 6).map((slot, idx) => {
-                const isClaimed = idx < currentDay || (idx === currentDay && !dailyReady);
+                const isClaimed =
+                  idx < currentDay || (idx === currentDay && !dailyReady);
                 const isToday = idx === currentDay && dailyReady;
 
                 return (
                   <div
                     key={slot.day}
-                    className={`playrix-card-inset relative flex flex-col items-center gap-1.5 rounded-[20px] p-3 text-center transition-all ${
+                    className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 px-2 py-3 text-center transition-all ${
                       isToday
-                        ? 'border-emerald-400/80 shadow-[0_0_24px_rgba(52,211,153,0.4)] ring-1 ring-emerald-300/60'
+                        ? 'border-[#FFE684] bg-gradient-to-b from-[#664B22]/90 via-[#383359]/92 to-[#1D3554]/92 shadow-[0_0_24px_rgba(250,204,21,0.55),inset_0_0_16px_rgba(253,224,71,0.28)]'
                         : isClaimed
-                        ? 'opacity-55'
-                        : ''
+                        ? 'border-[#E5B95C]/35 bg-[#122640]/70 opacity-60'
+                        : 'border-[#E5B95C]/55 bg-gradient-to-b from-[#1E3B5C]/90 to-[#112440]/94'
                     }`}
                   >
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-violet-200/70">
-                      День {slot.day}
+                    <span
+                      className={`text-[9.5px] font-black uppercase tracking-wider ${
+                        isToday ? 'text-amber-200' : 'text-cyan-100/80'
+                      }`}
+                    >
+                      ДЕНЬ {slot.day}
                     </span>
                     <img
                       src={slot.icon}
                       alt={slot.title}
-                      className="h-10 w-10 object-contain drop-shadow"
+                      className="h-11 w-11 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.55)]"
                     />
-                    <span className="text-[10.5px] font-bold leading-tight text-white">
+                    <span className="line-clamp-1 text-[10px] font-extrabold text-white">
                       {slot.title}
                     </span>
                     {isClaimed && (
-                      <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white">
+                      <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white shadow">
                         <Check className="h-3 w-3 stroke-[3]" />
                       </span>
                     )}
@@ -178,65 +183,54 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
               })}
             </div>
 
-            {/* Day 7 Grand Prize Card */}
+            {/* Wide Centered Day 7 Grand Chest Card */}
             {(() => {
               const grand = DAILY_REWARDS[6];
               const isToday = currentDay === 6 && dailyReady;
               return (
                 <div
-                  className={`relative flex items-center gap-3.5 overflow-hidden rounded-[24px] border p-4 ${
+                  className={`relative mx-auto flex w-full max-w-[240px] flex-col items-center gap-1 rounded-2xl border-2 px-4 py-3 text-center ${
                     isToday
-                      ? 'border-amber-300/80 bg-gradient-to-r from-[#3B2172] via-[#2A1B5C] to-[#4A2545] shadow-[0_0_30px_rgba(251,191,36,0.35)]'
-                      : 'border-amber-300/25 bg-gradient-to-r from-[#2D1C57]/85 to-[#1E1642]/90'
+                      ? 'border-[#FFE684] bg-gradient-to-b from-[#664B22] to-[#1D3554] shadow-[0_0_28px_rgba(250,204,21,0.6)]'
+                      : 'border-[#E5B95C]/75 bg-gradient-to-b from-[#1F3F64]/95 to-[#122642]/95'
                   }`}
                 >
+                  <span className="text-[10px] font-black uppercase tracking-widest text-amber-200">
+                    ДЕНЬ 7 · {grand.badge}
+                  </span>
                   <img
                     src={grand.icon}
                     alt={grand.title}
-                    className="hero-podium-float h-14 w-14 shrink-0 object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.55)]"
+                    className="hero-podium-float h-16 w-16 object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)]"
                   />
-                  <div className="min-w-0 flex-1">
-                    <span className="inline-flex rounded-full bg-amber-400/20 px-2 py-0.5 text-[9px] font-bold uppercase text-amber-200 ring-1 ring-amber-300/40">
-                      День 7 · {grand.badge}
-                    </span>
-                    <p className="mt-1 text-sm font-bold text-white">
-                      {grand.title}
-                    </p>
-                  </div>
+                  <p className="text-[10.5px] font-bold text-white">
+                    {grand.title}
+                  </p>
                 </div>
               );
             })()}
 
-            <GameButton
+            <button
               type="button"
-              variant={dailyReady ? 'green' : 'glass'}
               disabled={!dailyReady}
               onClick={handleClaim}
-              className="flex h-12 w-full items-center justify-center gap-2 text-sm font-bold disabled:opacity-60"
+              className="sn-btn-gold flex h-12 w-full items-center justify-center gap-2 text-base uppercase disabled:opacity-55"
             >
-              <Gift className="h-4 w-4" />
-              <span>
-                {dailyReady
-                  ? `Забрать подарок Дня ${currentDay + 1}`
-                  : 'Подарок получен · Возвращайся завтра'}
-              </span>
-            </GameButton>
+              {dailyReady
+                ? 'ЗАБРАТЬ'
+                : 'Получено · Возвращайся завтра'}
+            </button>
           </div>
         )}
 
         {tab === 'spin' && (
           <div className="flex flex-col items-center gap-4 pt-1">
-            {/* Cosmic Fortune Wheel */}
-            <div className="relative flex h-[236px] w-[236px] items-center justify-center">
-              {/* Pointer triangle */}
+            <div className="relative flex h-[230px] w-[230px] items-center justify-center">
               <div className="pointer-events-none absolute -top-2 z-20 h-0 w-0 border-x-[10px] border-t-[16px] border-x-transparent border-t-amber-300 drop-shadow-[0_0_10px_rgba(251,191,36,0.9)]" />
-
-              {/* Outer glowing ring */}
-              <div className="absolute inset-0 rounded-full border-2 border-violet-300/50 shadow-[0_0_40px_rgba(139,92,246,0.45)]" />
-
+              <div className="absolute inset-0 rounded-full border-2 border-[#E5B95C] shadow-[0_0_32px_rgba(56,224,240,0.4)]" />
               <svg
                 viewBox="0 0 220 220"
-                className="h-[224px] w-[224px] rounded-full"
+                className="h-[220px] w-[220px] rounded-full"
                 style={{
                   transform: `rotate(${wheelAngle}deg)`,
                   transition: spinning
@@ -256,7 +250,7 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
                       <path
                         d={describeArcPath(110, 110, 108, start, end)}
                         fill={seg.color}
-                        stroke="rgba(255,255,255,0.28)"
+                        stroke="#F5D37B"
                         strokeWidth="2"
                       />
                       <text
@@ -278,8 +272,8 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
                   cx="110"
                   cy="110"
                   r="24"
-                  fill="#150E36"
-                  stroke="#F6D28B"
+                  fill="#0D223A"
+                  stroke="#F5D37B"
                   strokeWidth="3"
                 />
                 <text
@@ -297,18 +291,17 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
             </div>
 
             <div className="w-full space-y-2 text-center">
-              <p className="text-xs font-medium text-violet-200/75">
+              <p className="text-xs font-medium text-cyan-100/80">
                 {retention.freeSpins > 0
                   ? `Доступно бесплатных спинов: ${retention.freeSpins}`
                   : 'Новый спин даётся за каждые 3 победы или раз в день!'}
               </p>
 
-              <GameButton
+              <button
                 type="button"
-                variant={retention.freeSpins > 0 ? 'violet' : 'glass'}
                 disabled={spinning || retention.freeSpins <= 0}
                 onClick={handleSpin}
-                className="flex h-12 w-full items-center justify-center gap-2 text-sm font-bold disabled:opacity-55"
+                className="sn-btn-gold flex h-12 w-full items-center justify-center gap-2 text-sm uppercase disabled:opacity-55"
               >
                 <Sparkles className="h-4 w-4" />
                 <span>
@@ -318,7 +311,7 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
                     ? 'Крутить Энерго-Спин'
                     : 'Нет спинов'}
                 </span>
-              </GameButton>
+              </button>
             </div>
           </div>
         )}
