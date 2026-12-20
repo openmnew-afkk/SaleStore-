@@ -18,7 +18,7 @@ interface RpgHeroesScreenProps {
 }
 
 export const RpgHeroesScreen: React.FC<RpgHeroesScreenProps> = ({ onOpenGacha }) => {
-  const { rpg, profile, squadPower, isAdmin, equipItem, unequipSlot, upgradeItem, levelUpHero, selectHeroSkin } = useRpg();
+  const { rpg, squadPower, isAdmin, equipItem, unequipSlot, upgradeItem, levelUpHero, selectHeroSkin } = useRpg();
   const [selectedHeroId, setSelectedHeroId] = useState<HeroId>('bron');
   const [subTab, setSubTab] = useState<'gear' | 'skins'>('gear');
   const [pickingSlot, setPickingSlot] = useState<EquipSlot | null>(null);

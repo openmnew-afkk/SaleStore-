@@ -5,10 +5,11 @@ import { getStageDef } from '../data/rpgCampaign';
 import { getShopItemById } from '../data/shop';
 import {
   getTelegramInitData,
-  getTelegramWebApp,
+  getTelegramUnsafeUser,
   hapticNotification,
   hapticSelection,
-  initTelegramWebApp,
+  initTelegramGameApp,
+  isTelegramEnvironment,
   openTelegramInvoice,
   tgCloudGetItem,
   tgCloudSetItem,
@@ -236,10 +237,9 @@ export const RpgProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let cancelled = false;
 
     async function bootstrap() {
-      initTelegramWebApp();
-      const wa = getTelegramWebApp();
+      initTelegramGameApp();
       const rawInit = getTelegramInitData();
-      const inTg = Boolean(wa && rawInit);
+      const inTg = isTelegramEnvironment() && Boolean(rawInit);
 
       if (!cancelled) {
         setIsTelegram(inTg);
@@ -247,15 +247,16 @@ export const RpgProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       // Preview user fallback
-      if (wa?.initDataUnsafe?.user && !cancelled) {
-        const tgUser = wa.initDataUnsafe.user;
+      const unsafeUser = getTelegramUnsafeUser();
+      if (unsafeUser && unsafeUser.telegram_id && !cancelled) {
         setUser({
-          id: `tg-${tgUser.id}`,
-          telegram_id: tgUser.id,
-          username: tgUser.username || null,
-          first_name: tgUser.first_name || 'Капитан',
-          photo_url: tgUser.photo_url || null,
-          role: tgUser.username?.toLowerCase() === 'mikysauce' ? 'admin' : 'user',
+          id: `tg-${unsafeUser.telegram_id}`,
+          telegram_id: unsafeUser.telegram_id,
+          username: unsafeUser.username ?? null,
+          first_name: unsafeUser.first_name || 'Капитан',
+          photo_url: unsafeUser.photo_url ?? null,
+          role: unsafeUser.username?.toLowerCase() === 'mikysauce' ? 'admin' : 'participant',
+          created_at: new Date().toISOString(),
         });
       }
 
