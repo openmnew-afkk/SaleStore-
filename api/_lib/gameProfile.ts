@@ -9,6 +9,7 @@ export interface BoostersInventory {
   hammer: number;
   glove: number;
   shuffle: number;
+  rpg?: Record<string, unknown>;
 }
 
 export interface GameSettings {
@@ -53,8 +54,8 @@ export function buildDefaultGameProfile(user: DbUserRecord): DbGameProfile {
     user_id: user.id,
     telegram_id: user.telegram_id,
     current_level: 1,
-    stars: 3,
-    coins: 500,
+    stars: 450,
+    coins: 600,
     lives: MAX_LIVES,
     lives_updated_at: nowIso,
     active_room_id: 'living_room',

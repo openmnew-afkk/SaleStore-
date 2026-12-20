@@ -2,16 +2,15 @@ import React from 'react';
 import { soundEngine } from '../game/soundEngine';
 
 interface BottomNavBarProps {
+  activeView: 'map' | 'heroes';
   activeModal: string;
-  homeView: 'map' | 'base';
-  questsBadge: number;
-  passBadge: number;
-  baseBadge: number;
+  dailyBadge: boolean;
+  ticketBadge: number;
   onOpenShop: () => void;
   onOpenMap: () => void;
-  onOpenHome: () => void;
-  onOpenClans: () => void;
-  onOpenPass: () => void;
+  onOpenHeroes: () => void;
+  onOpenGacha: () => void;
+  onOpenLeague: () => void;
 }
 
 const GoldWing: React.FC<{ side: 'left' | 'right' }> = ({ side }) => (
@@ -57,22 +56,21 @@ const CornerGem: React.FC<{ className: string; fill?: string }> = ({
 );
 
 export const BottomNavBar: React.FC<BottomNavBarProps> = ({
+  activeView,
   activeModal,
-  homeView,
-  questsBadge,
-  passBadge,
-  baseBadge,
+  dailyBadge,
+  ticketBadge,
   onOpenShop,
   onOpenMap,
-  onOpenHome,
-  onOpenClans,
-  onOpenPass,
+  onOpenHeroes,
+  onOpenGacha,
+  onOpenLeague,
 }) => {
   const isShop = activeModal === 'shop';
-  const isMap = activeModal === 'none' && homeView === 'map';
-  const isHome = activeModal === 'none' && homeView === 'base';
-  const isClans = activeModal === 'league';
-  const isPass = activeModal === 'pass';
+  const isMap = activeModal === 'none' && activeView === 'map';
+  const isHeroes = activeModal === 'none' && activeView === 'heroes';
+  const isGacha = activeModal === 'gacha';
+  const isLeague = activeModal === 'league';
 
   return (
     <footer
@@ -83,14 +81,12 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
         <GoldWing side="left" />
         <GoldWing side="right" />
 
-        {/* 4 Aurora Cyan Corner Diamonds + Bottom Center Diamond */}
         <CornerGem className="-left-1.5 -top-1.5" />
         <CornerGem className="-right-1.5 -top-1.5" />
         <CornerGem className="-bottom-1.5 -left-1.5" />
         <CornerGem className="-bottom-1.5 -right-1.5" />
         <CornerGem className="-bottom-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2" fill="#5CE7FF" />
 
-        {/* Champagne-Gold & Sapphire-Glass 5-Tab Bar (RU Pro Spec!) */}
         <nav
           className="relative grid grid-cols-5 items-stretch overflow-visible rounded-[16px] border-2 border-[#E5B95C] shadow-[0_0_0_1.5px_#4D3107,0_14px_34px_rgba(2,6,22,0.92),inset_0_1.5px_0_rgba(255,240,179,0.5)] backdrop-blur-md"
           style={{
@@ -110,11 +106,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               isShop ? 'sn-aurora-tab' : ''
             }`}
           >
-            <img
-              src="/assets/ui/nav_shop.png"
-              alt="Магазин"
-              className="h-7 w-7 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
-            />
+            <img src="/assets/ui/nav_shop.png" alt="Магазин" className="h-7 w-7 object-contain" />
             <span className="sn-nav-ru-label">МАГАЗИН</span>
           </button>
 
@@ -130,90 +122,71 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               isMap ? 'sn-aurora-tab' : ''
             }`}
           >
-            <img
-              src="/assets/ui/nav_map.png"
-              alt="Карта"
-              className="h-7 w-7 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
-            />
+            <img src="/assets/ui/nav_map.png" alt="Карта" className="h-7 w-7 object-contain" />
             <span className="sn-nav-ru-label">КАРТА</span>
-            {questsBadge > 0 && (
-              <span className="absolute right-1.5 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/75 bg-[#E03A4F] px-1 text-[8px] font-black text-white shadow">
-                {questsBadge}
-              </span>
+            {dailyBadge && (
+              <span className="absolute right-2 top-1.5 h-2.5 w-2.5 rounded-full bg-[#4EE085] ring-2 ring-[#090D21]" />
             )}
           </button>
 
-          {/* 3. ДОМОЙ (Protruding Ornate Gold Star Medallion!) */}
+          {/* 3. ГЕРОИ (Protruding Center Star) */}
           <button
             type="button"
             onClick={() => {
               soundEngine.unlock();
               soundEngine.play('ui_click');
-              onOpenHome();
+              onOpenHeroes();
             }}
             className={`relative -mt-2 flex h-[66px] flex-col items-center justify-end overflow-visible rounded-t-[14px] border-t-2 border-[#FFF0B3] pb-1.5 transition-transform active:scale-95 ${
-              isHome ? 'sn-aurora-tab' : 'bg-gradient-to-b from-[#233263]/95 to-[#0E1633]/98'
+              isHeroes ? 'sn-aurora-tab' : 'bg-gradient-to-b from-[#233263]/95 to-[#0E1633]/98'
             }`}
           >
             <div className="sn-sunbeam-spin star-ray-burst pointer-events-none absolute -top-9 left-1/2 h-24 w-24 -translate-x-1/2 rounded-full opacity-75" />
             <img
               src="/assets/ui/nav_home_star.png"
-              alt="Домой"
+              alt="Герои"
               className="pointer-events-none absolute -top-7 left-1/2 h-[60px] w-[60px] -translate-x-1/2 object-contain drop-shadow-[0_0_16px_rgba(229,185,92,0.85)]"
             />
-            {baseBadge > 0 && (
-              <span className="absolute right-1.5 top-0 z-20 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/80 bg-[#4EE085] px-1 text-[8px] font-black text-[#052e16] shadow">
-                {baseBadge}
-              </span>
-            )}
             <span className="sn-gold-text relative z-10 text-[9px] font-black uppercase leading-none tracking-wide">
-              ДОМОЙ
+              ГЕРОИ
             </span>
           </button>
 
-          {/* 4. КЛАНЫ */}
+          {/* 4. РУЛЕТКА */}
           <button
             type="button"
             onClick={() => {
               soundEngine.unlock();
               soundEngine.play('ui_click');
-              onOpenClans();
+              onOpenGacha();
             }}
             className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 border-l border-[#E5B95C]/28 transition-all active:scale-95 ${
-              isClans ? 'sn-aurora-tab' : ''
+              isGacha ? 'sn-aurora-tab' : ''
             }`}
           >
-            <img
-              src="/assets/ui/nav_clans.png"
-              alt="Кланы"
-              className="h-7 w-7 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
-            />
-            <span className="sn-nav-ru-label">КЛАНЫ</span>
+            <img src="/assets/match3/star_booster_rainbow.png" alt="Рулетка" className="h-7 w-7 object-contain" />
+            <span className="sn-nav-ru-label">РУЛЕТКА</span>
+            {ticketBadge > 0 && (
+              <span className="absolute right-1.5 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/75 bg-[#E03A4F] px-1 text-[8px] font-black text-white shadow">
+                {ticketBadge}
+              </span>
+            )}
           </button>
 
-          {/* 5. ПРОПУСК */}
+          {/* 5. ЛИГА */}
           <button
             type="button"
             onClick={() => {
               soundEngine.unlock();
               soundEngine.play('ui_click');
-              onOpenPass();
+              onOpenLeague();
             }}
             className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 rounded-r-[14px] border-l border-[#E5B95C]/28 transition-all active:scale-95 ${
-              isPass ? 'sn-aurora-tab' : ''
+              isLeague ? 'sn-aurora-tab' : ''
             }`}
           >
-            <img
-              src="/assets/ui/nav_pass.png"
-              alt="Пропуск"
-              className="h-7 w-7 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
-            />
-            <span className="sn-nav-ru-label">ПРОПУСК</span>
-            {passBadge > 0 && (
-              <span className="absolute right-1.5 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/75 bg-[#4EE085] px-1 text-[8px] font-black text-[#052e16] shadow">
-                {passBadge}
-              </span>
-            )}
+            <img src="/assets/ui/icon_trophy.png" alt="Лига" className="h-7 w-7 object-contain" />
+            <span className="sn-nav-ru-label">ЛИГА</span>
           </button>
         </nav>
       </div>
