@@ -1343,3 +1343,57 @@ input[type='range'].game-slider::-moz-range-thumb {
   color: var(--sn-gold-light);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
+
+/* === STAR NEST — Cosmic RPG Design Tokens (star_nest_rpg_pack_RU) === */
+:root {
+  --rpg-bg-navy: #090D21;
+  --rpg-bg-obsidian: #0E1535;
+  --rpg-gold: #E5B95C;
+  --rpg-cyan: #5CE7FF;
+  --rpg-emerald: #3DE0A3;
+  --rpg-amethyst: #B06EFF;
+  --rpg-ruby-boss: #FF4D6D;
+  --rpg-rarity-common: #94A3B8;
+  --rpg-rarity-rare: #5CE7FF;
+  --rpg-rarity-epic: #B06EFF;
+  --rpg-rarity-legendary: #E5B95C;
+  --rpg-rarity-mythic: #FF6EC7;
+}
+
+.rpg-arena {
+  background: radial-gradient(circle at 50% 30%, #16204D 0%, var(--rpg-bg-navy) 70%);
+  color: #F8FAFC;
+}
+
+.rpg-unit {
+  object-fit: contain;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55));
+  animation: rpg-idle-bob 2.8s ease-in-out infinite;
+}
+
+.rpg-unit.boss {
+  transform-origin: bottom center;
+  filter: drop-shadow(0 0 24px rgba(176, 110, 255, 0.55)) drop-shadow(0 14px 24px rgba(0, 0, 0, 0.72));
+}
+
+.rpg-equip-slot {
+  background: rgba(14, 21, 53, 0.88);
+  border: 2px solid var(--rpg-gold);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 18px rgba(92, 231, 255, 0.14);
+}
+
+.rpg-equip-slot[data-rarity="common"] { border-color: var(--rpg-rarity-common); }
+.rpg-equip-slot[data-rarity="rare"] { border-color: var(--rpg-rarity-rare); box-shadow: 0 0 12px rgba(92, 231, 255, 0.22), inset 0 0 16px rgba(92, 231, 255, 0.14); }
+.rpg-equip-slot[data-rarity="epic"] { border-color: var(--rpg-rarity-epic); box-shadow: 0 0 14px rgba(176, 110, 255, 0.28), inset 0 0 16px rgba(176, 110, 255, 0.16); }
+.rpg-equip-slot[data-rarity="legendary"] { border-color: var(--rpg-rarity-legendary); box-shadow: 0 0 16px rgba(229, 185, 92, 0.34), inset 0 0 16px rgba(229, 185, 92, 0.18); }
+.rpg-equip-slot[data-rarity="mythic"] {
+  border-color: var(--rpg-rarity-mythic);
+  box-shadow: 0 0 18px rgba(255, 110, 199, 0.42), inset 0 0 18px rgba(255, 110, 199, 0.22);
+}
+
+@keyframes rpg-idle-bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}

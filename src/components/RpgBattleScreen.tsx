@@ -333,14 +333,14 @@ export const RpgBattleScreen: React.FC<RpgBattleScreenProps> = ({
   const droppedMeta = droppedDef ? RARITY_META[droppedDef.rarity] : undefined;
 
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#090D21]">
+    <div className="rpg-arena relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#090D21]">
       {/* Battle Arena Background */}
       <img
         src={chapter.battleBg}
         alt={chapter.title}
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-[0.58] saturate-[1.08]"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50 saturate-[1.08]"
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#090D21]/82 via-[#090D21]/28 to-[#090D21]/92" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#090D21]/80 via-[#090D21]/22 to-[#090D21]/92" />
 
       {/* Top Battle Controls */}
       <header
@@ -398,10 +398,10 @@ export const RpgBattleScreen: React.FC<RpgBattleScreenProps> = ({
         </div>
       </header>
 
-      {/* Center Stage: Squad (Left) vs Monsters (Right) */}
-      <main className="relative z-10 mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center px-3">
+      {/* Center Stage: Full-Body Side-View Arena (Cosmic Pirates LEFT vs Chapter Enemies RIGHT!) */}
+      <main className="relative z-10 mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center overflow-hidden px-2">
         {bannerText && (
-          <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center">
+          <div className="pointer-events-none absolute inset-x-0 top-2 z-20 flex justify-center">
             <div className="sn-header-plaque px-5 py-1.5 text-center shadow-[0_0_24px_rgba(92,231,255,0.55)]">
               <span className="sn-gold-text text-xs font-black uppercase tracking-wide">
                 {bannerText}
@@ -410,51 +410,61 @@ export const RpgBattleScreen: React.FC<RpgBattleScreenProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-2 items-center gap-3">
-          {/* Left: 4 Hero Battlers */}
-          <div className="space-y-2.5">
-            {heroes.map((h) => {
+        {/* Arena Floor Glow Ring */}
+        <div
+          className="pointer-events-none absolute inset-x-4 bottom-[16%] h-24 rounded-full blur-2xl"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(92,231,255,0.22) 0%, rgba(176,110,255,0.12) 55%, transparent 80%)',
+          }}
+        />
+
+        <div className="relative grid grid-cols-[1.08fr_0.92fr] items-end gap-1.5 pt-4">
+          {/* Left Side: 2x2 Staggered Full-Body Pirate Heroes (facing RIGHT!) */}
+          <div className="grid grid-cols-2 items-end gap-x-1 gap-y-4">
+            {heroes.map((h, hIdx) => {
               const alive = h.hp > 0;
               const hpPct = Math.round((h.hp / Math.max(1, h.maxHp)) * 100);
               const shPct = Math.round((h.shield / Math.max(1, h.maxHp)) * 100);
               const unitFloats = floats.filter((f) => f.unitUid === h.uid);
+              const isKeks = h.heroId === 'keks';
               return (
                 <div
                   key={h.uid}
-                  className={`relative flex items-center gap-2 rounded-2xl border px-2 py-1.5 backdrop-blur-md transition-all duration-150 ${
-                    !alive
-                      ? 'border-white/10 bg-[#090D21]/55 opacity-40 grayscale'
-                      : h.hitFlash > 0
-                      ? 'translate-x-0 border-rose-400 bg-rose-500/25'
-                      : h.attackDash > 0
-                      ? 'translate-x-4 border-[#FFF0B3] bg-[#1D3566]/85 shadow-[0_0_16px_rgba(229,185,92,0.55)]'
-                      : 'border-[#E5B95C]/45 bg-[#0D1736]/78'
-                  }`}
+                  className={`relative flex flex-col items-center transition-all duration-150 ${
+                    !alive ? 'opacity-25 grayscale' : h.attackDash > 0 ? 'translate-x-5 scale-105' : ''
+                  } ${hIdx % 2 === 1 ? 'mb-3' : ''}`}
                 >
-                  <img
-                    src={h.portrait}
-                    alt={h.name}
-                    style={{ filter: h.skinFilter }}
-                    className="h-12 w-12 shrink-0 object-contain drop-shadow"
-                  />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-1 text-[10px] font-black text-white">
+                  {/* Floating Damage / Heal Numbers */}
+                  {unitFloats.map((f) => (
+                    <span
+                      key={f.id}
+                      style={{ color: f.color }}
+                      className="pointer-events-none absolute -top-4 left-1/2 z-30 -translate-x-1/2 animate-bounce whitespace-nowrap text-xs font-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]"
+                    >
+                      {f.text}
+                    </span>
+                  ))}
+
+                  {/* Compact Overhead Micro-HUD */}
+                  <div className="mb-0.5 w-[82%] space-y-0.5">
+                    <div className="flex items-center justify-between text-[8.5px] font-black text-white drop-shadow">
                       <span className="truncate">{h.name}</span>
-                      <span className="text-[9px] text-[#B6C8EA]">{hpPct}%</span>
+                      <span className="text-[#5CE7FF]">{hpPct}%</span>
                     </div>
-                    <div className="relative h-2 w-full overflow-hidden rounded-full bg-black/60">
+                    <div className="relative h-1.5 w-full overflow-hidden rounded-full border border-black/50 bg-[#090D21]/85">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#22C55E] to-[#4EE085] transition-all duration-150"
+                        className="h-full rounded-full bg-gradient-to-r from-[#22C55E] to-[#3DE0A3] transition-all duration-150"
                         style={{ width: `${hpPct}%` }}
                       />
                       {shPct > 0 && (
                         <div
-                          className="absolute inset-y-0 left-0 rounded-full bg-[#5CE7FF]/75"
+                          className="absolute inset-y-0 left-0 rounded-full bg-[#5CE7FF]/80"
                           style={{ width: `${Math.min(100, shPct)}%` }}
                         />
                       )}
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/60">
+                    <div className="h-1 w-full overflow-hidden rounded-full bg-[#090D21]/80">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-[#E5B95C] to-[#5CE7FF] transition-all duration-150"
                         style={{ width: `${h.energy}%` }}
@@ -462,89 +472,99 @@ export const RpgBattleScreen: React.FC<RpgBattleScreenProps> = ({
                     </div>
                   </div>
 
-                  {unitFloats.map((f) => (
-                    <span
-                      key={f.id}
-                      style={{ color: f.color }}
-                      className="pointer-events-none absolute -top-4 right-2 z-20 animate-bounce text-xs font-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]"
-                    >
-                      {f.text}
-                    </span>
-                  ))}
+                  {/* Full-Body Pirate Hero Sprite */}
+                  <img
+                    src={h.fullBody}
+                    alt={h.name}
+                    style={{
+                      filter: h.hitFlash > 0 ? 'brightness(2) saturate(1.4) drop-shadow(0 0 12px #FF4D6D)' : h.skinFilter || undefined,
+                      animationDelay: `${hIdx * 0.35}s`,
+                    }}
+                    className={`rpg-unit pointer-events-none w-auto select-none ${
+                      isKeks ? 'h-[76px]' : 'h-[112px]'
+                    }`}
+                  />
+                  {/* Soft ground shadow ellipse */}
+                  <div className="-mt-2 h-2.5 w-14 rounded-full bg-black/55 blur-[3px]" />
                 </div>
               );
             })}
           </div>
 
-          {/* Right: Enemies / Boss */}
-          <div className="flex flex-col items-stretch justify-center gap-3">
-            {enemies.map((e) => {
+          {/* Right Side: Full-Body Enemies & 1.25x Bosses (facing LEFT!) */}
+          <div className="flex flex-col items-center justify-end gap-3">
+            {enemies.map((e, eIdx) => {
               const alive = e.hp > 0;
               const hpPct = Math.round((e.hp / Math.max(1, e.maxHp)) * 100);
               const unitFloats = floats.filter((f) => f.unitUid === e.uid);
               return (
                 <div
                   key={e.uid}
-                  className={`relative flex flex-col items-center gap-1.5 rounded-[22px] border-2 p-2.5 text-center backdrop-blur-md transition-all duration-150 ${
-                    !alive
-                      ? 'border-white/10 bg-[#090D21]/45 opacity-30 grayscale'
-                      : e.hitFlash > 0
-                      ? 'scale-95 border-amber-300 bg-amber-400/20'
-                      : e.attackDash > 0
-                      ? '-translate-x-4 border-rose-400 bg-rose-900/55 shadow-[0_0_20px_rgba(244,63,94,0.55)]'
-                      : e.isBoss
-                      ? 'border-[#E03A4F] bg-gradient-to-b from-[#451128]/88 to-[#120D2D]/92 shadow-[0_0_28px_rgba(224,58,79,0.45)]'
-                      : 'border-[#5CE7FF]/35 bg-[#12193B]/80'
+                  className={`relative flex flex-col items-center transition-all duration-150 ${
+                    !alive ? 'opacity-20 grayscale' : e.attackDash > 0 ? '-translate-x-5 scale-105' : ''
                   }`}
                 >
-                  {e.isBoss && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E03A4F] px-2 py-0.5 text-[8.5px] font-black uppercase text-white">
-                      <Skull className="h-2.5 w-2.5" />
-                      БОСС
-                    </span>
-                  )}
-
-                  <div
-                    className={`relative flex items-center justify-center rounded-full border-2 bg-[#090D21]/75 ${
-                      e.isBoss ? 'h-24 w-24' : 'h-16 w-16'
-                    }`}
-                    style={{
-                      borderColor: e.accentHex,
-                      boxShadow: `0 0 22px ${e.accentHex}55`,
-                    }}
-                  >
-                    <img
-                      src={e.fullBody}
-                      alt={e.name}
-                      className={`${e.isBoss ? 'h-20 w-20' : 'h-12 w-12'} object-contain drop-shadow`}
-                    />
-                  </div>
-
-                  <p className="line-clamp-1 text-[11px] font-black text-white">{e.name}</p>
-
-                  <div className="w-full space-y-0.5">
-                    <div className="relative h-2.5 w-full overflow-hidden rounded-full border border-white/15 bg-black/65">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#E03A4F] to-[#FB7185] transition-all duration-150"
-                        style={{ width: `${hpPct}%` }}
-                      />
-                    </div>
-                    <p className="text-[9.5px] font-bold text-[#B6C8EA]">
-                      {e.hp.toLocaleString('ru-RU')} / {e.maxHp.toLocaleString('ru-RU')}
-                    </p>
-                  </div>
-
+                  {/* Floating Damage / Crit Popups */}
                   {unitFloats.map((f) => (
                     <span
                       key={f.id}
                       style={{ color: f.color }}
-                      className={`pointer-events-none absolute -top-3 left-1/2 z-20 -translate-x-1/2 animate-bounce whitespace-nowrap font-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] ${
+                      className={`pointer-events-none absolute -top-5 left-1/2 z-30 -translate-x-1/2 animate-bounce whitespace-nowrap font-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] ${
                         f.isCrit ? 'text-sm' : 'text-xs'
                       }`}
                     >
                       {f.text}
                     </span>
                   ))}
+
+                  {/* Enemy / Boss Name & HP Bar */}
+                  <div className={`mb-1 space-y-0.5 text-center ${e.isBoss ? 'w-[172px]' : 'w-[132px]'}`}>
+                    <div className="flex items-center justify-center gap-1">
+                      {e.isBoss && (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FF4D6D] px-1.5 py-[1px] text-[7.5px] font-black uppercase text-white shadow">
+                          <Skull className="h-2.5 w-2.5" /> Босс
+                        </span>
+                      )}
+                      <span className="truncate text-[9.5px] font-black text-white drop-shadow">
+                        {e.name}
+                      </span>
+                    </div>
+                    <div className="relative h-2 w-full overflow-hidden rounded-full border border-[#E5B95C]/55 bg-[#090D21]/85">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#FF4D6D] to-[#FF6EC7] transition-all duration-150"
+                        style={{ width: `${hpPct}%` }}
+                      />
+                    </div>
+                    <p className="text-[8.5px] font-bold text-[#B6C8EA]">
+                      {e.hp.toLocaleString('ru-RU')} / {e.maxHp.toLocaleString('ru-RU')}
+                    </p>
+                  </div>
+
+                  {/* Full-Body Enemy / Boss Sprite (Boss scaled 1.25x with .rpg-unit.boss!) */}
+                  <div className="relative flex items-end justify-center">
+                    {e.isBoss && (
+                      <div
+                        className="pointer-events-none absolute inset-0 rounded-full opacity-45 blur-2xl"
+                        style={{ backgroundColor: '#B06EFF' }}
+                      />
+                    )}
+                    <img
+                      src={e.fullBody}
+                      alt={e.name}
+                      style={{
+                        transform: e.isBoss ? 'scale(1.25)' : undefined,
+                        filter:
+                          e.hitFlash > 0
+                            ? 'brightness(2) drop-shadow(0 0 18px #FFE684)'
+                            : undefined,
+                        animationDelay: `${eIdx * 0.4}s`,
+                      }}
+                      className={`rpg-unit pointer-events-none relative w-auto select-none ${
+                        e.isBoss ? 'boss h-[156px]' : 'h-[118px]'
+                      }`}
+                    />
+                  </div>
+                  <div className={`-mt-2 h-3 rounded-full bg-black/60 blur-[4px] ${e.isBoss ? 'w-28' : 'w-16'}`} />
                 </div>
               );
             })}

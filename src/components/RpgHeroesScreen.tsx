@@ -3,6 +3,7 @@ import { ArrowUpCircle, Check, Lock, Shield, Sparkles, Sword, X } from 'lucide-r
 import { useRpg } from '../context/RpgContext';
 import {
   computeHeroStats,
+  getHeroFullBodySprite,
   getHeroLevelUpCost,
   HERO_BLUEPRINTS,
   HERO_ORDER,
@@ -108,10 +109,10 @@ export const RpgHeroesScreen: React.FC<RpgHeroesScreenProps> = ({ onOpenGacha })
           <div className="relative flex items-center gap-3">
             <div className="relative flex h-32 w-28 shrink-0 flex-col items-center justify-end">
               <img
-                src={bp.fullBody}
+                src={getHeroFullBodySprite(selectedHeroId, heroState.activeSkin)}
                 alt={bp.name}
                 style={{ filter: activeSkin.cssFilter }}
-                className="hero-podium-float h-28 w-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]"
+                className="rpg-unit h-28 w-auto drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]"
               />
               <span
                 className={`-mt-2 rounded-full border border-white/40 bg-gradient-to-r px-2 py-0.5 text-[8px] font-black uppercase text-white shadow ${activeSkin.badgeBg}`}
@@ -220,10 +221,10 @@ export const RpgHeroesScreen: React.FC<RpgHeroesScreenProps> = ({ onOpenGacha })
               return (
                 <div
                   key={slot}
-                  className={`flex flex-col justify-between gap-2 rounded-[20px] border-2 bg-gradient-to-b p-2.5 ${
+                  data-rarity={def ? def.rarity : 'common'}
+                  className={`rpg-equip-slot flex flex-col justify-between gap-2 bg-gradient-to-b p-2.5 ${
                     meta ? meta.bg : 'from-[#162146]/90 to-[#0B1028]/95'
                   }`}
-                  style={{ borderColor: meta ? meta.border : 'rgba(229,185,92,0.35)' }}
                 >
                   <button
                     type="button"

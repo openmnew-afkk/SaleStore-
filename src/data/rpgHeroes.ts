@@ -19,6 +19,7 @@ export interface HeroBlueprint {
   accentHex: string;
   portrait: string;
   fullBody: string;
+  pirateFullBody: string;
   ultName: string;
   ultDesc: string;
   ultKind: 'shield_slam' | 'crit_barrage' | 'heal_nova' | 'energy_storm';
@@ -88,10 +89,11 @@ export const HERO_BLUEPRINTS: Record<HeroId, HeroBlueprint> = {
   bron: {
     id: 'bron',
     name: 'Брон',
-    roleLabel: 'Танк · Щит',
-    accentHex: '#A78BFA',
+    roleLabel: 'Танк / Буканьер',
+    accentHex: '#B06EFF',
     portrait: '/assets/characters/medallion_bron.png',
-    fullBody: '/assets/characters/bron_full.png',
+    fullBody: '/assets/rpg/heroes_pirates/bron_buccaneer_tank.png',
+    pirateFullBody: '/assets/rpg/heroes_pirates/bron_buccaneer_tank.png',
     ultName: 'Аметистовый Бастион',
     ultDesc: 'Щит всему отряду (32% ХП) и мощный удар по всем врагам',
     ultKind: 'shield_slam',
@@ -107,10 +109,11 @@ export const HERO_BLUEPRINTS: Record<HeroId, HeroBlueprint> = {
   kvint: {
     id: 'kvint',
     name: 'Квинт',
-    roleLabel: 'Стрелок · Крит',
+    roleLabel: 'Стрелок / Капитан',
     accentHex: '#FF7A59',
     portrait: '/assets/characters/medallion_kvint.png',
-    fullBody: '/assets/characters/kvint_full.png',
+    fullBody: '/assets/rpg/heroes_pirates/kvint_pirate_captain.png',
+    pirateFullBody: '/assets/rpg/heroes_pirates/kvint_pirate_captain.png',
     ultName: 'Шквал Бластеров',
     ultDesc: '3 быстрых выстрела с двойным крит-уроном по врагу',
     ultKind: 'crit_barrage',
@@ -126,10 +129,11 @@ export const HERO_BLUEPRINTS: Record<HeroId, HeroBlueprint> = {
   sola: {
     id: 'sola',
     name: 'Сола',
-    roleLabel: 'Маг · Хил',
-    accentHex: '#F6D28B',
+    roleLabel: 'Дуэлянт / Адмирал',
+    accentHex: '#E5B95C',
     portrait: '/assets/characters/medallion_sola.png',
-    fullBody: '/assets/characters/sola_full.png',
+    fullBody: '/assets/rpg/heroes_pirates/sola_corsair_admiral.png',
+    pirateFullBody: '/assets/rpg/heroes_pirates/sola_corsair_admiral.png',
     ultName: 'Сияние Авроры',
     ultDesc: 'Лечит весь отряд на 36% ХП и бьёт врагов лучом света',
     ultKind: 'heal_nova',
@@ -145,10 +149,11 @@ export const HERO_BLUEPRINTS: Record<HeroId, HeroBlueprint> = {
   keks: {
     id: 'keks',
     name: 'Кекс',
-    roleLabel: 'Питомец · Бафф',
+    roleLabel: 'Талисман / Баффер',
     accentHex: '#5CE7FF',
     portrait: '/assets/characters/medallion_keks.png',
-    fullBody: '/assets/characters/keks_celebrate.png',
+    fullBody: '/assets/rpg/heroes_pirates/keks_pirate_mascot.png',
+    pirateFullBody: '/assets/rpg/heroes_pirates/keks_pirate_mascot.png',
     ultName: 'Звёздный Вихрь',
     ultDesc: 'Заливает +35% энергии союзникам и обрушивает волну на врагов',
     ultKind: 'energy_storm',
@@ -162,6 +167,10 @@ export const HERO_BLUEPRINTS: Record<HeroId, HeroBlueprint> = {
     defPerLevel: 3,
   },
 };
+
+export function getHeroFullBodySprite(heroId: HeroId, _activeSkin: SkinId): string {
+  return HERO_BLUEPRINTS[heroId].pirateFullBody;
+}
 
 export interface ComputedHeroStats {
   maxHp: number;
