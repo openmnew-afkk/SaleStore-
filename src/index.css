@@ -1397,3 +1397,74 @@ input[type='range'].game-slider::-moz-range-thumb {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-6px); }
 }
+
+/* === STAR NEST — Mega RPG VFX & LUDUS Merge Arena Animations === */
+.sn-world-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: url('/assets/rpg/world_map_3d.jpg') center / cover no-repeat;
+}
+
+.sn-vfx-additive {
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.sn-crystal-float {
+  animation: sn-float 3.2s ease-in-out infinite;
+}
+
+@keyframes sn-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.04); }
+}
+
+@keyframes ludus-walk {
+  0%, 100% { transform: translateY(0px) rotate(-3.5deg); }
+  50% { transform: translateY(-6px) rotate(3.5deg); }
+}
+
+.ludus-walking {
+  animation: ludus-walk 0.36s ease-in-out infinite;
+}
+
+@keyframes ludus-strike {
+  0% { transform: scale(1) translateY(0); }
+  35% { transform: scale(1.18) translateY(-8px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+.ludus-striking {
+  animation: ludus-strike 0.28s ease-out;
+}
+
+@keyframes ludus-merge-pop {
+  0% { transform: scale(0.72); filter: brightness(2.2); }
+  55% { transform: scale(1.26); filter: brightness(1.5); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+.ludus-merge-pop {
+  animation: ludus-merge-pop 0.42s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+@keyframes ludus-vfx-burst {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45); }
+  65% { opacity: 0.92; transform: translate(-50%, -50%) scale(1.22); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65); }
+}
+
+.ludus-vfx-burst {
+  animation: ludus-vfx-burst 0.55s ease-out forwards;
+}
+
+@keyframes ludus-float-dmg {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+  20% { opacity: 1; transform: translate(-50%, -6px) scale(1.12); }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+}
+
+.ludus-float-dmg {
+  animation: ludus-float-dmg 0.9s ease-out forwards;
+}

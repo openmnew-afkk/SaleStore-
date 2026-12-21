@@ -66,10 +66,10 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   onOpenGacha,
   onOpenLeague,
 }) => {
-  const isShop = activeModal === 'shop';
   const isMap = activeModal === 'none' && activeView === 'map';
   const isHeroes = activeModal === 'none' && activeView === 'heroes';
   const isGacha = activeModal === 'gacha';
+  const isShop = activeModal === 'shop';
   const isLeague = activeModal === 'league';
 
   return (
@@ -87,6 +87,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
         <CornerGem className="-bottom-1.5 -right-1.5" />
         <CornerGem className="-bottom-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2" fill="#5CE7FF" />
 
+        {/* Exact LUDUS 5-Tab Bar: БОЙ | ГЕРОИ | РУЛЕТКА (elevated) | МАГАЗИН | КЛАН */}
         <nav
           className="relative grid grid-cols-5 items-stretch overflow-visible rounded-[16px] border-2 border-[#E5B95C] shadow-[0_0_0_1.5px_#4D3107,0_14px_34px_rgba(2,6,22,0.92),inset_0_1.5px_0_rgba(255,240,179,0.5)] backdrop-blur-md"
           style={{
@@ -94,23 +95,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               'linear-gradient(180deg, rgba(24, 38, 76, 0.96) 0%, rgba(10, 14, 34, 0.98) 100%)',
           }}
         >
-          {/* 1. МАГАЗИН */}
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.play('ui_click');
-              onOpenShop();
-            }}
-            className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 rounded-l-[14px] border-r border-[#E5B95C]/28 transition-all active:scale-95 ${
-              isShop ? 'sn-aurora-tab' : ''
-            }`}
-          >
-            <img src="/assets/ui/nav_shop.png" alt="Магазин" className="h-7 w-7 object-contain" />
-            <span className="sn-nav-ru-label">МАГАЗИН</span>
-          </button>
-
-          {/* 2. КАРТА */}
+          {/* 1. БОЙ */}
           <button
             type="button"
             onClick={() => {
@@ -118,18 +103,18 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               soundEngine.play('ui_click');
               onOpenMap();
             }}
-            className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 border-r border-[#E5B95C]/28 transition-all active:scale-95 ${
+            className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 rounded-l-[14px] border-r border-[#E5B95C]/28 transition-all active:scale-95 ${
               isMap ? 'sn-aurora-tab' : ''
             }`}
           >
-            <img src="/assets/ui/nav_map.png" alt="Карта" className="h-7 w-7 object-contain" />
-            <span className="sn-nav-ru-label">КАРТА</span>
+            <img src="/assets/ui/nav_map.png" alt="Бой" className="h-7 w-7 object-contain" />
+            <span className="sn-nav-ru-label">БОЙ</span>
             {dailyBadge && (
               <span className="absolute right-2 top-1.5 h-2.5 w-2.5 rounded-full bg-[#4EE085] ring-2 ring-[#090D21]" />
             )}
           </button>
 
-          {/* 3. ГЕРОИ (Protruding Center Star) */}
+          {/* 2. ГЕРОИ */}
           <button
             type="button"
             onClick={() => {
@@ -137,22 +122,19 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               soundEngine.play('ui_click');
               onOpenHeroes();
             }}
-            className={`relative -mt-2 flex h-[66px] flex-col items-center justify-end overflow-visible rounded-t-[14px] border-t-2 border-[#FFF0B3] pb-1.5 transition-transform active:scale-95 ${
-              isHeroes ? 'sn-aurora-tab' : 'bg-gradient-to-b from-[#233263]/95 to-[#0E1633]/98'
+            className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 border-r border-[#E5B95C]/28 transition-all active:scale-95 ${
+              isHeroes ? 'sn-aurora-tab' : ''
             }`}
           >
-            <div className="sn-sunbeam-spin star-ray-burst pointer-events-none absolute -top-9 left-1/2 h-24 w-24 -translate-x-1/2 rounded-full opacity-75" />
             <img
-              src="/assets/ui/nav_home_star.png"
+              src="/assets/rpg/skills/badge_champion_crown.png"
               alt="Герои"
-              className="pointer-events-none absolute -top-7 left-1/2 h-[60px] w-[60px] -translate-x-1/2 object-contain drop-shadow-[0_0_16px_rgba(229,185,92,0.85)]"
+              className="h-7 w-7 object-contain"
             />
-            <span className="sn-gold-text relative z-10 text-[9px] font-black uppercase leading-none tracking-wide">
-              ГЕРОИ
-            </span>
+            <span className="sn-nav-ru-label">ГЕРОИ</span>
           </button>
 
-          {/* 4. РУЛЕТКА */}
+          {/* 3. РУЛЕТКА (Elevated Center Wheel) */}
           <button
             type="button"
             onClick={() => {
@@ -160,20 +142,43 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               soundEngine.play('ui_click');
               onOpenGacha();
             }}
-            className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 border-l border-[#E5B95C]/28 transition-all active:scale-95 ${
-              isGacha ? 'sn-aurora-tab' : ''
+            className={`relative -mt-2 flex h-[66px] flex-col items-center justify-end overflow-visible rounded-t-[14px] border-t-2 border-[#FFF0B3] pb-1.5 transition-transform active:scale-95 ${
+              isGacha ? 'sn-aurora-tab' : 'bg-gradient-to-b from-[#233263]/95 to-[#0E1633]/98'
             }`}
           >
-            <img src="/assets/match3/star_booster_rainbow.png" alt="Рулетка" className="h-7 w-7 object-contain" />
-            <span className="sn-nav-ru-label">РУЛЕТКА</span>
+            <div className="sn-sunbeam-spin star-ray-burst pointer-events-none absolute -top-9 left-1/2 h-24 w-24 -translate-x-1/2 rounded-full opacity-75" />
+            <img
+              src="/assets/rpg/ui/roulette_wheel.png"
+              alt="Рулетка"
+              className="pointer-events-none absolute -top-7 left-1/2 h-[58px] w-[58px] -translate-x-1/2 rounded-full object-contain drop-shadow-[0_0_16px_rgba(229,185,92,0.85)]"
+            />
+            <span className="sn-gold-text relative z-10 text-[9px] font-black uppercase leading-none tracking-wide">
+              РУЛЕТКА
+            </span>
             {ticketBadge > 0 && (
-              <span className="absolute right-1.5 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/75 bg-[#E03A4F] px-1 text-[8px] font-black text-white shadow">
+              <span className="absolute right-0.5 -top-6 z-20 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white/80 bg-[#E03A4F] px-1 text-[8px] font-black text-white shadow">
                 {ticketBadge}
               </span>
             )}
           </button>
 
-          {/* 5. ЛИГА */}
+          {/* 4. МАГАЗИН */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.play('ui_click');
+              onOpenShop();
+            }}
+            className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 border-l border-[#E5B95C]/28 transition-all active:scale-95 ${
+              isShop ? 'sn-aurora-tab' : ''
+            }`}
+          >
+            <img src="/assets/ui/nav_shop.png" alt="Магазин" className="h-7 w-7 object-contain" />
+            <span className="sn-nav-ru-label">МАГАЗИН</span>
+          </button>
+
+          {/* 5. КЛАН */}
           <button
             type="button"
             onClick={() => {
@@ -185,8 +190,8 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               isLeague ? 'sn-aurora-tab' : ''
             }`}
           >
-            <img src="/assets/ui/icon_trophy.png" alt="Лига" className="h-7 w-7 object-contain" />
-            <span className="sn-nav-ru-label">ЛИГА</span>
+            <img src="/assets/ui/icon_trophy.png" alt="Клан" className="h-7 w-7 object-contain" />
+            <span className="sn-nav-ru-label">КЛАН</span>
           </button>
         </nav>
       </div>

@@ -319,10 +319,10 @@ export const RpgHeroesScreen: React.FC<RpgHeroesScreenProps> = ({ onOpenGacha })
                   </span>
                   <div className="relative flex h-20 w-20 items-center justify-center">
                     <img
-                      src={bp.fullBody}
+                      src={getHeroFullBodySprite(selectedHeroId, sid)}
                       alt={sk.name}
                       style={{ filter: unlocked ? sk.cssFilter : 'grayscale(1) brightness(0.45)' }}
-                      className="h-20 w-auto object-contain"
+                      className="h-20 w-auto rounded-xl object-contain"
                     />
                     {!unlocked && <Lock className="absolute h-6 w-6 text-[#FFF0B3] drop-shadow" />}
                   </div>

@@ -16,10 +16,13 @@ export interface HeroBlueprint {
   id: HeroId;
   name: string;
   roleLabel: string;
+  combatStyle: 'melee' | 'ranged';
+  projectileIcon: string;
   accentHex: string;
   portrait: string;
   fullBody: string;
   pirateFullBody: string;
+  eliteFullBody: string;
   ultName: string;
   ultDesc: string;
   ultKind: 'shield_slam' | 'crit_barrage' | 'heal_nova' | 'energy_storm';
@@ -90,16 +93,19 @@ export const HERO_BLUEPRINTS: Record<HeroId, HeroBlueprint> = {
     id: 'bron',
     name: 'Брон',
     roleLabel: 'Танк / Буканьер',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/star_flare_gold.png',
     accentHex: '#B06EFF',
     portrait: '/assets/characters/medallion_bron.png',
     fullBody: '/assets/rpg/heroes_pirates/bron_buccaneer_tank.png',
     pirateFullBody: '/assets/rpg/heroes_pirates/bron_buccaneer_tank.png',
+    eliteFullBody: '/assets/rpg/skins_elite/bron_paladin.png',
     ultName: 'Аметистовый Бастион',
     ultDesc: 'Щит всему отряду (32% ХП) и мощный удар по всем врагам',
     ultKind: 'shield_slam',
-    baseHp: 980,
-    baseAtk: 74,
-    baseDef: 36,
+    baseHp: 1120,
+    baseAtk: 78,
+    baseDef: 42,
     baseCritPct: 10,
     atkSpeedMs: 1450,
     hpPerLevel: 120,
@@ -110,18 +116,21 @@ export const HERO_BLUEPRINTS: Record<HeroId, HeroBlueprint> = {
     id: 'kvint',
     name: 'Квинт',
     roleLabel: 'Стрелок / Капитан',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/meteor_cyan_trail.png',
     accentHex: '#FF7A59',
     portrait: '/assets/characters/medallion_kvint.png',
     fullBody: '/assets/rpg/heroes_pirates/kvint_pirate_captain.png',
     pirateFullBody: '/assets/rpg/heroes_pirates/kvint_pirate_captain.png',
+    eliteFullBody: '/assets/rpg/skins_elite/kvint_cyber.png',
     ultName: 'Шквал Бластеров',
     ultDesc: '3 быстрых выстрела с двойным крит-уроном по врагу',
     ultKind: 'crit_barrage',
-    baseHp: 640,
-    baseAtk: 118,
-    baseDef: 18,
+    baseHp: 740,
+    baseAtk: 122,
+    baseDef: 20,
     baseCritPct: 24,
-    atkSpeedMs: 1050,
+    atkSpeedMs: 1180,
     hpPerLevel: 76,
     atkPerLevel: 16,
     defPerLevel: 3,
@@ -130,18 +139,21 @@ export const HERO_BLUEPRINTS: Record<HeroId, HeroBlueprint> = {
     id: 'sola',
     name: 'Сола',
     roleLabel: 'Дуэлянт / Адмирал',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/orb_sun_energy.png',
     accentHex: '#E5B95C',
     portrait: '/assets/characters/medallion_sola.png',
     fullBody: '/assets/rpg/heroes_pirates/sola_corsair_admiral.png',
     pirateFullBody: '/assets/rpg/heroes_pirates/sola_corsair_admiral.png',
+    eliteFullBody: '/assets/rpg/skins_elite/sola_archmage.png',
     ultName: 'Сияние Авроры',
     ultDesc: 'Лечит весь отряд на 36% ХП и бьёт врагов лучом света',
     ultKind: 'heal_nova',
-    baseHp: 710,
-    baseAtk: 96,
-    baseDef: 22,
-    baseCritPct: 15,
-    atkSpeedMs: 1280,
+    baseHp: 820,
+    baseAtk: 100,
+    baseDef: 24,
+    baseCritPct: 16,
+    atkSpeedMs: 1380,
     hpPerLevel: 85,
     atkPerLevel: 12,
     defPerLevel: 4,
@@ -150,25 +162,31 @@ export const HERO_BLUEPRINTS: Record<HeroId, HeroBlueprint> = {
     id: 'keks',
     name: 'Кекс',
     roleLabel: 'Талисман / Баффер',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/orb_lightning_ball.png',
     accentHex: '#5CE7FF',
     portrait: '/assets/characters/medallion_keks.png',
     fullBody: '/assets/rpg/heroes_pirates/keks_pirate_mascot.png',
     pirateFullBody: '/assets/rpg/heroes_pirates/keks_pirate_mascot.png',
+    eliteFullBody: '/assets/rpg/skins_elite/keks_king.png',
     ultName: 'Звёздный Вихрь',
     ultDesc: 'Заливает +35% энергии союзникам и обрушивает волну на врагов',
     ultKind: 'energy_storm',
-    baseHp: 680,
-    baseAtk: 88,
-    baseDef: 20,
+    baseHp: 780,
+    baseAtk: 92,
+    baseDef: 22,
     baseCritPct: 18,
-    atkSpeedMs: 1180,
+    atkSpeedMs: 1300,
     hpPerLevel: 80,
     atkPerLevel: 11,
     defPerLevel: 3,
   },
 };
 
-export function getHeroFullBodySprite(heroId: HeroId, _activeSkin: SkinId): string {
+export function getHeroFullBodySprite(heroId: HeroId, activeSkin: SkinId): string {
+  if (activeSkin === 'noir' || activeSkin === 'winter' || activeSkin === 'cosmic') {
+    return HERO_BLUEPRINTS[heroId].eliteFullBody;
+  }
   return HERO_BLUEPRINTS[heroId].pirateFullBody;
 }
 

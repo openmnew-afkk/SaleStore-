@@ -11,6 +11,8 @@ export interface MonsterBlueprint {
   id: string;
   name: string;
   title: string;
+  combatStyle: 'melee' | 'ranged';
+  projectileIcon: string;
   accentHex: string;
   badgeIcon: string;
   isBoss?: boolean;
@@ -43,263 +45,386 @@ export interface RpgChapterDef {
   id: string;
   title: string;
   subtitle: string;
-  mapImage: string;
+  mapX: number;
+  mapY: number;
   battleBg: string;
   accentHex: string;
   startStage: number;
   endStage: number;
 }
 
+// 5 Floating Islands matching assets/rpg/world_map_3d.jpg (40 stages = 8 per island!)
 export const RPG_CHAPTERS: RpgChapterDef[] = [
   {
     order: 1,
     id: 'ch1_islands',
-    title: 'Звёздные Острова',
-    subtitle: 'Осколки авроры и Архонт Туманности',
-    mapImage: '/assets/maps/chapter1_islands.jpg',
+    title: 'Звёздный остров',
+    subtitle: 'Лагерь кристаллов и Архонт Туманности',
+    mapX: 38,
+    mapY: 84,
     battleBg: '/assets/rooms/living_room/base_v3_nebula.jpg',
     accentHex: '#5CE7FF',
     startStage: 1,
-    endStage: 10,
+    endStage: 8,
   },
   {
     order: 2,
     id: 'ch2_mafia',
-    title: 'Космо-Мафия «Нуар»',
-    subtitle: 'Тайный синдикат и Дон Корлеоне',
-    mapImage: '/assets/maps/chapter2_mafia.jpg',
+    title: 'Город космической мафии',
+    subtitle: 'Неоновый нуар и Дон космической мафии',
+    mapX: 67,
+    mapY: 67,
     battleBg: '/assets/maps/chapter2_mafia.jpg',
     accentHex: '#E5B95C',
-    startStage: 11,
-    endStage: 20,
+    startStage: 9,
+    endStage: 16,
   },
   {
     order: 3,
     id: 'ch3_winter',
-    title: 'Зимняя Сказка',
-    subtitle: 'Кристальная вьюга и Ледяной Титан',
-    mapImage: '/assets/maps/chapter3_winter.jpg',
+    title: 'Зимняя сказка',
+    subtitle: 'Ледяной замок и Ледяной Титан',
+    mapX: 46,
+    mapY: 48,
     battleBg: '/assets/maps/chapter3_winter.jpg',
     accentHex: '#7DD3FC',
-    startStage: 21,
-    endStage: 30,
+    startStage: 17,
+    endStage: 24,
   },
   {
     order: 4,
     id: 'ch4_dungeon',
-    title: 'Пиратское Подземелье',
-    subtitle: 'Призрачный галеон и Капитан Пустоты',
-    mapImage: '/assets/maps/chapter4_dungeon.jpg',
+    title: 'Пиратское подземелье',
+    subtitle: 'Бухта черепа и Капитан Пустоты',
+    mapX: 33,
+    mapY: 31,
     battleBg: '/assets/maps/chapter4_dungeon.jpg',
-    accentHex: '#C084FC',
-    startStage: 31,
+    accentHex: '#B06EFF',
+    startStage: 25,
+    endStage: 32,
+  },
+  {
+    order: 5,
+    id: 'ch5_citadel',
+    title: 'Цитадель Туманности',
+    subtitle: 'Финальный портал и Кракен Пустоты',
+    mapX: 64,
+    mapY: 16,
+    battleBg: '/assets/rooms/living_room/base_v3_aurora.jpg',
+    accentHex: '#FF6EC7',
+    startStage: 33,
     endStage: 40,
   },
 ];
 
 export const MONSTERS: Record<string, MonsterBlueprint> = {
-  // Ch 1
+  // Island 1
   slime_crystal: {
     id: 'slime_crystal',
     name: 'Кристальный слайм',
-    title: 'Проказник рифа',
+    title: 'Обитатель острова',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/crystal_amethyst.png',
     accentHex: '#B06EFF',
     badgeIcon: '/assets/rpg/enemies/ch1_star_islands/crystal_slime.png',
-    hp: 420,
+    hp: 460,
     atk: 42,
     def: 6,
     atkSpeedMs: 1850,
-    skillName: 'Слизь-плевок',
+    skillName: 'Слизь-рывок',
   },
   star_imp: {
     id: 'star_imp',
     name: 'Звёздный бесёнок',
     title: 'Охотник за светом',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/orb_lightning_ball.png',
     accentHex: '#FF7A59',
     badgeIcon: '/assets/rpg/enemies/ch1_star_islands/star_imp.png',
-    hp: 510,
+    hp: 490,
     atk: 54,
     def: 8,
-    atkSpeedMs: 1650,
-    skillName: 'Лазер-искра',
+    atkSpeedMs: 1750,
+    skillName: 'Плазма-искра',
   },
   asteroid_golem: {
     id: 'asteroid_golem',
     name: 'Астероидный голем',
     title: 'Страж осколков',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/crystal_sapphire.png',
     accentHex: '#5CE7FF',
     badgeIcon: '/assets/rpg/enemies/ch1_star_islands/asteroid_golem.png',
-    hp: 860,
+    hp: 940,
     atk: 64,
     def: 16,
-    atkSpeedMs: 2100,
+    atkSpeedMs: 2150,
     skillName: 'Каменный удар',
   },
   boss_archon: {
     id: 'boss_archon',
     name: 'Архонт Туманности',
-    title: 'Босс Главы 1',
+    title: 'Босс Острова 1',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/stardust_magenta_ribbon.png',
     accentHex: '#E5B95C',
     badgeIcon: '/assets/rpg/enemies/ch1_star_islands/boss_nebula_archon.png',
     isBoss: true,
-    hp: 2550,
-    atk: 98,
-    def: 22,
-    atkSpeedMs: 1750,
-    skillName: 'Взрыв Небулы',
+    hp: 2600,
+    atk: 94,
+    def: 20,
+    atkSpeedMs: 1900,
+    skillName: 'Луч Небулы',
   },
 
-  // Ch 2
+  // Island 2
   noir_gremlin: {
     id: 'noir_gremlin',
     name: 'Теневой гремлин',
-    title: 'Разведчик синдиката',
+    title: 'Боец синдиката',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/star_flare_gold.png',
     accentHex: '#E5B95C',
     badgeIcon: '/assets/rpg/enemies/ch2_cosmic_mafia/shadow_gremlin.png',
-    hp: 760,
+    hp: 780,
     atk: 78,
     def: 14,
-    atkSpeedMs: 1550,
-    skillName: 'Коварный выпад',
+    atkSpeedMs: 1650,
+    skillName: 'Удар битой',
   },
   clock_drone: {
     id: 'clock_drone',
-    name: 'Заводной дрон синдиката',
+    name: 'Заводной дрон',
     title: 'Меха-стрелок',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/meteor_cyan_trail.png',
     accentHex: '#F59E0B',
     badgeIcon: '/assets/rpg/enemies/ch2_cosmic_mafia/clockwork_drone.png',
-    hp: 880,
-    atk: 92,
-    def: 18,
-    atkSpeedMs: 1500,
+    hp: 860,
+    atk: 90,
+    def: 16,
+    atkSpeedMs: 1650,
     skillName: 'Тикающий залп',
   },
   bouncer_rhino: {
     id: 'bouncer_rhino',
     name: 'Носорог-вышибала',
     title: 'Охрана клуба',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/star_flare_gold.png',
     accentHex: '#B06EFF',
     badgeIcon: '/assets/rpg/enemies/ch2_cosmic_mafia/rhino_bouncer.png',
-    hp: 1380,
-    atk: 102,
-    def: 28,
-    atkSpeedMs: 2050,
+    hp: 1460,
+    atk: 98,
+    def: 26,
+    atkSpeedMs: 2100,
     skillName: 'Броне-таран',
   },
   boss_don: {
     id: 'boss_don',
     name: 'Дон космической мафии',
-    title: 'Босс Главы 2',
+    title: 'Босс Острова 2',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/orb_sun_energy.png',
     accentHex: '#FF4D6D',
     badgeIcon: '/assets/rpg/enemies/ch2_cosmic_mafia/boss_mafia_don.png',
     isBoss: true,
-    hp: 4400,
-    atk: 142,
-    def: 34,
-    atkSpeedMs: 1650,
+    hp: 4300,
+    atk: 132,
+    def: 32,
+    atkSpeedMs: 1850,
     skillName: 'Рубиновая Трость',
   },
 
-  // Ch 3
+  // Island 3
   ice_goblin: {
     id: 'ice_goblin',
     name: 'Ледяной гоблин',
     title: 'Метатель снежков',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/orb_frost_crystal.png',
     accentHex: '#7DD3FC',
     badgeIcon: '/assets/rpg/enemies/ch3_winter_tale/ice_goblin.png',
     hp: 1120,
-    atk: 116,
-    def: 24,
-    atkSpeedMs: 1600,
-    skillName: 'Ледяной ком',
+    atk: 110,
+    def: 22,
+    atkSpeedMs: 1700,
+    skillName: 'Снежный ком',
   },
   frost_owl: {
     id: 'frost_owl',
     name: 'Дух морозной совы',
     title: 'Дух вьюги',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/orb_frost_crystal.png',
     accentHex: '#5CE7FF',
     badgeIcon: '/assets/rpg/enemies/ch3_winter_tale/frost_owl_spirit.png',
-    hp: 1260,
-    atk: 134,
-    def: 22,
-    atkSpeedMs: 1450,
-    skillName: 'Снежный вихрь',
+    hp: 1240,
+    atk: 128,
+    def: 20,
+    atkSpeedMs: 1600,
+    skillName: 'Вьюга',
   },
   yeti_guard: {
     id: 'yeti_guard',
     name: 'Снежный йети',
-    title: 'Страж дворца',
+    title: 'Страж замка',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/orb_frost_crystal.png',
     accentHex: '#60A5FA',
     badgeIcon: '/assets/rpg/enemies/ch3_winter_tale/snow_yeti.png',
-    hp: 2100,
-    atk: 144,
-    def: 38,
-    atkSpeedMs: 1950,
+    hp: 2150,
+    atk: 140,
+    def: 36,
+    atkSpeedMs: 2050,
     skillName: 'Обвал льда',
   },
   boss_titan: {
     id: 'boss_titan',
     name: 'Ледяной Титан',
-    title: 'Босс Главы 3',
+    title: 'Босс Острова 3',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/orb_frost_crystal.png',
     accentHex: '#5CE7FF',
     badgeIcon: '/assets/rpg/enemies/ch3_winter_tale/boss_ice_titan.png',
     isBoss: true,
-    hp: 6900,
-    atk: 186,
-    def: 46,
-    atkSpeedMs: 1680,
+    hp: 6500,
+    atk: 178,
+    def: 42,
+    atkSpeedMs: 1800,
     skillName: 'Меч Ледника',
   },
 
-  // Ch 4
+  // Island 4
   ghost_pirate: {
     id: 'ghost_pirate',
-    name: 'Призрачный скелет-пират',
+    name: 'Призрачный пират',
     title: 'Матрос бездны',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/nebula_cyan_puff.png',
     accentHex: '#3DE0A3',
     badgeIcon: '/assets/rpg/enemies/ch4_pirate_dungeon/ghost_skeleton_pirate.png',
     hp: 1650,
-    atk: 158,
-    def: 34,
-    atkSpeedMs: 1550,
+    atk: 150,
+    def: 30,
+    atkSpeedMs: 1700,
     skillName: 'Призрачная сабля',
   },
   space_crab: {
     id: 'space_crab',
     name: 'Космический краб',
     title: 'Броня глубин',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/crystal_sapphire.png',
     accentHex: '#FF4D6D',
     badgeIcon: '/assets/rpg/enemies/ch4_pirate_dungeon/deep_space_crab.png',
-    hp: 2600,
-    atk: 168,
-    def: 52,
-    atkSpeedMs: 1920,
+    hp: 2550,
+    atk: 162,
+    def: 48,
+    atkSpeedMs: 1980,
     skillName: 'Клешня-тиски',
   },
   kraken_knight: {
     id: 'kraken_knight',
     name: 'Воин-кракен',
     title: 'Гвардия пустоты',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/nebula_cyan_puff.png',
     accentHex: '#B06EFF',
     badgeIcon: '/assets/rpg/enemies/ch4_pirate_dungeon/kraken_warrior.png',
-    hp: 2350,
-    atk: 196,
-    def: 44,
-    atkSpeedMs: 1600,
-    skillName: 'Удар щупалец',
+    hp: 2280,
+    atk: 188,
+    def: 40,
+    atkSpeedMs: 1720,
+    skillName: 'Трезубец бури',
   },
   boss_void: {
     id: 'boss_void',
     name: 'Капитан Пустоты',
-    title: 'Финальный Босс',
+    title: 'Босс Острова 4',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/stardust_magenta_ribbon.png',
     accentHex: '#FF6EC7',
     badgeIcon: '/assets/rpg/enemies/ch4_pirate_dungeon/boss_captain_of_the_void.png',
     isBoss: true,
-    hp: 10800,
-    atk: 248,
-    def: 60,
-    atkSpeedMs: 1550,
+    hp: 9400,
+    atk: 228,
+    def: 52,
+    atkSpeedMs: 1720,
     skillName: 'Проклятый Якорь',
+  },
+
+  // Island 5 — Цитадель Туманности (NEW Mega Pack Mobs!)
+  magma_demon: {
+    id: 'magma_demon',
+    name: 'Магма-Демон',
+    title: 'Пламя цитадели',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/orb_sun_energy.png',
+    accentHex: '#FF7A59',
+    badgeIcon: '/assets/rpg/enemies/ch5_citadel/magma_demon.png',
+    hp: 2650,
+    atk: 215,
+    def: 44,
+    atkSpeedMs: 1680,
+    skillName: 'Огненный удар',
+  },
+  electro_jelly: {
+    id: 'electro_jelly',
+    name: 'Электро-Медуза',
+    title: 'Разряд туманности',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/orb_lightning_ball.png',
+    accentHex: '#5CE7FF',
+    badgeIcon: '/assets/rpg/enemies/ch5_citadel/electro_jelly.png',
+    hp: 2450,
+    atk: 235,
+    def: 36,
+    atkSpeedMs: 1580,
+    skillName: 'Ток авроры',
+  },
+  crystal_gargoyle: {
+    id: 'crystal_gargoyle',
+    name: 'Аметист-Горгулья',
+    title: 'Страж портала',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/crystal_amethyst.png',
+    accentHex: '#B06EFF',
+    badgeIcon: '/assets/rpg/enemies/ch5_citadel/crystal_gargoyle.png',
+    hp: 3450,
+    atk: 226,
+    def: 56,
+    atkSpeedMs: 1860,
+    skillName: 'Когти кристалла',
+  },
+  cyber_wolf: {
+    id: 'cyber_wolf',
+    name: 'Кибер-Волк',
+    title: 'Охотник бездны',
+    combatStyle: 'melee',
+    projectileIcon: '/assets/rpg/vfx/meteor_cyan_trail.png',
+    accentHex: '#3DE0A3',
+    badgeIcon: '/assets/rpg/enemies/ch5_citadel/cyber_wolf.png',
+    hp: 3100,
+    atk: 256,
+    def: 46,
+    atkSpeedMs: 1480,
+    skillName: 'Плазма-укус',
+  },
+  boss_nebula_kraken: {
+    id: 'boss_nebula_kraken',
+    name: 'Кракен Туманности',
+    title: 'Финальный Титан',
+    combatStyle: 'ranged',
+    projectileIcon: '/assets/rpg/vfx/stardust_magenta_ribbon.png',
+    accentHex: '#FF6EC7',
+    badgeIcon: '/assets/rpg/enemies/ch5_citadel/boss_nebula_kraken.png',
+    isBoss: true,
+    hp: 14200,
+    atk: 288,
+    def: 66,
+    atkSpeedMs: 1620,
+    skillName: 'Око Галактики',
   },
 };
 
@@ -311,126 +436,82 @@ const HERO_AV: Record<HeroId, string> = {
 };
 
 const STAGE_TITLES = [
-  // Ch 1 (1..10)
-  'Пробуждение на рифе',
-  'Кристальная тропа',
-  'Засада бесёнков',
-  'Мост авроры',
-  'Гнездо големов',
-  'Водопад звёзд',
-  'Каменный страж',
-  'Шёпот туманности',
-  'Врата Архонта',
-  'Архонт Туманности',
-  // Ch 2 (11..20)
-  'Дождливый порт',
-  'Неоновый переулок',
-  'Клуб «Аметист»',
-  'Тайная сделка',
-  'Башня часов',
-  'Охрана синдиката',
-  'Сейф квартала',
-  'Крыша мегаполиса',
-  'Приёмная Дона',
-  'Дон Корлеоне',
-  // Ch 3 (21..30)
-  'Снежная граница',
-  'Хрустальный лес',
-  'Пруд созвездий',
-  'Охота сов',
-  'Тропа бурана',
-  'Пещера йети',
-  'Ледяной мост',
-  'Северная цитадель',
-  'Тронный зал',
-  'Ледяной Титан',
-  // Ch 4 (31..40)
-  'Берег обломков',
-  'Палуба призраков',
-  'Трюм сокровищ',
-  'Крабовый риф',
-  'Клятва корсаров',
-  'Грот рун',
-  'Око Кракена',
-  'Мачта бури',
-  'Проклятый залив',
-  'Капитан Пустоты',
+  // Island 1 (1-8)
+  'Лагерь у костра', 'Кристальный ручей', 'Засада бесёнков', 'Старая обсерватория',
+  'Тропа големов', 'Мост звёзд', 'Врата архипелага', 'Архонт Туманности',
+  // Island 2 (9-16)
+  'Неоновый причал', 'Переулок теней', 'Клуб «Аметист»', 'Часовая башня',
+  'Охрана синдиката', 'Тайный сейф', 'Приёмная Дона', 'Дон космической мафии',
+  // Island 3 (17-24)
+  'Снежный перевал', 'Ледяная арка', 'Пруд созвездий', 'Охота сов',
+  'Пещера йети', 'Снежный мост', 'Ворота дворца', 'Ледяной Титан',
+  // Island 4 (25-32)
+  'Призрачный причал', 'Грот черепа', 'Трюм галеона', 'Крабовый риф',
+  'Клятва корсаров', 'Пролив бурь', 'Трон глубин', 'Капитан Пустоты',
+  // Island 5 (33-40)
+  'Огненная терраса', 'Залив медуз', 'Башня горгулий', 'Стая кибер-волков',
+  'Арена кристаллов', 'Солнечный алтарь', 'Врата бездны', 'Кракен Туманности',
 ];
 
 const STORY_SCRIPTS: Record<number, StoryDialogueLine[]> = {
   1: [
-    { speaker: 'Квинт', avatar: HERO_AV.kvint, side: 'left', text: 'Так-так, мы рухнули прямо на Звёздные Острова! Бластеры готовы?' },
-    { speaker: 'Сола', avatar: HERO_AV.sola, side: 'right', text: 'Чувствую тьму в кристаллах. Местные слизни обезумели от энергии Пустоты!' },
-    { speaker: 'Брон', avatar: HERO_AV.bron, side: 'left', text: 'Держитесь за моим щитом — прорвёмся к порталу и спасём Кекса!' },
+    { speaker: 'Квинт', avatar: HERO_AV.kvint, side: 'left', text: 'Высаживаемся на Звёздном острове! Призывай героев и объединяй одинаковых в ★2!' },
+    { speaker: 'Брон', avatar: HERO_AV.bron, side: 'left', text: 'Ставь меня в первый ряд — прикрою щитом всю команду!' },
   ],
-  10: [
-    { speaker: 'Архонт Туманности', avatar: '/assets/rpg/enemies/ch1_star_islands/boss_nebula_archon.png', side: 'right', text: 'Никто не покинет архипелаг без моего позволения!' },
-    { speaker: 'Кекс', avatar: HERO_AV.keks, side: 'left', text: 'Буль-буль! Я заряжу всем ульту — бейте вместе!' },
+  8: [
+    { speaker: 'Архонт Туманности', avatar: '/assets/rpg/enemies/ch1_star_islands/boss_nebula_archon.png', side: 'right', text: 'Посмотрим, хватит ли вам мощи пройти мои врата!' },
+    { speaker: 'Кекс', avatar: HERO_AV.keks, side: 'left', text: 'Буль-буль! Копи ману и жми Метеор с Молнией!' },
   ],
-  11: [
-    { speaker: 'Сола', avatar: HERO_AV.sola, side: 'right', text: 'Портал перенёс нас в нуарный мегаполис… Здесь всем правит Космо-Мафия!' },
-    { speaker: 'Квинт', avatar: HERO_AV.kvint, side: 'left', text: 'Наконец-то место для стильного смокинга. Пора навести тут порядок!' },
+  16: [
+    { speaker: 'Дон космической мафии', avatar: '/assets/rpg/enemies/ch2_cosmic_mafia/boss_mafia_don.png', side: 'right', text: 'В моём городе вы не выстоите и трёх раундов!' },
   ],
-  20: [
-    { speaker: 'Дон космической мафии', avatar: '/assets/rpg/enemies/ch2_cosmic_mafia/boss_mafia_don.png', side: 'right', text: 'Вы влезли в дела моего Синдиката. Сейчас моя рубиновая трость скажет последнее слово!' },
-    { speaker: 'Брон', avatar: HERO_AV.bron, side: 'left', text: 'Мы пришли за ключом от Зимних Врат. Сдавайся по-хорошему!' },
+  24: [
+    { speaker: 'Ледяной Титан', avatar: '/assets/rpg/enemies/ch3_winter_tale/boss_ice_titan.png', side: 'right', text: 'Холод остановит ваши клинки!' },
   ],
-  21: [
-    { speaker: 'Кекс', avatar: HERO_AV.keks, side: 'left', text: 'У-у-у, снежинки! Но вьюга становится всё злее…' },
-    { speaker: 'Сола', avatar: HERO_AV.sola, side: 'right', text: 'Усильте броню в Гардеробе — впереди Ледяной Титан!' },
+  32: [
+    { speaker: 'Капитан Пустоты', avatar: '/assets/rpg/enemies/ch4_pirate_dungeon/boss_captain_of_the_void.png', side: 'right', text: 'Пиратское подземелье станет вашим последним портом!' },
   ],
-  30: [
-    { speaker: 'Ледяной Титан', avatar: '/assets/rpg/enemies/ch3_winter_tale/boss_ice_titan.png', side: 'right', text: 'Вечный холод поглотит ваш отряд!' },
-    { speaker: 'Квинт', avatar: HERO_AV.kvint, side: 'left', text: 'Сейчас разогреем тебя плазма-зарядами!' },
-  ],
-  31: [
-    { speaker: 'Брон', avatar: HERO_AV.bron, side: 'left', text: 'Пиратское Подземелье… Именно здесь спрятан последний осколок STAR NEST.' },
-    { speaker: 'Сола', avatar: HERO_AV.sola, side: 'right', text: 'Приготовьтесь к финальной главе, команда!' },
+  33: [
+    { speaker: 'Сола', avatar: HERO_AV.sola, side: 'right', text: 'Мы достигли Цитадели Туманности! Впереди самые сильные стражи вселенной!' },
   ],
   40: [
-    { speaker: 'Капитан Пустоты', avatar: '/assets/rpg/enemies/ch4_pirate_dungeon/boss_captain_of_the_void.png', side: 'right', text: 'Вы прошли сквозь четыре мира… но бездна не отпускает героев!' },
-    { speaker: 'Квинт', avatar: HERO_AV.kvint, side: 'left', text: 'ВСЕ УЛЬТЫ НА ПОЛНУЮ! За STAR NEST!' },
+    { speaker: 'Кракен Туманности', avatar: '/assets/rpg/enemies/ch5_citadel/boss_nebula_kraken.png', side: 'right', text: 'Вся сила портала в моих щупальцах. Попробуй остановить меня!' },
   ],
 };
 
 function makeStage(id: number): RpgStageDef {
-  const chIdx = Math.floor((id - 1) / 10);
-  const local = ((id - 1) % 10) + 1;
-  const isBoss = local === 10;
+  const chIdx = Math.floor((id - 1) / 8);
+  const local = ((id - 1) % 8) + 1;
+  const isBoss = local === 8;
 
   let waves: string[][];
   let dropItemId: string | undefined;
 
   if (chIdx === 0) {
     waves = isBoss
-      ? [['slime_crystal', 'star_imp'], ['boss_archon', 'star_imp']]
-      : local <= 3
-      ? [['slime_crystal', 'slime_crystal']]
-      : local <= 6
-      ? [['slime_crystal', 'star_imp'], ['asteroid_golem']]
-      : [['star_imp', 'asteroid_golem'], ['asteroid_golem', 'star_imp']];
-    dropItemId = isBoss ? 'wpn_corsair' : local === 5 ? 'wpn_wrench' : local >= 7 ? 'armor_sapphire' : 'hat_bandana';
+      ? [['slime_crystal', 'star_imp'], ['asteroid_golem', 'star_imp'], ['boss_archon', 'star_imp']]
+      : [['slime_crystal', 'slime_crystal'], ['slime_crystal', 'star_imp'], local >= 4 ? ['asteroid_golem', 'slime_crystal'] : ['star_imp', 'star_imp']];
+    dropItemId = isBoss ? 'wpn_corsair' : local === 4 ? 'wpn_wrench' : 'hat_bandana';
   } else if (chIdx === 1) {
     waves = isBoss
-      ? [['noir_gremlin', 'clock_drone'], ['boss_don', 'bouncer_rhino']]
-      : local <= 4
-      ? [['noir_gremlin', 'clock_drone']]
-      : [['noir_gremlin', 'bouncer_rhino'], ['clock_drone', 'noir_gremlin']];
-    dropItemId = isBoss ? 'armor_noir' : local === 5 ? 'hat_fedora' : 'art_watch';
+      ? [['noir_gremlin', 'clock_drone'], ['bouncer_rhino', 'clock_drone'], ['boss_don', 'noir_gremlin']]
+      : [['noir_gremlin', 'noir_gremlin'], ['clock_drone', 'noir_gremlin'], ['bouncer_rhino', 'clock_drone']];
+    dropItemId = isBoss ? 'armor_noir' : local === 4 ? 'hat_fedora' : 'art_watch';
   } else if (chIdx === 2) {
     waves = isBoss
-      ? [['ice_goblin', 'frost_owl'], ['boss_titan', 'yeti_guard']]
-      : local <= 4
-      ? [['ice_goblin', 'frost_owl']]
-      : [['yeti_guard', 'frost_owl'], ['ice_goblin', 'yeti_guard']];
-    dropItemId = isBoss ? 'hat_crown' : local === 5 ? 'armor_winter' : 'wpn_staff';
+      ? [['ice_goblin', 'frost_owl'], ['yeti_guard', 'frost_owl'], ['boss_titan', 'ice_goblin']]
+      : [['ice_goblin', 'ice_goblin'], ['frost_owl', 'ice_goblin'], ['yeti_guard', 'frost_owl']];
+    dropItemId = isBoss ? 'hat_crown' : local === 4 ? 'armor_winter' : 'wpn_staff';
+  } else if (chIdx === 3) {
+    waves = isBoss
+      ? [['ghost_pirate', 'kraken_knight'], ['space_crab', 'kraken_knight'], ['boss_void', 'ghost_pirate']]
+      : [['ghost_pirate', 'ghost_pirate'], ['space_crab', 'ghost_pirate'], ['kraken_knight', 'space_crab']];
+    dropItemId = isBoss ? 'wpn_mythic_blade' : local === 4 ? 'armor_gold_paladin' : 'art_solar';
   } else {
     waves = isBoss
-      ? [['ghost_pirate', 'kraken_knight'], ['boss_void', 'kraken_knight']]
-      : local <= 4
-      ? [['ghost_pirate', 'space_crab']]
-      : [['space_crab', 'kraken_knight'], ['ghost_pirate', 'kraken_knight']];
-    dropItemId = isBoss ? 'wpn_mythic_blade' : local === 5 ? 'armor_gold_paladin' : 'art_solar';
+      ? [['magma_demon', 'electro_jelly'], ['crystal_gargoyle', 'cyber_wolf'], ['boss_nebula_kraken', 'electro_jelly']]
+      : [['magma_demon', 'electro_jelly'], ['crystal_gargoyle', 'magma_demon'], ['cyber_wolf', 'electro_jelly']];
+    dropItemId = isBoss ? 'art_mythic_orb' : local === 4 ? 'hat_mythic_helm' : 'armor_mythic_aegis';
   }
 
   return {
@@ -440,20 +521,18 @@ function makeStage(id: number): RpgStageDef {
     title: STAGE_TITLES[id - 1] ?? `Этап ${id}`,
     isBoss,
     bossName: isBoss
-      ? chIdx === 0
-        ? 'Архонт Туманности'
-        : chIdx === 1
-        ? 'Дон Корлеоне'
-        : chIdx === 2
-        ? 'Ледяной Титан'
-        : 'Капитан Пустоты'
+      ? chIdx === 0 ? 'Архонт Туманности'
+      : chIdx === 1 ? 'Дон космической мафии'
+      : chIdx === 2 ? 'Ледяной Титан'
+      : chIdx === 3 ? 'Капитан Пустоты'
+      : 'Кракен Туманности'
       : undefined,
-    recommendedPower: Math.round(1800 + (id - 1) * 285 + (isBoss ? 520 : 0)),
-    goldReward: Math.round(110 + id * 28 + (isBoss ? 220 : 0)),
-    crystalReward: isBoss ? 120 + chIdx * 35 : local % 3 === 0 ? 35 : 20,
-    xpReward: Math.round(60 + id * 14 + (isBoss ? 80 : 0)),
+    recommendedPower: Math.round(1600 + (id - 1) * 320 + (isBoss ? 500 : 0)),
+    goldReward: Math.round(120 + id * 30 + (isBoss ? 260 : 0)),
+    crystalReward: isBoss ? 140 + chIdx * 40 : local % 2 === 0 ? 35 : 20,
+    xpReward: Math.round(70 + id * 16 + (isBoss ? 100 : 0)),
     dropItemId,
-    dropChancePct: isBoss ? 100 : 38,
+    dropChancePct: isBoss ? 100 : 42,
     waves,
     dialogue: STORY_SCRIPTS[id],
   };
@@ -466,17 +545,6 @@ export function getStageDef(stageId: number): RpgStageDef {
 }
 
 export function getChapterForStage(stageId: number): RpgChapterDef {
-  const ch = Math.max(1, Math.min(4, Math.ceil(stageId / 10)));
+  const ch = Math.max(1, Math.min(5, Math.ceil(stageId / 8)));
   return RPG_CHAPTERS[ch - 1];
-}
-
-// Clean S-curve node placement per chapter (10 stages)
-export function getChapterNodePositions(stageId: number): { xPct: number; yPct: number } {
-  const local = ((stageId - 1) % 10);
-  const t = local / 9;
-  const ch = Math.floor((stageId - 1) / 10);
-  const phase = ch * 1.15;
-  const yPct = Number((88 - t * 72).toFixed(1));
-  const xPct = Number((50 + Math.sin(t * Math.PI * 2.8 + phase) * 25).toFixed(1));
-  return { xPct, yPct };
 }
