@@ -2,7 +2,6 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   ensureGameProfileAndRooms,
   isSchemaMissingError,
-  MAX_LIVES,
   type BoostersInventory,
 } from './_lib/gameProfile.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
@@ -16,12 +15,12 @@ import {
 type ShopAction = 'buy_coins' | 'create_stars_invoice' | 'claim_stars_purchase';
 
 interface CatalogRewards {
-  coins?: number;
-  stars?: number;
-  refillLives?: boolean;
-  hammer?: number;
-  glove?: number;
-  shuffle?: number;
+  energy?: number;
+  gold?: number;
+  crystals?: number;
+  dust?: number;
+  shards?: number;
+  breakVault?: boolean;
 }
 
 interface ServerShopItem {
@@ -33,70 +32,50 @@ interface ServerShopItem {
   rewards: CatalogRewards;
 }
 
+const HERO_IDS = ['jax', 'nova', 'rex', 'pip'] as const;
+
 const SHOP_CATALOG: Record<string, ServerShopItem> = {
-  rpg_energy_refill: {
+  heist_energy_coins: {
     currency: 'coins',
-    title: 'Полная энергия (5/5)',
-    description: 'Восстанавливает всю энергию для боёв',
-    priceCoins: 300,
-    rewards: { refillLives: true },
+    title: 'Батарея ×25',
+    description: 'Мгновенно +25 энергии для спинов NEON HEIST',
+    priceCoins: 800,
+    rewards: { energy: 25 },
   },
-  rpg_ticket_1: {
+  heist_dust_crystals: {
     currency: 'coins',
-    title: 'Кристаллы Гачи ×150',
-    description: '+150 кристаллов для 1 крутки рулетки',
-    priceCoins: 450,
-    rewards: { stars: 150 },
+    title: 'Синдикат-Кейс',
+    description: '+450 звёздной пыли и +12 чипов банды',
+    priceCoins: 1200,
+    rewards: { dust: 450, shards: 12 },
   },
-  rpg_ticket_5: {
-    currency: 'coins',
-    title: 'Набор 750 Кристаллов',
-    description: '+750 кристаллов для 5 круток рулетки',
-    priceCoins: 1990,
-    rewards: { stars: 750 },
-  },
-  rpg_starter_pack: {
+  heist_energy_pack_s: {
     currency: 'stars',
-    title: 'Стартовый Пак Героя STAR NEST',
-    description: '1 500 золота, 600 кристаллов и 5/5 энергии',
-    priceStars: 19,
-    rewards: {
-      coins: 1500,
-      stars: 600,
-      refillLives: true,
-    },
+    title: 'Форсаж ×60 NEON HEIST',
+    description: '+60 энергии и +180 звёздной пыли',
+    priceStars: 15,
+    rewards: { energy: 60, dust: 180 },
   },
-  rpg_crystals_s: {
+  heist_vault_break: {
     currency: 'stars',
-    title: 'Мешок Кристаллов STAR NEST',
-    description: '1 500 кристаллов и 2 000 золота',
+    title: 'Копилка Джекпота NEON HEIST',
+    description: 'Забери весь накопленный куш (мин. 2500🪙 / 350💎 / 350✨)',
+    priceStars: 29,
+    rewards: { breakVault: true },
+  },
+  heist_starter_mega: {
+    currency: 'stars',
+    title: 'Неоновый Куш NEON HEIST',
+    description: '+150 ⚡, +1 200 💎, +800 ✨ и +5 000 🪙',
     priceStars: 49,
-    rewards: {
-      coins: 2000,
-      stars: 1500,
-    },
+    rewards: { energy: 150, crystals: 1200, dust: 800, gold: 5000 },
   },
-  rpg_crystals_m: {
+  heist_vip_whale: {
     currency: 'stars',
-    title: 'Сундук Гачи STAR NEST',
-    description: '3 500 кристаллов, 5 000 золота и 5/5 энергии',
-    priceStars: 99,
-    rewards: {
-      coins: 5000,
-      stars: 3500,
-      refillLives: true,
-    },
-  },
-  rpg_vip_legend: {
-    currency: 'stars',
-    title: 'Император STAR NEST',
-    description: '8 500 кристаллов, 15 000 золота и 5/5 энергии',
-    priceStars: 199,
-    rewards: {
-      coins: 15000,
-      stars: 8500,
-      refillLives: true,
-    },
+    title: 'Король Вегаса NEON HEIST',
+    description: '+500 ⚡, +4 500 💎, +3 000 ✨ и +25 000 🪙',
+    priceStars: 149,
+    rewards: { energy: 500, crystals: 4500, dust: 3000, gold: 25000 },
   },
 };
 
@@ -106,30 +85,52 @@ interface ShopRequestBody {
   itemId?: unknown;
 }
 
+function getSafeHeist(existing: BoostersInventory | null | undefined): Record<string, unknown> {
+  if (existing?.heist && typeof existing.heist === 'object') {
+    return { ...(existing.heist as Record<string, unknown>) };
+  }
+  return {
+    dust: 160,
+    fever: 18,
+    feverUntil: 0,
+    vaultCoins: 600,
+    vaultCrystals: 80,
+    vaultDust: 90,
+    locationIndex: 0,
+    prestigeLevel: 0,
+    buildingLevels: [0, 0, 0, 0, 0],
+    bossDefeatedOnLocation: false,
+    heroes: {
+      jax: { level: 1, stars: 1, shards: 4, gearLevel: 0 },
+      nova: { level: 1, stars: 1, shards: 4, gearLevel: 0 },
+      rex: { level: 1, stars: 1, shards: 2, gearLevel: 0 },
+      pip: { level: 1, stars: 1, shards: 2, gearLevel: 0 },
+    },
+    totalSpins: 0,
+    totalRaidsWon: 0,
+    jackpotsHit: 0,
+    dailyLastClaimDate: null,
+    dailyDayIndex: 0,
+    betMultiplier: 1,
+  };
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   setCorsHeaders(res);
 
-  if (req.method === 'OPTIONS') {
-    return res.status(204).end();
-  }
-
+  if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Method Not Allowed' });
   }
 
   const botToken = process.env.BOT_TOKEN;
-  if (!botToken) {
-    return res.status(500).json({ ok: false, error: 'Missing BOT_TOKEN' });
-  }
+  if (!botToken) return res.status(500).json({ ok: false, error: 'Missing BOT_TOKEN' });
 
   let body: ShopRequestBody;
   try {
     body = parseJsonBody<ShopRequestBody>(req);
   } catch (err) {
-    return res.status(400).json({
-      ok: false,
-      error: err instanceof Error ? err.message : 'Invalid JSON',
-    });
+    return res.status(400).json({ ok: false, error: err instanceof Error ? err.message : 'Invalid JSON' });
   }
 
   if (typeof body.initData !== 'string' || !body.initData.trim()) {
@@ -168,102 +169,97 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const payloadStr = JSON.stringify({
-        t: 'starnest_shop',
+        t: 'neon_heist_shop',
         itemId,
         uid: verified.user.id,
         ts: Date.now(),
       });
 
-      const tgRes = await fetch(
-        `https://api.telegram.org/bot${botToken}/createInvoiceLink`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: item.title,
-            description: item.description,
-            payload: payloadStr,
-            provider_token: '',
-            currency: 'XTR',
-            prices: [{ label: item.title, amount: item.priceStars }],
-          }),
-        }
-      );
+      const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/createInvoiceLink`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: item.title,
+          description: item.description,
+          payload: payloadStr,
+          provider_token: '',
+          currency: 'XTR',
+          prices: [{ label: item.title, amount: item.priceStars }],
+        }),
+      });
 
-      const tgJson = (await tgRes.json()) as {
-        ok?: boolean;
-        result?: string;
-        description?: string;
-      };
-
+      const tgJson = (await tgRes.json()) as { ok?: boolean; result?: string; description?: string };
       if (!tgRes.ok || !tgJson.ok || !tgJson.result) {
-        return res.status(400).json({
-          ok: false,
-          error: tgJson.description || 'Не удалось создать счёт Telegram Stars',
-        });
+        return res.status(400).json({ ok: false, error: tgJson.description || 'Не удалось создать счёт Telegram Stars' });
       }
 
-      return res.status(200).json({
-        ok: true,
-        invoiceUrl: tgJson.result,
-      });
+      return res.status(200).json({ ok: true, invoiceUrl: tgJson.result });
     }
 
     if (action === 'buy_coins') {
       if (item.currency !== 'coins' || typeof item.priceCoins !== 'number') {
-        return res.status(400).json({ ok: false, error: 'Товар не продаётся за монеты' });
+        return res.status(400).json({ ok: false, error: 'Товар не продаётся за золото' });
       }
       if (profile.coins < item.priceCoins && !isAdmin) {
         return res.status(400).json({
           ok: false,
-          error: `Недостаточно монет! Нужно ${item.priceCoins}, у вас ${profile.coins}.`,
-          profile,
-        });
-      }
-      if (item.rewards.refillLives && profile.lives >= MAX_LIVES && !isAdmin) {
-        return res.status(400).json({
-          ok: false,
-          error: 'У вас уже полный запас жизней (5/5)!',
+          error: `Недостаточно золота! Нужно ${item.priceCoins}, у вас ${profile.coins}.`,
           profile,
         });
       }
     }
 
-    const coinDelta =
-      action === 'buy_coins' && !isAdmin
-        ? -(item.priceCoins || 0)
-        : item.rewards.coins || 0;
+    const heist = getSafeHeist(profile.boosters_json);
+    let goldDelta = action === 'buy_coins' && !isAdmin ? -(item.priceCoins || 0) : item.rewards.gold || 0;
+    let crystalDelta = item.rewards.crystals || 0;
+    let dustDelta = item.rewards.dust || 0;
+    const energyDelta = item.rewards.energy || 0;
 
-    const nextCoins = Math.max(0, profile.coins + coinDelta);
-    const nextStars = profile.stars + (item.rewards.stars || 0);
-    const nextLives = item.rewards.refillLives ? MAX_LIVES : profile.lives;
-    const nextLivesUpdatedAt = item.rewards.refillLives
-      ? nowIso
-      : profile.lives_updated_at;
+    if (item.rewards.breakVault) {
+      const vCoins = Math.max(2500, Math.round(Number(heist.vaultCoins || 0)));
+      const vCryst = Math.max(350, Math.round(Number(heist.vaultCrystals || 0)));
+      const vDust = Math.max(350, Math.round(Number(heist.vaultDust || 0)));
+      goldDelta += vCoins;
+      crystalDelta += vCryst;
+      dustDelta += vDust;
+      heist.vaultCoins = 0;
+      heist.vaultCrystals = 0;
+      heist.vaultDust = 0;
+    }
 
+    heist.dust = Math.max(0, Math.round(Number(heist.dust || 0)) + dustDelta);
+
+    if (item.rewards.shards && item.rewards.shards > 0) {
+      const heroes =
+        heist.heroes && typeof heist.heroes === 'object'
+          ? { ...(heist.heroes as Record<string, Record<string, number>>) }
+          : {};
+      const perHero = Math.max(1, Math.floor(item.rewards.shards / HERO_IDS.length));
+      for (const hid of HERO_IDS) {
+        const cur = heroes[hid] && typeof heroes[hid] === 'object' ? { ...heroes[hid] } : { level: 1, stars: 1, shards: 0, gearLevel: 0 };
+        cur.shards = Number(cur.shards || 0) + perHero;
+        heroes[hid] = cur;
+      }
+      heist.heroes = heroes;
+    }
+
+    const nextCoins = Math.max(0, profile.coins + goldDelta);
+    const nextStars = profile.stars + crystalDelta;
+    const nextLives = Math.max(0, profile.lives + energyDelta);
     const nextBoosters: BoostersInventory = {
-      hammer: Number(profile.boosters_json?.hammer ?? 0) + (item.rewards.hammer || 0),
-      glove: Number(profile.boosters_json?.glove ?? 0) + (item.rewards.glove || 0),
-      shuffle: Number(profile.boosters_json?.shuffle ?? 0) + (item.rewards.shuffle || 0),
+      ...profile.boosters_json,
+      hammer: Number(profile.boosters_json?.hammer ?? 0),
+      glove: Number(profile.boosters_json?.glove ?? 0),
+      shuffle: Number(profile.boosters_json?.shuffle ?? 0),
+      heist,
     };
-
     const nextSaveVersion = profile.save_version + 1;
 
     if (initial.dbSchemaPending) {
       return res.status(200).json({
         ok: true,
         user: userRecord,
-        profile: {
-          ...profile,
-          coins: nextCoins,
-          stars: nextStars,
-          lives: nextLives,
-          lives_updated_at: nextLivesUpdatedAt,
-          boosters_json: nextBoosters,
-          save_version: nextSaveVersion,
-          updated_at: nowIso,
-        },
-        rooms: initial.rooms,
+        profile: { ...profile, coins: nextCoins, stars: nextStars, lives: nextLives, boosters_json: nextBoosters, save_version: nextSaveVersion, updated_at: nowIso },
         dbSchemaPending: true,
         serverTime: nowIso,
       });
@@ -275,7 +271,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         coins: nextCoins,
         stars: nextStars,
         lives: nextLives,
-        lives_updated_at: nextLivesUpdatedAt,
+        lives_updated_at: energyDelta > 0 ? nowIso : profile.lives_updated_at,
         boosters_json: nextBoosters,
         save_version: nextSaveVersion,
         updated_at: nowIso,
@@ -288,17 +284,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({
         ok: true,
         user: userRecord,
-        profile: {
-          ...profile,
-          coins: nextCoins,
-          stars: nextStars,
-          lives: nextLives,
-          lives_updated_at: nextLivesUpdatedAt,
-          boosters_json: nextBoosters,
-          save_version: nextSaveVersion,
-          updated_at: nowIso,
-        },
-        rooms: initial.rooms,
+        profile: { ...profile, coins: nextCoins, stars: nextStars, lives: nextLives, boosters_json: nextBoosters, save_version: nextSaveVersion, updated_at: nowIso },
         dbSchemaPending: true,
         serverTime: nowIso,
       });
@@ -312,12 +298,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ok: true,
       user: userRecord,
       profile: updatedProfile,
-      rooms: initial.rooms,
       dbSchemaPending: false,
       serverTime: nowIso,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Shop request failed';
-    return res.status(500).json({ ok: false, error: message });
+    return res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Shop request failed' });
   }
 }

@@ -1,29 +1,27 @@
-import React, { useEffect, useState } from 'react';
-import { BottomNavBar } from './components/BottomNavBar';
+import React, { useEffect, useMemo, useState } from 'react';
 import { DailyRewardsModal } from './components/DailyRewardsModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
+import { NeonBottomNav } from './components/NeonBottomNav';
+import { NeonHeroesScreen } from './components/NeonHeroesScreen';
+import { NeonLocationScreen } from './components/NeonLocationScreen';
+import { NeonLudusArena } from './components/NeonLudusArena';
+import { NeonSlotScreen } from './components/NeonSlotScreen';
 import { ProfileModal } from './components/ProfileModal';
-import { RpgBattleScreen } from './components/RpgBattleScreen';
-import { RpgCampaignMap } from './components/RpgCampaignMap';
-import { RpgGachaModal } from './components/RpgGachaModal';
-import { RpgHeroesScreen } from './components/RpgHeroesScreen';
 import { ShopModal } from './components/ShopModal';
-import { SplashLoader } from './components/SplashLoader';
-import { RpgProvider, useRpg } from './context/RpgContext';
+import { HeistProvider, useHeist } from './context/HeistContext';
+import { getBuildingUpgradeCost, HEIST_LOCATIONS } from './data/heistData';
 import { soundEngine } from './game/soundEngine';
 
-const StarNestRpg: React.FC = () => {
-  const { profile, rpg, dailyReady, startBattle } = useRpg();
-  const [showSplash, setShowSplash] = useState(true);
-  const [view, setView] = useState<'map' | 'heroes'>('map');
-  const [battleStageId, setBattleStageId] = useState<number | null>(null);
-  const [activeModal, setActiveModal] = useState<'none' | 'shop' | 'gacha' | 'league' | 'daily' | 'profile'>('none');
+const NeonHeistApp: React.FC = () => {
+  const { profile, heist, dailyReady } = useHeist();
+  const [view, setView] = useState<'slot' | 'location' | 'heroes'>('slot');
+  const [arenaMode, setArenaMode] = useState<'raid' | 'boss' | null>(null);
+  const [activeModal, setActiveModal] = useState<'none' | 'shop' | 'league' | 'daily' | 'profile'>('none');
   const [shopTab, setShopTab] = useState<'coins' | 'stars'>('stars');
-  const [profileTab, setProfileTab] = useState<'profile' | 'settings'>('profile');
-  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     soundEngine.initAutoUnlock();
+    soundEngine.setIntroSuppressed(false);
   }, []);
 
   useEffect(() => {
@@ -32,87 +30,67 @@ const StarNestRpg: React.FC = () => {
   }, [profile.settings_json.sound, profile.settings_json.music]);
 
   useEffect(() => {
-    soundEngine.setIntroSuppressed(showSplash);
-  }, [showSplash]);
+    soundEngine.setMusicScene(arenaMode ? 'match3' : 'cabin');
+  }, [arenaMode]);
 
-  useEffect(() => {
-    soundEngine.setMusicScene(battleStageId ? 'match3' : 'cabin');
-  }, [battleStageId]);
+  const upgradeBadge = useMemo(() => {
+    const loc = HEIST_LOCATIONS[heist.locationIndex] ?? HEIST_LOCATIONS[0];
+    return loc.buildings.some((b, i) => {
+      const lv = heist.buildingLevels[i] ?? 0;
+      if (lv >= 3) return false;
+      return profile.coins >= getBuildingUpgradeCost(b.baseCost, lv, heist.prestigeLevel);
+    });
+  }, [heist.buildingLevels, heist.locationIndex, heist.prestigeLevel, profile.coins]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast((c) => (c === msg ? null : c)), 2800);
-  };
-
-  const handleStartStage = async (stageId: number) => {
-    soundEngine.unlock();
-    const res = await startBattle(stageId);
-    if (!res.ok) {
-      showToast(res.error || 'Недостаточно энергии');
-      setShopTab('coins');
-      setActiveModal('shop');
-      return;
-    }
-    setActiveModal('none');
-    setBattleStageId(stageId);
-  };
-
-  if (battleStageId !== null) {
+  if (arenaMode) {
     return (
-      <RpgBattleScreen
-        stageId={battleStageId}
-        onExit={() => setBattleStageId(null)}
-        onOpenHeroes={() => {
-          setBattleStageId(null);
-          setView('heroes');
-        }}
-        onNextStage={(nextId) => void handleStartStage(nextId)}
+      <NeonLudusArena
+        mode={arenaMode}
+        onExit={() => setArenaMode(null)}
       />
     );
   }
 
-  const showTopChrome = activeModal === 'none';
-
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#090D21]">
-      {showSplash && (
-        <SplashLoader
-          soundAllowed={profile.settings_json.music || profile.settings_json.sound}
-          onComplete={() => {
-            setShowSplash(false);
-            soundEngine.setIntroSuppressed(false);
-            soundEngine.unlock();
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#070516]">
+      {view === 'slot' && (
+        <NeonSlotScreen
+          onOpenLocation={() => {
+            setActiveModal('none');
+            setView('location');
           }}
+          onOpenShop={(tab = 'stars') => {
+            setShopTab(tab);
+            setActiveModal('shop');
+          }}
+          onStartRaid={() => setArenaMode('raid')}
         />
       )}
 
-      {view === 'map' ? (
-        <RpgCampaignMap
-          onStartStage={(sid) => void handleStartStage(sid)}
-          onOpenDaily={() => setActiveModal('daily')}
-        />
-      ) : (
-        <RpgHeroesScreen onOpenGacha={() => setActiveModal('gacha')} />
+      {view === 'location' && (
+        <NeonLocationScreen onStartBoss={() => setArenaMode('boss')} />
       )}
 
-      {showTopChrome && (
+      {view === 'heroes' && <NeonHeroesScreen />}
+
+      {/* Compact Neon Top Resource Bar */}
+      {activeModal === 'none' && (
         <header
           style={{ paddingTop: 'var(--app-safe-top)' }}
-          className="sn-top-bar fixed inset-x-0 top-0 z-20 mx-auto max-w-[480px] px-2.5 pb-1.5"
+          className="fixed inset-x-0 top-0 z-30 mx-auto max-w-[468px] px-2.5 pb-1.5"
         >
-          <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center justify-between gap-1">
             <button
               type="button"
               onClick={() => {
                 soundEngine.play('ui_click');
-                setShopTab('coins');
+                setShopTab('stars');
                 setActiveModal('shop');
               }}
-              className="sn-hud-pill"
+              className="nh-glass flex h-8 items-center gap-1 rounded-full px-2 text-[10px] font-black text-cyan-200"
             >
-              <img src="/assets/ui/icon_heart.png" alt="Энергия" className="h-5 w-5 object-contain" />
-              <span className="text-[11px] font-black text-white">{profile.lives}/5</span>
-              <span className="hud-plus-dot ml-0.5 h-4 w-4 text-[11px]">+</span>
+              <img src="/assets/neon/slot/sym_energy.png" alt="⚡" className="h-4 w-4 object-contain" />
+              {profile.lives}
             </button>
 
             <button
@@ -122,13 +100,22 @@ const StarNestRpg: React.FC = () => {
                 setShopTab('coins');
                 setActiveModal('shop');
               }}
-              className="sn-hud-pill"
+              className="nh-glass flex h-8 items-center gap-1 rounded-full px-2 text-[10px] font-black text-amber-200"
             >
-              <img src="/assets/ui/icon_coin.png" alt="Золото" className="h-5 w-5 object-contain" />
-              <span className="text-[11px] font-black text-white">
-                {profile.coins.toLocaleString('ru-RU')}
-              </span>
-              <span className="hud-plus-dot ml-0.5 h-4 w-4 text-[11px]">+</span>
+              <img src="/assets/neon/slot/sym_gold.png" alt="🪙" className="h-4 w-4 object-contain" />
+              {profile.coins.toLocaleString('ru-RU')}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.play('ui_click');
+                setView('heroes');
+              }}
+              className="nh-glass flex h-8 items-center gap-1 rounded-full px-2 text-[10px] font-black text-fuchsia-200"
+            >
+              <img src="/assets/neon/slot/sym_dust.png" alt="✨" className="h-4 w-4 object-contain" />
+              {heist.dust.toLocaleString('ru-RU')}
             </button>
 
             <button
@@ -138,71 +125,67 @@ const StarNestRpg: React.FC = () => {
                 setShopTab('stars');
                 setActiveModal('shop');
               }}
-              className="sn-hud-pill"
+              className="nh-glass flex h-8 items-center gap-1 rounded-full px-2 text-[10px] font-black text-sky-200"
             >
-              <img src="/assets/ui/icon_gem.png" alt="Кристаллы" className="h-5 w-5 object-contain" />
-              <span className="text-[11px] font-black text-[#5CE7FF]">
-                {profile.stars.toLocaleString('ru-RU')}
-              </span>
-              <span className="hud-plus-dot ml-0.5 h-4 w-4 text-[11px]">+</span>
+              <img src="/assets/neon/slot/sym_crystal.png" alt="💎" className="h-4 w-4 object-contain" />
+              {profile.stars.toLocaleString('ru-RU')}
             </button>
 
             <button
               type="button"
               onClick={() => {
                 soundEngine.play('ui_click');
-                setProfileTab('profile');
+                setActiveModal('daily');
+              }}
+              aria-label="Ежедневная награда"
+              className={`nh-glass relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                dailyReady ? 'border-emerald-300 shadow-[0_0_12px_rgba(74,222,128,0.65)]' : ''
+              }`}
+            >
+              <img src="/assets/neon/slot/sym_wheel.png" alt="" className="h-5 w-5 object-contain" />
+              {dailyReady && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.play('ui_click');
                 setActiveModal('profile');
               }}
               aria-label="Профиль"
-              className="sn-circle-btn sn-circle-teal h-8 w-8 shrink-0"
+              className="nh-glass flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-amber-300/70"
             >
-              <img src="/assets/ui/icon_settings.png" alt="Настройки" className="h-5 w-5 object-contain" />
+              <img src="/assets/neon/heroes/pip.png" alt="Профиль" className="h-6 w-6 object-contain" />
             </button>
           </div>
         </header>
       )}
 
-      {toast && (
-        <div
-          style={{ top: 'calc(var(--app-safe-top) + 96px)' }}
-          className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
-        >
-          <div className="sn-header-plaque px-4 py-1.5 text-center text-xs font-extrabold text-[#FFF0B3]">
-            {toast}
-          </div>
-        </div>
-      )}
-
-      <BottomNavBar
+      <NeonBottomNav
         activeView={view}
         activeModal={activeModal}
-        dailyBadge={dailyReady}
-        ticketBadge={rpg.tickets}
-        onOpenShop={() => setActiveModal((c) => (c === 'shop' ? 'none' : 'shop'))}
-        onOpenMap={() => {
+        upgradeBadge={upgradeBadge}
+        onSelectSlot={() => {
           setActiveModal('none');
-          setView('map');
+          setView('slot');
         }}
-        onOpenHeroes={() => {
+        onSelectLocation={() => {
+          setActiveModal('none');
+          setView('location');
+        }}
+        onSelectHeroes={() => {
           setActiveModal('none');
           setView('heroes');
         }}
-        onOpenGacha={() => setActiveModal((c) => (c === 'gacha' ? 'none' : 'gacha'))}
+        onOpenShop={() => {
+          setShopTab('stars');
+          setActiveModal((c) => (c === 'shop' ? 'none' : 'shop'));
+        }}
         onOpenLeague={() => setActiveModal((c) => (c === 'league' ? 'none' : 'league'))}
       />
 
       {activeModal === 'shop' && (
         <ShopModal initialTab={shopTab} onClose={() => setActiveModal('none')} />
-      )}
-      {activeModal === 'gacha' && (
-        <RpgGachaModal
-          onClose={() => setActiveModal('none')}
-          onOpenShop={() => {
-            setShopTab('stars');
-            setActiveModal('shop');
-          }}
-        />
       )}
       {activeModal === 'league' && (
         <LeaderboardModal onClose={() => setActiveModal('none')} />
@@ -211,16 +194,16 @@ const StarNestRpg: React.FC = () => {
         <DailyRewardsModal onClose={() => setActiveModal('none')} />
       )}
       {activeModal === 'profile' && (
-        <ProfileModal initialTab={profileTab} onClose={() => setActiveModal('none')} />
+        <ProfileModal onClose={() => setActiveModal('none')} />
       )}
     </div>
   );
 };
 
 export const App: React.FC = () => (
-  <RpgProvider>
-    <StarNestRpg />
-  </RpgProvider>
+  <HeistProvider>
+    <NeonHeistApp />
+  </HeistProvider>
 );
 
 export default App;

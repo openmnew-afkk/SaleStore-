@@ -3,6 +3,8 @@ import type { DbUserRecord } from './telegramAuth.js';
 
 export const MAX_LIVES = 5;
 export const LIFE_REGEN_MS = 20 * 60 * 1000;
+export const MAX_HEIST_ENERGY = 50;
+export const HEIST_ENERGY_REGEN_MS = 4 * 60 * 1000;
 export const DEFAULT_ROOM_IDS = ['living_room', 'bedroom', 'conservatory'] as const;
 
 export interface BoostersInventory {
@@ -10,6 +12,7 @@ export interface BoostersInventory {
   glove: number;
   shuffle: number;
   rpg?: Record<string, unknown>;
+  heist?: Record<string, unknown>;
 }
 
 export interface GameSettings {
@@ -54,9 +57,9 @@ export function buildDefaultGameProfile(user: DbUserRecord): DbGameProfile {
     user_id: user.id,
     telegram_id: user.telegram_id,
     current_level: 1,
-    stars: 450,
-    coins: 600,
-    lives: MAX_LIVES,
+    stars: 250,
+    coins: 1200,
+    lives: MAX_HEIST_ENERGY,
     lives_updated_at: nowIso,
     active_room_id: 'living_room',
     boosters_json: { hammer: 2, glove: 2, shuffle: 2 },
@@ -118,6 +121,36 @@ export function computeRegeneratedLives(
     livesUpdatedAt: nextUpdatedAt,
     changed: true,
   };
+}
+
+export function computeRegeneratedHeistEnergy(
+  energy: number,
+  updatedAt: string
+): { energy: number; updatedAt: string; changed: boolean } {
+  const safeEnergy = Math.max(0, Math.trunc(energy));
+  // Allow overflow above MAX_HEIST_ENERGY (from purchases/wins) without clamping down!
+  if (safeEnergy >= MAX_HEIST_ENERGY) {
+    return { energy: safeEnergy, updatedAt, changed: safeEnergy !== energy };
+  }
+
+  const lastMs = new Date(updatedAt).getTime();
+  if (!Number.isFinite(lastMs)) {
+    return { energy: safeEnergy, updatedAt: new Date().toISOString(), changed: true };
+  }
+
+  const elapsed = Math.max(0, Date.now() - lastMs);
+  const gained = Math.floor(elapsed / HEIST_ENERGY_REGEN_MS);
+  if (gained <= 0) {
+    return { energy: safeEnergy, updatedAt, changed: false };
+  }
+
+  const nextEnergy = Math.min(MAX_HEIST_ENERGY, safeEnergy + gained);
+  const nextUpdatedAt =
+    nextEnergy >= MAX_HEIST_ENERGY
+      ? new Date().toISOString()
+      : new Date(lastMs + gained * HEIST_ENERGY_REGEN_MS).toISOString();
+
+  return { energy: nextEnergy, updatedAt: nextUpdatedAt, changed: true };
 }
 
 export function isSchemaMissingError(err: { code?: string; message?: string } | null): boolean {
@@ -195,13 +228,13 @@ export async function ensureGameProfileAndRooms(
     profile = existingProfile as DbGameProfile;
   }
 
-  const regen = computeRegeneratedLives(profile.lives, profile.lives_updated_at);
+  const regen = computeRegeneratedHeistEnergy(profile.lives, profile.lives_updated_at);
   if (regen.changed) {
     const { data: updatedProf } = await supabase
       .from('game_profiles')
       .update({
-        lives: regen.lives,
-        lives_updated_at: regen.livesUpdatedAt,
+        lives: regen.energy,
+        lives_updated_at: regen.updatedAt,
         updated_at: new Date().toISOString(),
       })
       .eq('user_id', user.id)
@@ -213,8 +246,8 @@ export async function ensureGameProfileAndRooms(
     } else {
       profile = {
         ...profile,
-        lives: regen.lives,
-        lives_updated_at: regen.livesUpdatedAt,
+        lives: regen.energy,
+        lives_updated_at: regen.updatedAt,
       };
     }
   }

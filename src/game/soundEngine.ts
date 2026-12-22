@@ -11,7 +11,12 @@ export type GameSoundEvent =
   | 'plane'
   | 'obstacle'
   | 'win'
-  | 'lose';
+  | 'lose'
+  | 'slot_tick'
+  | 'slot_stop'
+  | 'near_miss'
+  | 'jackpot'
+  | 'coin_shower';
 
 const SFX_FILES: Record<string, string> = {
   ui_click: '/assets/audio/ui_click.m4a',
@@ -370,8 +375,68 @@ class SoundEngine {
     }
   }
 
+  private playSynthTone(
+    freqStart: number,
+    freqEnd: number,
+    durationSec: number,
+    type: OscillatorType,
+    gainVal: number,
+    delaySec = 0
+  ): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const fire = () => {
+      if (!this.masterGain) return;
+      const now = ctx.currentTime + delaySec;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + durationSec);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + durationSec + 0.02);
+    };
+    if (ctx.state === 'suspended') {
+      void ctx.resume().then(fire).catch(() => undefined);
+    } else {
+      fire();
+    }
+  }
+
   public play(event: GameSoundEvent, combo = 1): void {
     if (!this.soundEnabled) return;
+
+    if (event === 'slot_tick') {
+      this.playSynthTone(620 + Math.random() * 140, 420, 0.045, 'triangle', 0.16);
+      return;
+    }
+    if (event === 'slot_stop') {
+      this.playSynthTone(240, 110, 0.11, 'sine', 0.34);
+      this.playSynthTone(680, 920, 0.07, 'triangle', 0.14, 0.01);
+      return;
+    }
+    if (event === 'near_miss') {
+      this.playSynthTone(360, 720, 0.35, 'sawtooth', 0.12, 0);
+      this.playSynthTone(480, 960, 0.35, 'triangle', 0.16, 0.12);
+      return;
+    }
+    if (event === 'coin_shower') {
+      [784, 988, 1175, 1568].forEach((f, i) => {
+        this.playSynthTone(f, f * 1.06, 0.12, 'sine', 0.18, i * 0.06);
+      });
+      return;
+    }
+    if (event === 'jackpot') {
+      [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => {
+        this.playSynthTone(f, f * 1.03, 0.24, 'triangle', 0.22, i * 0.075);
+      });
+      return;
+    }
 
     if (event === 'match') {
       const idx = Math.max(1, Math.min(5, Math.trunc(combo)));
@@ -379,7 +444,7 @@ class SoundEngine {
       return;
     }
 
-    const volumeMap: Record<Exclude<GameSoundEvent, 'match'>, number> = {
+    const volumeMap: Record<Exclude<GameSoundEvent, 'match' | 'slot_tick' | 'slot_stop' | 'near_miss' | 'jackpot' | 'coin_shower'>, number> = {
       ui_click: 0.55,
       swap: 0.65,
       invalid: 0.6,

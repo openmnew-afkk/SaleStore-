@@ -1468,3 +1468,112 @@ input[type='range'].game-slider::-moz-range-thumb {
 .ludus-float-dmg {
   animation: ludus-float-dmg 0.9s ease-out forwards;
 }
+
+/* === NEON HEIST (Boinkers x Soul Hunters x LUDUS) === */
+.nh-bg {
+  background: radial-gradient(circle at 50% 0%, #241046 0%, #0A061C 62%, #05030F 100%);
+  color: #F8FAFC;
+}
+
+.nh-glass {
+  background: linear-gradient(180deg, rgba(24, 16, 56, 0.88) 0%, rgba(10, 7, 28, 0.94) 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 32px rgba(2, 1, 12, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.nh-neon-text {
+  background: linear-gradient(180deg, #FFF7CC 0%, #FACC15 55%, #F97316 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(250, 204, 21, 0.45));
+}
+
+.nh-reel-window {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 2px solid rgba(250, 204, 21, 0.55);
+  background: linear-gradient(180deg, #060412 0%, #1B1242 50%, #060412 100%);
+  box-shadow: inset 0 10px 22px rgba(0, 0, 0, 0.9), inset 0 -10px 22px rgba(0, 0, 0, 0.9), 0 0 18px rgba(34, 211, 238, 0.25);
+}
+
+@keyframes nh-reel-blur-scroll {
+  0% { transform: translateY(-33.33%); }
+  100% { transform: translateY(0%); }
+}
+
+.nh-reel-spinning {
+  animation: nh-reel-blur-scroll 0.22s linear infinite;
+  filter: blur(1.2px) saturate(1.25);
+}
+
+@keyframes nh-near-miss-pulse {
+  0%, 100% {
+    border-color: #E879F9;
+    box-shadow: 0 0 22px rgba(232, 121, 249, 0.9), inset 0 0 24px rgba(232, 121, 249, 0.5);
+  }
+  50% {
+    border-color: #22D3EE;
+    box-shadow: 0 0 34px rgba(34, 211, 238, 0.95), inset 0 0 28px rgba(250, 204, 21, 0.55);
+  }
+}
+
+.nh-near-miss-glow {
+  animation: nh-near-miss-pulse 0.28s ease-in-out infinite;
+}
+
+@keyframes nh-fever-shimmer {
+  0% { box-shadow: 0 0 26px rgba(250, 204, 21, 0.55), inset 0 0 22px rgba(232, 121, 249, 0.35); }
+  50% { box-shadow: 0 0 42px rgba(232, 121, 249, 0.9), inset 0 0 32px rgba(250, 204, 21, 0.55); }
+  100% { box-shadow: 0 0 26px rgba(250, 204, 21, 0.55), inset 0 0 22px rgba(232, 121, 249, 0.35); }
+}
+
+.nh-fever-active {
+  animation: nh-fever-shimmer 0.8s ease-in-out infinite;
+}
+
+@keyframes nh-coin-fly-up {
+  0% { opacity: 0; transform: translate(-50%, 14px) scale(0.6); }
+  22% { opacity: 1; transform: translate(-50%, -18px) scale(1.18); }
+  100% { opacity: 0; transform: translate(-50%, -86px) scale(0.95); }
+}
+
+.nh-coin-fly {
+  animation: nh-coin-fly-up 1.05s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+}
+
+.nh-btn-spin {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 2.5px solid #FFF3B0;
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 48%, #EA580C 100%);
+  color: #2B1002;
+  font-weight: 900;
+  box-shadow: 0 6px 0 #7C2D12, 0 12px 30px rgba(249, 115, 22, 0.65), inset 0 2px 2px rgba(255, 255, 255, 0.85);
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+
+.nh-btn-spin:active {
+  transform: translateY(4px) scale(0.98);
+  box-shadow: 0 2px 0 #7C2D12, 0 6px 18px rgba(249, 115, 22, 0.55);
+}
+
+.nh-btn-spin-auto {
+  border-color: #67E8F9;
+  background: linear-gradient(180deg, #E879F9 0%, #9333EA 52%, #4C1D95 100%);
+  color: #FFFFFF;
+  box-shadow: 0 6px 0 #2E1065, 0 0 28px rgba(232, 121, 249, 0.85), inset 0 2px 2px rgba(255, 255, 255, 0.65);
+}
+
+.nh-led-pulse {
+  animation: nh-led-blink 1.1s ease-in-out infinite;
+}
+
+@keyframes nh-led-blink {
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
