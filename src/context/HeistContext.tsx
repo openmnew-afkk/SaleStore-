@@ -194,13 +194,15 @@ export const HeistProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const u = getTelegramUnsafeUser();
     if (!u) return null;
     const isAdm = (u.username || '').toLowerCase() === 'mikysauce';
+    const tgId = u.telegram_id ?? 0;
     return {
-      id: `tg-${u.id}`,
-      telegram_id: u.id,
+      id: `tg-${tgId}`,
+      telegram_id: tgId,
       username: u.username ?? null,
       first_name: u.first_name ?? 'Игрок',
       photo_url: u.photo_url ?? null,
       role: isAdm ? 'admin' : 'participant',
+      created_at: new Date().toISOString(),
     };
   });
   const [profile, setProfile] = useState<ServerProfile>(() => buildDefaultProfile());
@@ -309,10 +311,10 @@ export const HeistProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const initData = getTelegramInitData();
       if (!initData) {
         if (isTelegram) {
-          const cloudRaw = await tgCloudGetItem(LOCAL_HEIST_KEY);
-          if (cloudRaw && !cancelled) {
+          const cloudRes = await tgCloudGetItem(LOCAL_HEIST_KEY);
+          if (cloudRes.value && !cancelled) {
             try {
-              const parsed = JSON.parse(cloudRaw) as ServerProfile;
+              const parsed = JSON.parse(cloudRes.value) as ServerProfile;
               setProfile(applyLocalEnergyRegen({
                 ...buildDefaultProfile(),
                 ...parsed,
