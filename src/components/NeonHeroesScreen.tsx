@@ -97,7 +97,7 @@ export const NeonHeroesScreen: React.FC = () => {
             <img
               src={bp.sprite}
               alt={bp.name}
-              className="rpg-unit h-32 w-28 shrink-0 object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.85)]"
+              className="nh-unit-idle h-32 w-28 shrink-0 object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.85)]"
             />
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center justify-between gap-2">

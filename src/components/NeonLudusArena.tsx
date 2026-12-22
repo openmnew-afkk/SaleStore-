@@ -493,7 +493,7 @@ export const NeonLudusArena: React.FC<NeonLudusArenaProps> = ({ mode, onExit }) 
             {enemyPreview.map((ep, i) => (
               <div key={i} style={{ left: `${ep.x}%`, top: `${ep.y}%` }} className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
                 <span className="mb-1 rounded-full bg-black/80 px-2 py-0.5 text-[8.5px] font-black text-rose-200">{ep.name}</span>
-                <img src={ep.sprite} alt={ep.name} className={`rpg-unit object-contain ${ep.isBoss ? 'h-24' : 'h-16'}`} />
+                <img src={ep.sprite} alt={ep.name} className={`nh-unit-idle object-contain ${ep.isBoss ? 'h-24' : 'h-16'}`} />
                 <span className="text-[8.5px] font-black text-white">{ep.hp.toLocaleString('ru-RU')} ХП</span>
               </div>
             ))}
@@ -562,7 +562,7 @@ export const NeonLudusArena: React.FC<NeonLudusArenaProps> = ({ mode, onExit }) 
                 src={p.icon}
                 alt=""
                 style={{ left: `${p.fromX + (p.toX - p.fromX) * p.progress}%`, top: `${p.fromY + (p.toY - p.fromY) * p.progress}%`, zIndex: 95 }}
-                className="sn-vfx-additive pointer-events-none absolute h-8 w-8 -translate-x-1/2 -translate-y-1/2 object-contain"
+                className="nh-vfx-additive pointer-events-none absolute h-8 w-8 -translate-x-1/2 -translate-y-1/2 object-contain"
               />
             ))}
           </>
