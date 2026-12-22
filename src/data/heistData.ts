@@ -159,6 +159,9 @@ export interface HeistBuildingDef {
   name: string;
   icon: string;
   baseCost: number;
+  mapX: number; // % on diorama (18..82)
+  mapY: number; // % on diorama (36..80)
+  tiers: [string, string, string];
 }
 
 export interface HeistBossDef {
@@ -204,11 +207,11 @@ export const HEIST_LOCATIONS: HeistLocationDef[] = [
       projectileIcon: '/assets/neon/slot/sym_raid.png',
     },
     buildings: [
-      { id: 't_neon', name: 'Голо-Пагода', icon: '/assets/neon/slot/sym_crystal.png', baseCost: 350 },
-      { id: 't_bar', name: 'Кибер-Лаунж', icon: '/assets/neon/slot/sym_energy.png', baseCost: 480 },
-      { id: 't_atm', name: 'Крипто-Терминал', icon: '/assets/neon/slot/sym_gold.png', baseCost: 620 },
-      { id: 't_lab', name: 'Лаб. Пыли', icon: '/assets/neon/slot/sym_dust.png', baseCost: 780 },
-      { id: 't_gate', name: 'Неон-Портал', icon: '/assets/neon/slot/sym_safe.png', baseCost: 950 },
+      { id: 't_neon', name: 'Голо-Пагода', icon: '/assets/neon/slot/sym_crystal.png', baseCost: 350, mapX: 50, mapY: 42, tiers: ['Фундамент', 'Неон-ярус', 'Пентхаус'] },
+      { id: 't_bar', name: 'Кибер-Лаунж', icon: '/assets/neon/slot/sym_energy.png', baseCost: 480, mapX: 22, mapY: 54, tiers: ['Вывеска', 'VIP-зал', 'Голо-клуб'] },
+      { id: 't_atm', name: 'Крипто-Терминал', icon: '/assets/neon/slot/sym_gold.png', baseCost: 620, mapX: 78, mapY: 52, tiers: ['Банкомат', 'Серверная', 'Золотой банк'] },
+      { id: 't_lab', name: 'Лаб. Пыли', icon: '/assets/neon/slot/sym_dust.png', baseCost: 780, mapX: 31, mapY: 76, tiers: ['Модуль', 'Реактор', 'Синтезатор'] },
+      { id: 't_gate', name: 'Неон-Портал', icon: '/assets/neon/slot/sym_safe.png', baseCost: 950, mapX: 70, mapY: 75, tiers: ['Рама', 'Канал', 'Врата босса'] },
     ],
   },
   {
@@ -230,11 +233,11 @@ export const HEIST_LOCATIONS: HeistLocationDef[] = [
       projectileIcon: '/assets/neon/slot/sym_gold.png',
     },
     buildings: [
-      { id: 'v_fount', name: 'Неон-Фонтаны', icon: '/assets/neon/slot/sym_crystal.png', baseCost: 900 },
-      { id: 'v_palm', name: 'Золотой Бульвар', icon: '/assets/neon/slot/sym_gold.png', baseCost: 1200 },
-      { id: 'v_dome', name: 'Купол Рулетки', icon: '/assets/neon/slot/sym_wheel.png', baseCost: 1550 },
-      { id: 'v_vip', name: 'VIP-Хранилище', icon: '/assets/neon/slot/sym_safe.png', baseCost: 1950 },
-      { id: 'v_crown', name: 'Трон Вегаса', icon: '/assets/neon/slot/sym_jackpot.png', baseCost: 2400 },
+      { id: 'v_fount', name: 'Неон-Фонтаны', icon: '/assets/neon/slot/sym_crystal.png', baseCost: 900, mapX: 50, mapY: 74, tiers: ['Струи', 'Лазер-шоу', 'Алмаз-каскад'] },
+      { id: 'v_palm', name: 'Золотой Бульвар', icon: '/assets/neon/slot/sym_gold.png', baseCost: 1200, mapX: 21, mapY: 64, tiers: ['Фонари', 'Неон-пальмы', 'Аллея славы'] },
+      { id: 'v_dome', name: 'Купол Рулетки', icon: '/assets/neon/slot/sym_wheel.png', baseCost: 1550, mapX: 50, mapY: 42, tiers: ['Каркас', 'Свет-купол', 'Империя'] },
+      { id: 'v_vip', name: 'VIP-Хранилище', icon: '/assets/neon/slot/sym_safe.png', baseCost: 1950, mapX: 79, mapY: 60, tiers: ['Сейф', 'Броне-зал', 'Форт-Вегас'] },
+      { id: 'v_crown', name: 'Трон Вегаса', icon: '/assets/neon/slot/sym_jackpot.png', baseCost: 2400, mapX: 73, mapY: 39, tiers: ['Подиум', 'Корона', 'Гранд-Трон'] },
     ],
   },
   {
@@ -256,11 +259,11 @@ export const HEIST_LOCATIONS: HeistLocationDef[] = [
       projectileIcon: '/assets/neon/slot/sym_wheel.png',
     },
     buildings: [
-      { id: 's_pier', name: 'Причал Яхт', icon: '/assets/neon/slot/sym_energy.png', baseCost: 2100 },
-      { id: 's_dome', name: 'Аметист-Купол', icon: '/assets/neon/slot/sym_dust.png', baseCost: 2650 },
-      { id: 's_tower', name: 'Башня Ставок', icon: '/assets/neon/slot/sym_wheel.png', baseCost: 3300 },
-      { id: 's_vault', name: 'Сейф Облаков', icon: '/assets/neon/slot/sym_safe.png', baseCost: 4050 },
-      { id: 's_spire', name: 'Шпиль Фортуны', icon: '/assets/neon/slot/sym_jackpot.png', baseCost: 4900 },
+      { id: 's_pier', name: 'Причал Яхт', icon: '/assets/neon/slot/sym_energy.png', baseCost: 2100, mapX: 24, mapY: 75, tiers: ['Док', 'Неон-порт', 'Эскадра'] },
+      { id: 's_dome', name: 'Аметист-Купол', icon: '/assets/neon/slot/sym_dust.png', baseCost: 2650, mapX: 26, mapY: 46, tiers: ['Кристалл', 'Обсерват.', 'Оазис'] },
+      { id: 's_tower', name: 'Башня Ставок', icon: '/assets/neon/slot/sym_wheel.png', baseCost: 3300, mapX: 74, mapY: 47, tiers: ['Этаж I', 'VIP-башня', 'Шпиль неба'] },
+      { id: 's_vault', name: 'Сейф Облаков', icon: '/assets/neon/slot/sym_safe.png', baseCost: 4050, mapX: 76, mapY: 74, tiers: ['Камера', 'Аэро-сейф', 'Хранилище'] },
+      { id: 's_spire', name: 'Шпиль Фортуны', icon: '/assets/neon/slot/sym_jackpot.png', baseCost: 4900, mapX: 50, mapY: 39, tiers: ['Антенна', 'Маяк', 'Звезда'] },
     ],
   },
   {
@@ -282,11 +285,11 @@ export const HEIST_LOCATIONS: HeistLocationDef[] = [
       projectileIcon: '/assets/neon/slot/sym_energy.png',
     },
     buildings: [
-      { id: 'q_ring', name: 'Плазма-Кольцо', icon: '/assets/neon/slot/sym_energy.png', baseCost: 4200 },
-      { id: 'q_core', name: 'Ядро Кристаллов', icon: '/assets/neon/slot/sym_crystal.png', baseCost: 5200 },
-      { id: 'q_bars', name: 'Слитки Света', icon: '/assets/neon/slot/sym_gold.png', baseCost: 6500 },
-      { id: 'q_ai', name: 'Квантовый Чип', icon: '/assets/neon/slot/sym_shard.png', baseCost: 7900 },
-      { id: 'q_door', name: 'Врата Куша', icon: '/assets/neon/slot/sym_jackpot.png', baseCost: 9600 },
+      { id: 'q_ring', name: 'Плазма-Кольцо', icon: '/assets/neon/slot/sym_energy.png', baseCost: 4200, mapX: 50, mapY: 38, tiers: ['Контур', 'Резонанс', 'Сверхнова'] },
+      { id: 'q_core', name: 'Ядро Кристаллов', icon: '/assets/neon/slot/sym_crystal.png', baseCost: 5200, mapX: 21, mapY: 50, tiers: ['Осколок', 'Кристалл', 'Квазар'] },
+      { id: 'q_bars', name: 'Слитки Света', icon: '/assets/neon/slot/sym_gold.png', baseCost: 6500, mapX: 26, mapY: 76, tiers: ['Запас', 'Резерв', 'Золотой зал'] },
+      { id: 'q_ai', name: 'Квантовый Чип', icon: '/assets/neon/slot/sym_shard.png', baseCost: 7900, mapX: 79, mapY: 50, tiers: ['Матрица', 'Ядро ИИ', 'Сверхразум'] },
+      { id: 'q_door', name: 'Врата Куша', icon: '/assets/neon/slot/sym_jackpot.png', baseCost: 9600, mapX: 74, mapY: 76, tiers: ['Замок', 'Печать', 'Мега-Сейф'] },
     ],
   },
 ];
