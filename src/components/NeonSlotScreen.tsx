@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Flame, Lock, Sparkles, X, Zap } from 'lucide-react';
+import { Flame, HelpCircle, Lock, Sparkles, X, Zap } from 'lucide-react';
 import { useHeist, MAX_HEIST_ENERGY } from '../context/HeistContext';
 import {
   BET_MULTIPLIERS,
@@ -18,11 +18,20 @@ interface NeonSlotScreenProps {
   onStartRaid: () => void;
 }
 
-interface FlyingParticle {
+interface FlyingLabel {
   id: number;
   x: number;
   text: string;
   color: string;
+}
+
+interface FlyingSprite {
+  id: number;
+  icon: string;
+  tx: number;
+  ty: number;
+  rot: number;
+  delayMs: number;
 }
 
 const BET_COLORS: Record<number, string> = {
@@ -31,6 +40,14 @@ const BET_COLORS: Record<number, string> = {
   5: 'from-amber-400 to-orange-600 border-yellow-200',
   10: 'from-fuchsia-500 via-pink-500 to-amber-400 border-white',
 };
+
+const HOLD_TO_AUTO_MS = 480;
+
+function getAdjacentSymbol(sym: SlotSymbolId, offset: number): SlotSymbolId {
+  const idx = SLOT_SYMBOL_ORDER.indexOf(sym);
+  const len = SLOT_SYMBOL_ORDER.length;
+  return SLOT_SYMBOL_ORDER[(idx + offset + len) % len];
+}
 
 export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
   onOpenLocation,
@@ -52,7 +69,10 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
   } = useHeist();
 
   const loc = HEIST_LOCATIONS[heist.locationIndex] ?? HEIST_LOCATIONS[0];
+  const locTier = heist.locationIndex + heist.prestigeLevel * 4;
+  const locMult = 1 + locTier * 0.45;
   const locProgress = heist.buildingLevels.reduce((a, b) => a + b, 0);
+
   const canAffordAnyBuilding = useMemo(() => {
     return loc.buildings.some((b, i) => {
       const lv = heist.buildingLevels[i] ?? 0;
@@ -62,18 +82,33 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
     });
   }, [heist.buildingLevels, heist.prestigeLevel, loc.buildings, profile.coins]);
 
+  const bet = heist.betMultiplier;
+  const feverMult = feverActive ? 3 : 1;
+  const jackpotGold = Math.round(1400 * bet * locMult * feverMult) + heist.totalSpins * 35;
+  const jackpotCrystals = Math.round(120 * Math.max(1, bet * 0.65) * feverMult);
+
   const [reelSyms, setReelSyms] = useState<[SlotSymbolId, SlotSymbolId, SlotSymbolId]>([
     'jackpot',
     'crystal',
     'gold',
   ]);
   const [reelSpinning, setReelSpinning] = useState<[boolean, boolean, boolean]>([false, false, false]);
+  const [reelLanded, setReelLanded] = useState<[boolean, boolean, boolean]>([false, false, false]);
+  const [leverPulled, setLeverPulled] = useState(false);
+  const [cabinetShake, setCabinetShake] = useState(false);
+  const [paylineFlash, setPaylineFlash] = useState(false);
   const [busy, setBusy] = useState(false);
   const [autoSpin, setAutoSpin] = useState(false);
+  const [autoCount, setAutoCount] = useState(0);
   const [nearMissActive, setNearMissActive] = useState(false);
   const [headline, setHeadline] = useState<string>('КРУТИ И СОРВИ КУШ!');
+  const [winCountText, setWinCountText] = useState<string | null>(null);
+  const [bigWinBanner, setBigWinBanner] = useState<string | null>(null);
   const [lastOutcome, setLastOutcome] = useState<SpinOutcome | null>(null);
-  const [particles, setParticles] = useState<FlyingParticle[]>([]);
+  const [particles, setParticles] = useState<FlyingLabel[]>([]);
+  const [sprites, setSprites] = useState<FlyingSprite[]>([]);
+  const [holdPct, setHoldPct] = useState(0);
+  const [showPaytable, setShowPaytable] = useState(false);
   const [lowEnergyModal, setLowEnergyModal] = useState(false);
 
   // Bonus overlays
@@ -90,49 +125,128 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
 
   const [raidPrompt, setRaidPrompt] = useState(false);
 
-  const partIdRef = useRef(1);
-  const holdTimerRef = useRef<number | null>(null);
+  const seqRef = useRef(1);
+  const tickIntervalRef = useRef<number | null>(null);
+  const holdRafRef = useRef<number | null>(null);
+  const holdStartRef = useRef(0);
   const didHoldRef = useRef(false);
   const autoSpinRef = useRef(false);
   const busyRef = useRef(false);
   const mountedRef = useRef(true);
+  const countRafRef = useRef<number | null>(null);
+
+  const stopTickLoop = useCallback(() => {
+    if (tickIntervalRef.current !== null) {
+      window.clearInterval(tickIntervalRef.current);
+      tickIntervalRef.current = null;
+    }
+  }, []);
+
+  const stopHoldTimer = useCallback(() => {
+    if (holdRafRef.current !== null) {
+      window.cancelAnimationFrame(holdRafRef.current);
+      holdRafRef.current = null;
+    }
+    setHoldPct(0);
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
+      stopTickLoop();
+      stopHoldTimer();
+      if (countRafRef.current !== null) window.cancelAnimationFrame(countRafRef.current);
     };
-  }, []);
+  }, [stopHoldTimer, stopTickLoop]);
 
   useEffect(() => {
     autoSpinRef.current = autoSpin;
+    if (!autoSpin) setAutoCount(0);
   }, [autoSpin]);
 
   useEffect(() => {
     busyRef.current = busy;
   }, [busy]);
 
-  const spawnParticles = useCallback((o: SpinOutcome) => {
-    const items: Array<{ text: string; color: string; x: number }> = [];
-    if (o.gold > 0) items.push({ text: `+${o.gold.toLocaleString('ru-RU')} 🪙`, color: '#FDE047', x: 24 });
-    if (o.dust > 0) items.push({ text: `+${o.dust} ✨`, color: '#D8B4FE', x: 50 });
-    if (o.crystals > 0) items.push({ text: `+${o.crystals} 💎`, color: '#67E8F9', x: 76 });
-    if (o.energy > 0) items.push({ text: `+${o.energy} ⚡`, color: '#38BDF8', x: 50 });
-    if (o.shards && o.shardHeroId) {
-      items.push({ text: `+${o.shards} ${HEIST_HEROES[o.shardHeroId].name}`, color: '#4ADE80', x: 50 });
+  const animateWinCountUp = useCallback((o: SpinOutcome) => {
+    if (countRafRef.current !== null) window.cancelAnimationFrame(countRafRef.current);
+    if (o.gold <= 0 && o.dust <= 0 && o.crystals <= 0) {
+      setWinCountText(null);
+      return;
     }
-    const created: FlyingParticle[] = items.map((it) => ({
-      id: partIdRef.current++,
+    const start = performance.now();
+    const dur = 440;
+    const step = (now: number) => {
+      if (!mountedRef.current) return;
+      const t = Math.min(1, (now - start) / dur);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const parts: string[] = [];
+      if (o.gold > 0) parts.push(`+${Math.round(o.gold * ease).toLocaleString('ru-RU')} 🪙`);
+      if (o.dust > 0) parts.push(`+${Math.round(o.dust * ease)} ✨`);
+      if (o.crystals > 0) parts.push(`+${Math.round(o.crystals * ease)} 💎`);
+      setWinCountText(parts.join('  '));
+      if (t < 1) {
+        countRafRef.current = window.requestAnimationFrame(step);
+      }
+    };
+    countRafRef.current = window.requestAnimationFrame(step);
+  }, []);
+
+  const spawnFountain = useCallback((o: SpinOutcome) => {
+    const labelItems: Array<{ text: string; color: string; x: number }> = [];
+    const poolIcons: string[] = [];
+
+    if (o.gold > 0) {
+      labelItems.push({ text: `+${o.gold.toLocaleString('ru-RU')} 🪙`, color: '#FDE047', x: 24 });
+      poolIcons.push('/assets/neon/slot/sym_gold.png', '/assets/neon/slot/sym_gold.png');
+    }
+    if (o.dust > 0) {
+      labelItems.push({ text: `+${o.dust} ✨`, color: '#D8B4FE', x: 50 });
+      poolIcons.push('/assets/neon/slot/sym_dust.png');
+    }
+    if (o.crystals > 0) {
+      labelItems.push({ text: `+${o.crystals} 💎`, color: '#67E8F9', x: 76 });
+      poolIcons.push('/assets/neon/slot/sym_crystal.png');
+    }
+    if (o.energy > 0) {
+      labelItems.push({ text: `+${o.energy} ⚡`, color: '#38BDF8', x: 50 });
+      poolIcons.push('/assets/neon/slot/sym_energy.png');
+    }
+    if (o.shards && o.shardHeroId) {
+      labelItems.push({ text: `+${o.shards} ${HEIST_HEROES[o.shardHeroId].name}`, color: '#4ADE80', x: 50 });
+      poolIcons.push('/assets/neon/slot/sym_shard.png');
+    }
+
+    const createdLabels: FlyingLabel[] = labelItems.map((it) => ({
+      id: seqRef.current++,
       x: it.x,
       text: it.text,
       color: it.color,
     }));
-    setParticles((prev) => [...prev.slice(-8), ...created]);
+    setParticles((prev) => [...prev.slice(-8), ...createdLabels]);
     window.setTimeout(() => {
-      const ids = new Set(created.map((c) => c.id));
+      if (!mountedRef.current) return;
+      const ids = new Set(createdLabels.map((c) => c.id));
       setParticles((prev) => prev.filter((p) => !ids.has(p.id)));
-    }, 1150);
+    }, 1100);
+
+    const spriteCount = o.matchKind === 'jackpot' || o.feverTriggered ? 20 : o.matchKind === 'triple' ? 15 : 10;
+    const iconPool = poolIcons.length > 0 ? poolIcons : ['/assets/neon/slot/sym_gold.png'];
+    const createdSprites: FlyingSprite[] = Array.from({ length: spriteCount }, (_, idx) => ({
+      id: seqRef.current++,
+      icon: iconPool[idx % iconPool.length],
+      tx: Math.round((Math.random() - 0.5) * 240),
+      ty: -Math.round(90 + Math.random() * 115),
+      rot: Math.round((Math.random() - 0.5) * 440),
+      delayMs: (idx % 5) * 35,
+    }));
+    setSprites((prev) => [...prev.slice(-16), ...createdSprites]);
+    window.setTimeout(() => {
+      if (!mountedRef.current) return;
+      const ids = new Set(createdSprites.map((s) => s.id));
+      setSprites((prev) => prev.filter((s) => !ids.has(s.id)));
+    }, 1180);
   }, []);
 
   const executeSpin = useCallback(async () => {
@@ -141,9 +255,23 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
     setBusy(true);
     busyRef.current = true;
     setNearMissActive(false);
+    setPaylineFlash(false);
+    setWinCountText(null);
     setLastOutcome(null);
+    setReelLanded([false, false, false]);
     setHeadline('КРУТИМ...');
+    setLeverPulled(true);
     setReelSpinning([true, true, true]);
+    if (autoSpinRef.current) setAutoCount((c) => c + 1);
+
+    window.setTimeout(() => {
+      if (mountedRef.current) setLeverPulled(false);
+    }, 260);
+
+    stopTickLoop();
+    tickIntervalRef.current = window.setInterval(() => {
+      if (mountedRef.current) soundEngine.play('slot_tick');
+    }, 130);
     soundEngine.play('slot_tick');
     hapticImpact('light', profile.settings_json.haptics);
 
@@ -151,6 +279,7 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
     if (!mountedRef.current) return;
 
     if (!res.ok || !res.outcome) {
+      stopTickLoop();
       setReelSpinning([false, false, false]);
       setBusy(false);
       busyRef.current = false;
@@ -165,17 +294,17 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
     }
 
     const out = res.outcome;
-    // Staggered Boinkers reel stops with juicy Near-Miss suspense!
-    const t1 = 560;
-    const t2 = 960;
     const isNear = out.nearMiss || out.reels[0] === out.reels[1];
-    const t3 = isNear ? 1950 : 1360;
+    const t1 = 540;
+    const t2 = 920;
+    const t3 = isNear ? 1980 : 1320;
 
     window.setTimeout(() => {
       if (!mountedRef.current) return;
       setReelSyms((prev) => [out.reels[0], prev[1], prev[2]]);
       setReelSpinning([false, true, true]);
-      soundEngine.play('slot_stop');
+      setReelLanded([true, false, false]);
+      soundEngine.play('slot_stop', 1);
       hapticImpact('light', profile.settings_json.haptics);
     }, t1);
 
@@ -183,7 +312,8 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
       if (!mountedRef.current) return;
       setReelSyms((prev) => [out.reels[0], out.reels[1], prev[2]]);
       setReelSpinning([false, false, true]);
-      soundEngine.play('slot_stop');
+      setReelLanded([true, true, false]);
+      soundEngine.play('slot_stop', 2);
       if (isNear) {
         setNearMissActive(true);
         setHeadline('ПОЧТИ ДЖЕКПОТ...');
@@ -194,21 +324,59 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
 
     window.setTimeout(() => {
       if (!mountedRef.current) return;
+      stopTickLoop();
       setReelSyms(out.reels);
       setReelSpinning([false, false, false]);
+      setReelLanded([true, true, true]);
       setNearMissActive(false);
       setLastOutcome(out);
       setHeadline(out.headline);
-      spawnParticles(out);
+      animateWinCountUp(out);
+      spawnFountain(out);
 
-      if (out.matchKind === 'jackpot' || out.feverTriggered) {
+      const isBig =
+        out.matchKind === 'jackpot' ||
+        out.matchKind === 'triple' ||
+        out.feverTriggered;
+
+      if (out.matchKind !== 'consolation') {
+        setPaylineFlash(true);
+      }
+
+      if (out.feverTriggered) {
+        soundEngine.play('fever_start');
+        hapticNotification('success', profile.settings_json.haptics);
+        setCabinetShake(true);
+        setBigWinBanner('FEVER ×3!');
+        window.setTimeout(() => {
+          if (!mountedRef.current) return;
+          setCabinetShake(false);
+          setBigWinBanner(null);
+        }, 1450);
+      } else if (out.matchKind === 'jackpot') {
         soundEngine.play('jackpot');
         hapticNotification('success', profile.settings_json.haptics);
-      } else if (out.matchKind === 'triple' || out.matchKind === 'wheel' || out.matchKind === 'raid' || out.matchKind === 'safe') {
+        setCabinetShake(true);
+        setBigWinBanner('ДЖЕКПОТ!');
+        window.setTimeout(() => {
+          if (!mountedRef.current) return;
+          setCabinetShake(false);
+          setBigWinBanner(null);
+        }, 1450);
+      } else if (isBig || out.matchKind === 'wheel' || out.matchKind === 'raid' || out.matchKind === 'safe') {
         soundEngine.play('coin_shower');
         hapticNotification('success', profile.settings_json.haptics);
+        if (isBig) {
+          setCabinetShake(true);
+          setBigWinBanner('MEGA WIN!');
+          window.setTimeout(() => {
+            if (!mountedRef.current) return;
+            setCabinetShake(false);
+            setBigWinBanner(null);
+          }, 1250);
+        }
       } else {
-        soundEngine.play('slot_stop');
+        soundEngine.play('slot_stop', 3);
       }
 
       setBusy(false);
@@ -229,14 +397,14 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
         setRaidPrompt(true);
       }
     }, t3);
-  }, [profile.settings_json.haptics, raidPrompt, showSafeModal, showWheelModal, spawnParticles, spinSlot]);
+  }, [animateWinCountUp, profile.settings_json.haptics, raidPrompt, showSafeModal, showWheelModal, spawnFountain, spinSlot, stopTickLoop]);
 
   // Auto-spin loop
   useEffect(() => {
     if (!autoSpin || busy || showWheelModal || showSafeModal || raidPrompt || lowEnergyModal) return;
     const t = window.setTimeout(() => {
       if (autoSpinRef.current && !busyRef.current) void executeSpin();
-    }, 620);
+    }, 640);
     return () => window.clearTimeout(t);
   }, [autoSpin, busy, executeSpin, lowEnergyModal, raidPrompt, showSafeModal, showWheelModal]);
 
@@ -289,8 +457,49 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
     }
   };
 
-  const bet = heist.betMultiplier;
+  const startHoldProgress = () => {
+    didHoldRef.current = false;
+    holdStartRef.current = performance.now();
+    stopHoldTimer();
+    const tick = (now: number) => {
+      const elapsed = now - holdStartRef.current;
+      const pct = Math.min(100, (elapsed / HOLD_TO_AUTO_MS) * 100);
+      setHoldPct(pct);
+      if (elapsed >= HOLD_TO_AUTO_MS) {
+        didHoldRef.current = true;
+        setHoldPct(0);
+        setAutoSpin((cur) => {
+          const next = !cur;
+          hapticImpact('medium', profile.settings_json.haptics);
+          setHeadline(next ? 'АВТО-СПИН ВКЛ!' : 'АВТО-СПИН ВЫКЛ');
+          return next;
+        });
+        return;
+      }
+      holdRafRef.current = window.requestAnimationFrame(tick);
+    };
+    holdRafRef.current = window.requestAnimationFrame(tick);
+  };
+
   const energyPct = Math.min(100, Math.round((profile.lives / MAX_HEIST_ENERGY) * 100));
+  const isWinningMatch = Boolean(lastOutcome && lastOutcome.matchKind !== 'consolation');
+  const pipMood = feverActive
+    ? 'drop-shadow-[0_0_18px_rgba(250,204,21,0.95)] scale-110'
+    : nearMissActive
+    ? 'drop-shadow-[0_0_18px_rgba(232,121,249,0.95)] scale-105'
+    : isWinningMatch
+    ? 'drop-shadow-[0_0_16px_rgba(74,222,128,0.85)] scale-105'
+    : 'drop-shadow-[0_6px_12px_rgba(0,0,0,0.85)]';
+
+  const pipChip = feverActive
+    ? 'FEVER ×3!'
+    : nearMissActive
+    ? 'ДАВАЙ!'
+    : lastOutcome?.matchKind === 'jackpot'
+    ? 'КУШ!'
+    : isWinningMatch
+    ? 'ЕСТЬ!'
+    : null;
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#070516] select-none">
@@ -298,19 +507,19 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
       <img
         src={loc.bg}
         alt={loc.name}
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-82"
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070516]/72 via-[#070516]/25 to-[#070516]/94" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070516]/72 via-[#070516]/22 to-[#070516]/94" />
 
-      {/* Main Content Layout */}
+      {/* Main Content */}
       <div
         style={{
-          paddingTop: 'calc(var(--app-safe-top) + 56px)',
-          paddingBottom: 'calc(var(--app-safe-bottom) + 86px)',
+          paddingTop: 'calc(var(--app-safe-top) + 52px)',
+          paddingBottom: 'calc(var(--app-safe-bottom) + 84px)',
         }}
         className="relative z-10 mx-auto flex h-full w-full max-w-[468px] flex-col justify-between px-3"
       >
-        {/* Top Location Pill + Star Vault + Quick Wheel */}
+        {/* Top Bar: Location Pill + Vault + Wheel */}
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -368,17 +577,17 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
           </div>
         </div>
 
-        {/* Center: Live Fever x3 Tube + Boinkers 3-Reel Neon Slot Machine */}
-        <div className="my-auto space-y-2.5">
+        {/* Center Stage: Fever Tube + Reactive Pip + Jackpot Marquee + 3D Arcade Cabinet */}
+        <div className="my-auto space-y-2">
           {/* Fever Bar */}
           <div
-            className={`nh-glass mx-auto flex max-w-[360px] items-center gap-2 rounded-full px-3 py-1.5 ${
+            className={`nh-glass mx-auto flex max-w-[376px] items-center gap-2 rounded-full px-3 py-1.5 ${
               feverActive ? 'nh-fever-active border-amber-300' : ''
             }`}
           >
             <Flame
               className={`h-4 w-4 shrink-0 ${
-                feverActive ? 'animate-pulse text-amber-300 fill-amber-300' : 'text-fuchsia-300'
+                feverActive ? 'animate-pulse fill-amber-300 text-amber-300' : 'text-fuchsia-300'
               }`}
             />
             <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-[#09051A]">
@@ -392,123 +601,281 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
             </span>
           </div>
 
-          {/* Slot Cabinet */}
-          <div
-            className={`relative mx-auto max-w-[388px] rounded-[28px] border-[3px] p-3 shadow-[0_18px_46px_rgba(0,0,0,0.85)] ${
-              feverActive
-                ? 'nh-fever-active border-amber-300 bg-gradient-to-b from-[#3E135E]/95 via-[#1C0B38]/95 to-[#0D0720]/98'
-                : nearMissActive
-                ? 'nh-near-miss-glow bg-gradient-to-b from-[#2B104E]/95 via-[#160B33]/95 to-[#0A061C]/98'
-                : 'border-amber-300/85 bg-gradient-to-b from-[#1D1548]/95 via-[#120C30]/95 to-[#0A061C]/98'
-            }`}
-          >
-            {/* Top Glowing LED Rim Dots */}
-            <div className="mb-2 flex items-center justify-between px-4">
-              {[0, 1, 2, 3, 4, 5, 6].map((dot) => (
-                <span
-                  key={dot}
-                  className="nh-led-pulse h-2 w-2 rounded-full"
-                  style={{
-                    backgroundColor: dot % 2 === 0 ? '#FDE047' : '#22D3EE',
-                    animationDelay: `${dot * 0.14}s`,
-                  }}
-                />
-              ))}
+          {/* Cabinet Wrapper (holds peeking Pip, Jackpot Marquee, Pull-Lever & Bursts) */}
+          <div className={`relative mx-auto max-w-[388px] pr-3 pt-4 ${cabinetShake ? 'nh-cabinet-shake' : ''}`}>
+            {/* Reactive Mascot Pip peeking at top-left */}
+            <div className="pointer-events-none absolute -top-2 left-2 z-20 flex items-end gap-1">
+              <img
+                src="/assets/neon/heroes/pip.png"
+                alt="Пип"
+                className={`nh-unit-idle h-12 w-12 object-contain transition-transform duration-200 ${pipMood}`}
+              />
+              {pipChip && (
+                <span className="mb-5 rounded-full border border-amber-200 bg-[#1B0B3E]/95 px-2 py-0.5 text-[8px] font-black uppercase text-amber-200 shadow-lg">
+                  {pipChip}
+                </span>
+              )}
             </div>
 
-            {/* Dynamic Win Headline */}
-            <div className="mb-2 flex h-7 items-center justify-center rounded-full border border-white/15 bg-[#070414]/85 px-3">
-              <span
-                className={`truncate text-xs font-black uppercase tracking-wider ${
-                  lastOutcome?.matchKind === 'jackpot' || feverActive
-                    ? 'nh-neon-text'
-                    : nearMissActive
-                    ? 'text-fuchsia-300 animate-pulse'
-                    : 'text-cyan-200'
+            {/* Progressive Jackpot Marquee + Info Trigger */}
+            <div className="relative z-10 mx-auto -mb-3 flex max-w-[270px] items-center justify-center gap-1.5 rounded-t-2xl border-2 border-b-0 border-amber-300 bg-gradient-to-b from-[#45176E] to-[#1A0B3B] px-3 py-1 shadow-[0_-6px_22px_rgba(250,204,21,0.35)]">
+              <div className="text-center leading-tight">
+                <p className="text-[7.5px] font-black uppercase tracking-widest text-amber-200/90">
+                  Прогрессивный Джекпот
+                </p>
+                <p className="nh-neon-text text-[12px] font-black tracking-wide">
+                  {jackpotGold.toLocaleString('ru-RU')} 🪙 · {jackpotCrystals} 💎
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.play('ui_click');
+                  setShowPaytable((v) => !v);
+                }}
+                aria-label="Таблица выплат"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-amber-200"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {/* Paytable Popover */}
+            {showPaytable && (
+              <div className="nh-glass absolute inset-x-3 top-11 z-40 space-y-1.5 rounded-2xl border-amber-300 p-3 text-[10px]">
+                <div className="flex items-center justify-between">
+                  <span className="font-black uppercase text-amber-200">Комбинации ×3</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPaytable(false)}
+                    className="rounded-full bg-white/10 p-0.5 text-white"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 text-[9.5px] font-bold text-white">
+                  <div className="flex items-center gap-1.5 rounded-xl bg-white/5 px-2 py-1">
+                    <img src="/assets/neon/slot/sym_jackpot.png" alt="" className="h-5 w-5 object-contain" />
+                    <span>Джекпот</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 rounded-xl bg-white/5 px-2 py-1">
+                    <img src="/assets/neon/slot/sym_wheel.png" alt="" className="h-5 w-5 object-contain" />
+                    <span>Колесо 360°</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 rounded-xl bg-white/5 px-2 py-1">
+                    <img src="/assets/neon/slot/sym_raid.png" alt="" className="h-5 w-5 object-contain" />
+                    <span>Рейд ×5</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 rounded-xl bg-white/5 px-2 py-1">
+                    <img src="/assets/neon/slot/sym_safe.png" alt="" className="h-5 w-5 object-contain" />
+                    <span>Взлом сейфа</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Right-Side Cyber Pull-Lever */}
+            <div className="pointer-events-none absolute right-0 top-1/2 z-0 flex h-24 w-3.5 -translate-y-1/2 flex-col items-center justify-end">
+              <div className="h-20 w-1.5 rounded-full bg-slate-700 ring-1 ring-amber-300/40" />
+              <div
+                className={`nh-lever-arm absolute bottom-4 flex flex-col items-center ${
+                  leverPulled ? 'nh-lever-pulled' : ''
                 }`}
               >
-                {headline}
-              </span>
+                <div className="h-5 w-5 rounded-full border-2 border-amber-200 bg-gradient-to-b from-fuchsia-400 to-rose-600 shadow-[0_0_12px_rgba(244,63,94,0.85)]" />
+                <div className="h-12 w-1.5 rounded-full bg-gradient-to-r from-slate-300 to-slate-500" />
+              </div>
+              <div className="h-6 w-3.5 rounded-r-lg border border-amber-300/70 bg-gradient-to-b from-amber-300 to-orange-600" />
             </div>
 
-            {/* 3 Spinning Reels */}
-            <div className="relative grid grid-cols-3 gap-2">
-              {reelSyms.map((symId, idx) => {
-                const isSpin = reelSpinning[idx];
-                const meta = SLOT_SYMBOLS[symId];
-                const isThirdNear = idx === 2 && isSpin && nearMissActive;
+            {/* Physical Arcade Slot Cabinet */}
+            <div
+              className={`nh-cabinet relative z-10 p-3 pt-4 ${
+                feverActive
+                  ? 'nh-fever-active border-amber-200'
+                  : nearMissActive
+                  ? 'nh-near-miss-glow'
+                  : ''
+              }`}
+            >
+              {/* Top LEDs */}
+              <div className="mb-1.5 flex items-center justify-between px-3">
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((dot) => (
+                  <span
+                    key={dot}
+                    className="nh-led-pulse h-2 w-2 rounded-full"
+                    style={{
+                      backgroundColor: dot % 2 === 0 ? '#FDE047' : '#22D3EE',
+                      animationDelay: `${dot * 0.12}s`,
+                    }}
+                  />
+                ))}
+              </div>
 
-                return (
-                  <div
-                    key={idx}
-                    className={`nh-reel-window flex h-[126px] items-center justify-center ${
-                      isThirdNear ? 'nh-near-miss-glow' : ''
-                    }`}
-                  >
-                    {isSpin ? (
-                      <div className="nh-reel-spinning flex flex-col items-center gap-3 py-2">
-                        {SLOT_SYMBOL_ORDER.slice(idx * 2, idx * 2 + 4).map((sid) => (
-                          <img
-                            key={sid}
-                            src={SLOT_SYMBOLS[sid].icon}
-                            alt=""
-                            className="h-[68px] w-[68px] object-contain"
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center gap-1 transition-transform duration-200">
-                        <img
-                          src={meta.icon}
-                          alt={meta.label}
-                          className={`h-[78px] w-[78px] object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.8)] ${
-                            lastOutcome && (lastOutcome.matchKind === 'jackpot' || lastOutcome.matchKind === 'triple')
-                              ? 'scale-110'
-                              : ''
-                          }`}
-                        />
-                        <span
-                          className="text-[8.5px] font-black uppercase tracking-wide"
-                          style={{ color: meta.color }}
-                        >
-                          {meta.label}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-
-              {/* Flying Reward Particles */}
-              {particles.map((p) => (
+              {/* Dynamic Win Strip / Count-Up Readout */}
+              <div className="mb-2 flex h-7 items-center justify-center rounded-full border border-white/15 bg-[#060312]/90 px-3">
                 <span
-                  key={p.id}
-                  style={{ left: `${p.x}%`, top: '42%', color: p.color }}
-                  className="nh-coin-fly pointer-events-none absolute z-30 whitespace-nowrap text-xs font-black drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
+                  className={`truncate text-[11px] font-black uppercase tracking-wider ${
+                    winCountText || lastOutcome?.matchKind === 'jackpot' || feverActive
+                      ? 'nh-neon-text'
+                      : nearMissActive
+                      ? 'animate-pulse text-fuchsia-300'
+                      : 'text-cyan-200'
+                  }`}
                 >
-                  {p.text}
+                  {winCountText || headline}
                 </span>
-              ))}
-            </div>
+              </div>
 
-            {/* Bottom LED Rim */}
-            <div className="mt-2 flex items-center justify-between px-4">
-              {[0, 1, 2, 3, 4, 5, 6].map((dot) => (
-                <span
-                  key={dot}
-                  className="nh-led-pulse h-1.5 w-1.5 rounded-full"
-                  style={{
-                    backgroundColor: dot % 2 === 0 ? '#E879F9' : '#FACC15',
-                    animationDelay: `${dot * 0.17}s`,
-                  }}
-                />
-              ))}
+              {/* 3 Curved Cylindrical Drum Reels + Laser Payline */}
+              <div className="relative grid grid-cols-3 gap-2">
+                {/* Horizontal Laser Payline */}
+                <div
+                  className={`pointer-events-none absolute inset-x-[-6px] top-1/2 z-20 flex -translate-y-1/2 items-center justify-between ${
+                    paylineFlash ? 'nh-payline-flash' : 'opacity-65'
+                  }`}
+                >
+                  <span className="h-2.5 w-2.5 rotate-45 border border-amber-100 bg-amber-300 shadow-[0_0_8px_#facc15]" />
+                  <span className="mx-0.5 h-[2px] flex-1 bg-gradient-to-r from-amber-300 via-cyan-300 to-amber-300 shadow-[0_0_10px_#22d3ee]" />
+                  <span className="h-2.5 w-2.5 rotate-45 border border-amber-100 bg-amber-300 shadow-[0_0_8px_#facc15]" />
+                </div>
+
+                {reelSyms.map((symId, idx) => {
+                  const isSpin = reelSpinning[idx];
+                  const isLand = reelLanded[idx];
+                  const meta = SLOT_SYMBOLS[symId];
+                  const topSym = SLOT_SYMBOLS[getAdjacentSymbol(symId, -1)];
+                  const botSym = SLOT_SYMBOLS[getAdjacentSymbol(symId, 1)];
+                  const isThirdNear = idx === 2 && isSpin && nearMissActive;
+                  const isMatchedReel =
+                    isWinningMatch &&
+                    lastOutcome &&
+                    (lastOutcome.matchKind === 'triple' ||
+                      lastOutcome.matchKind === 'jackpot' ||
+                      lastOutcome.matchKind === 'wheel' ||
+                      lastOutcome.matchKind === 'raid' ||
+                      lastOutcome.matchKind === 'safe' ||
+                      (lastOutcome.matchKind === 'double' && idx < 2));
+                  const dimReel =
+                    isWinningMatch && lastOutcome?.matchKind === 'double' && idx === 2;
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`nh-reel-window flex h-[142px] items-center justify-center ${
+                        isThirdNear
+                          ? 'nh-near-miss-glow'
+                          : isMatchedReel
+                          ? 'border-amber-200 shadow-[0_0_18px_rgba(250,204,21,0.6),inset_0_0_20px_rgba(250,204,21,0.28)]'
+                          : ''
+                      }`}
+                    >
+                      <div className="nh-drum-shade" />
+                      {isSpin ? (
+                        <div className="nh-reel-spinning flex flex-col items-center gap-3 py-2">
+                          {SLOT_SYMBOL_ORDER.slice(idx * 2, idx * 2 + 4).map((sid) => (
+                            <img
+                              key={sid}
+                              src={SLOT_SYMBOLS[sid].icon}
+                              alt=""
+                              className="h-[64px] w-[64px] object-contain"
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <div
+                          className={`relative z-10 flex h-full w-full flex-col items-center justify-between py-1 ${
+                            isLand ? 'nh-reel-land' : ''
+                          } ${dimReel ? 'opacity-55 grayscale-[30%]' : ''}`}
+                        >
+                          <img
+                            src={topSym.icon}
+                            alt=""
+                            className="h-[34px] w-[34px] object-contain opacity-40"
+                          />
+                          <div className="flex flex-col items-center">
+                            <img
+                              src={meta.icon}
+                              alt={meta.label}
+                              className={`h-[64px] w-[64px] object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.85)] ${
+                                isMatchedReel ? 'scale-110 transition-transform' : ''
+                              }`}
+                            />
+                          </div>
+                          <img
+                            src={botSym.icon}
+                            alt=""
+                            className="h-[34px] w-[34px] object-contain opacity-40"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {/* Parabolic 3D Icon Fountain */}
+                {sprites.map((sp) => (
+                  <img
+                    key={sp.id}
+                    src={sp.icon}
+                    alt=""
+                    style={
+                      {
+                        left: '50%',
+                        top: '50%',
+                        ['--tx' as string]: `${sp.tx}px`,
+                        ['--ty' as string]: `${sp.ty}px`,
+                        ['--rot' as string]: `${sp.rot}deg`,
+                        animationDelay: `${sp.delayMs}ms`,
+                      } as React.CSSProperties
+                    }
+                    className="nh-particle-arc pointer-events-none absolute z-30 h-7 w-7 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.7)]"
+                  />
+                ))}
+
+                {/* Floating Numeric Reward Pills */}
+                {particles.map((p) => (
+                  <span
+                    key={p.id}
+                    style={{ left: `${p.x}%`, top: '42%', color: p.color }}
+                    className="nh-coin-fly pointer-events-none absolute z-30 whitespace-nowrap text-xs font-black drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
+                  >
+                    {p.text}
+                  </span>
+                ))}
+
+                {/* Non-blocking Big Win / Jackpot / Fever Burst Overlay */}
+                {bigWinBanner && (
+                  <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden rounded-2xl">
+                    <div className="nh-rays-spin" />
+                    <div className="relative rounded-full border-2 border-amber-200 bg-[#1B0A3E]/90 px-5 py-2 shadow-[0_0_32px_rgba(250,204,21,0.85)]">
+                      <span className="nh-neon-text text-xl font-black uppercase tracking-wider">
+                        {bigWinBanner}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom LEDs */}
+              <div className="mt-2 flex items-center justify-between px-3">
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((dot) => (
+                  <span
+                    key={dot}
+                    className="nh-led-pulse h-1.5 w-1.5 rounded-full"
+                    style={{
+                      backgroundColor: dot % 2 === 0 ? '#E879F9' : '#FACC15',
+                      animationDelay: `${dot * 0.15}s`,
+                    }}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom Spin Deck: Energy Bar + Multiplier + Massive SPIN Button */}
-        <div className="mx-auto w-full max-w-[388px] space-y-2.5">
+        {/* Bottom Spin Deck */}
+        <div className="mx-auto w-full max-w-[388px] space-y-2">
           {/* Energy Bar */}
           <div className="nh-glass flex items-center gap-2 rounded-full px-3 py-1.5">
             <Zap className="h-4 w-4 shrink-0 fill-cyan-300 text-cyan-300" />
@@ -526,7 +893,7 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
             </span>
           </div>
 
-          {/* Bet Multiplier + Big SPIN */}
+          {/* Bet Multiplier + Glossy Shimmer SPIN */}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -540,31 +907,10 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
 
             <button
               type="button"
-              onPointerDown={() => {
-                didHoldRef.current = false;
-                if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
-                holdTimerRef.current = window.setTimeout(() => {
-                  didHoldRef.current = true;
-                  setAutoSpin((cur) => {
-                    const next = !cur;
-                    hapticImpact('medium', profile.settings_json.haptics);
-                    setHeadline(next ? 'АВТО-СПИН ВКЛ!' : 'АВТО-СПИН ВЫКЛ');
-                    return next;
-                  });
-                }, 480);
-              }}
-              onPointerUp={() => {
-                if (holdTimerRef.current !== null) {
-                  window.clearTimeout(holdTimerRef.current);
-                  holdTimerRef.current = null;
-                }
-              }}
-              onPointerLeave={() => {
-                if (holdTimerRef.current !== null) {
-                  window.clearTimeout(holdTimerRef.current);
-                  holdTimerRef.current = null;
-                }
-              }}
+              onPointerDown={startHoldProgress}
+              onPointerUp={stopHoldTimer}
+              onPointerLeave={stopHoldTimer}
+              onPointerCancel={stopHoldTimer}
               onClick={() => {
                 if (didHoldRef.current) return;
                 if (autoSpin) {
@@ -573,15 +919,25 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
                 }
                 void executeSpin();
               }}
-              className={`nh-btn-spin flex h-14 flex-1 flex-col items-center justify-center leading-tight ${
+              className={`nh-btn-spin nh-shimmer flex h-14 flex-1 flex-col items-center justify-center leading-tight ${
                 autoSpin ? 'nh-btn-spin-auto' : ''
               }`}
             >
-              <span className="text-lg font-black uppercase tracking-wider">
-                {autoSpin ? 'СТОП АВТО' : busy ? 'КРУТИМ...' : 'КРУТИТЬ'}
+              {holdPct > 0 && (
+                <div
+                  className="pointer-events-none absolute inset-y-0 left-0 bg-white/30 transition-none"
+                  style={{ width: `${holdPct}%` }}
+                />
+              )}
+              <span className="relative z-10 text-lg font-black uppercase tracking-wider">
+                {autoSpin ? `СТОП АВТО ×${autoCount}` : busy ? 'КРУТИМ...' : 'КРУТИТЬ'}
               </span>
-              <span className="text-[8.5px] font-extrabold opacity-85">
-                {autoSpin ? 'Нажми, чтобы остановить' : isAdmin ? 'ADMIN · БЕЗЛИМИТ' : `${bet} ⚡ · Удержи = АВТО`}
+              <span className="relative z-10 text-[8.5px] font-extrabold opacity-85">
+                {autoSpin
+                  ? 'Нажми, чтобы остановить'
+                  : isAdmin
+                  ? 'ADMIN · БЕЗЛИМИТ'
+                  : `${bet} ⚡ · Удержи = АВТО`}
               </span>
             </button>
           </div>
@@ -635,7 +991,6 @@ export const NeonSlotScreen: React.FC<NeonSlotScreenProps> = ({
               {wheelFreeSpin ? 'БЕСПЛАТНЫЙ СПИН С РУЛЕТКИ!' : 'Джекпот до 1 000 💎 + 5 000 🪙!'}
             </p>
 
-            {/* Pointer */}
             <div className="pointer-events-none relative z-20 -mb-3 flex justify-center">
               <svg viewBox="0 0 32 28" className="h-7 w-7 drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)]">
                 <polygon points="16,26 2,3 30,3" fill="#FDE047" stroke="#78350F" strokeWidth="2.5" />

@@ -16,7 +16,8 @@ export type GameSoundEvent =
   | 'slot_stop'
   | 'near_miss'
   | 'jackpot'
-  | 'coin_shower';
+  | 'coin_shower'
+  | 'fever_start';
 
 const SFX_FILES: Record<string, string> = {
   ui_click: '/assets/audio/ui_click.m4a',
@@ -416,8 +417,17 @@ class SoundEngine {
       return;
     }
     if (event === 'slot_stop') {
-      this.playSynthTone(240, 110, 0.11, 'sine', 0.34);
-      this.playSynthTone(680, 920, 0.07, 'triangle', 0.14, 0.01);
+      const pitchMap = [520, 660, 840];
+      const chime = pitchMap[Math.max(0, Math.min(2, Math.trunc(combo) - 1))];
+      this.playSynthTone(190, 85, 0.12, 'sine', 0.36);
+      this.playSynthTone(chime, chime * 1.18, 0.09, 'triangle', 0.18, 0.01);
+      return;
+    }
+    if (event === 'fever_start') {
+      [523, 659, 784, 1047].forEach((f, i) => {
+        this.playSynthTone(f, f * 1.35, 0.28, 'triangle', 0.2, i * 0.07);
+        this.playSynthTone(f * 2, f * 2.1, 0.18, 'sine', 0.1, i * 0.07 + 0.03);
+      });
       return;
     }
     if (event === 'near_miss') {
@@ -444,7 +454,7 @@ class SoundEngine {
       return;
     }
 
-    const volumeMap: Record<Exclude<GameSoundEvent, 'match' | 'slot_tick' | 'slot_stop' | 'near_miss' | 'jackpot' | 'coin_shower'>, number> = {
+    const volumeMap: Record<Exclude<GameSoundEvent, 'match' | 'slot_tick' | 'slot_stop' | 'near_miss' | 'jackpot' | 'coin_shower' | 'fever_start'>, number> = {
       ui_click: 0.55,
       swap: 0.65,
       invalid: 0.6,
