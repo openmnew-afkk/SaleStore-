@@ -191,7 +191,7 @@ export const BobGameProvider: React.FC<{ children: React.ReactNode }> = ({ child
       let str = dict[key] ?? LOCALES.en[key] ?? key;
       if (vars) {
         for (const [k, v] of Object.entries(vars)) {
-          str = str.replaceAll(`{${k}}`, String(v));
+          str = str.split(`{${k}}`).join(String(v));
         }
       }
       return str;
