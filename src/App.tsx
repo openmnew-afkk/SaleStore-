@@ -1,209 +1,42 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { DailyRewardsModal } from './components/DailyRewardsModal';
-import { LeaderboardModal } from './components/LeaderboardModal';
-import { NeonBottomNav } from './components/NeonBottomNav';
-import { NeonHeroesScreen } from './components/NeonHeroesScreen';
-import { NeonLocationScreen } from './components/NeonLocationScreen';
-import { NeonLudusArena } from './components/NeonLudusArena';
-import { NeonSlotScreen } from './components/NeonSlotScreen';
-import { ProfileModal } from './components/ProfileModal';
-import { ShopModal } from './components/ShopModal';
-import { HeistProvider, useHeist } from './context/HeistContext';
-import { getBuildingUpgradeCost, HEIST_LOCATIONS } from './data/heistData';
-import { soundEngine } from './game/soundEngine';
+import React, { useEffect, useMemo } from 'react';
+import {
+  getTelegramUnsafeUser,
+  initTelegramGameApp,
+  isTelegramEnvironment,
+} from './lib/telegram';
 
-const NeonHeistApp: React.FC = () => {
-  const { profile, heist, dailyReady } = useHeist();
-  const [view, setView] = useState<'slot' | 'location' | 'heroes'>('slot');
-  const [arenaMode, setArenaMode] = useState<'raid' | 'boss' | null>(null);
-  const [activeModal, setActiveModal] = useState<'none' | 'shop' | 'league' | 'daily' | 'profile'>('none');
-  const [shopTab, setShopTab] = useState<'coins' | 'stars'>('stars');
+export const App: React.FC = () => {
+  const isTelegram = useMemo(() => isTelegramEnvironment(), []);
+  const tgUser = useMemo(() => getTelegramUnsafeUser(), []);
 
   useEffect(() => {
-    soundEngine.initAutoUnlock();
-    soundEngine.setIntroSuppressed(false);
+    initTelegramGameApp();
   }, []);
 
-  useEffect(() => {
-    soundEngine.setSoundEnabled(profile.settings_json.sound);
-    soundEngine.setMusicEnabled(profile.settings_json.music);
-  }, [profile.settings_json.sound, profile.settings_json.music]);
-
-  useEffect(() => {
-    soundEngine.setMusicScene(arenaMode ? 'match3' : 'cabin');
-  }, [arenaMode]);
-
-  const upgradeBadge = useMemo(() => {
-    const loc = HEIST_LOCATIONS[heist.locationIndex] ?? HEIST_LOCATIONS[0];
-    return loc.buildings.some((b, i) => {
-      const lv = heist.buildingLevels[i] ?? 0;
-      if (lv >= 3) return false;
-      return profile.coins >= getBuildingUpgradeCost(b.baseCost, lv, heist.prestigeLevel);
-    });
-  }, [heist.buildingLevels, heist.locationIndex, heist.prestigeLevel, profile.coins]);
-
-  if (arenaMode) {
-    return (
-      <NeonLudusArena
-        mode={arenaMode}
-        onExit={() => setArenaMode(null)}
-      />
-    );
-  }
+  const displayName = tgUser?.first_name || 'Браузер превью';
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#070516]">
-      {view === 'slot' && (
-        <NeonSlotScreen
-          onOpenLocation={() => {
-            setActiveModal('none');
-            setView('location');
-          }}
-          onOpenShop={(tab = 'stars') => {
-            setShopTab(tab);
-            setActiveModal('shop');
-          }}
-          onStartRaid={() => setArenaMode('raid')}
-        />
-      )}
-
-      {view === 'location' && (
-        <NeonLocationScreen onStartBoss={() => setArenaMode('boss')} />
-      )}
-
-      {view === 'heroes' && <NeonHeroesScreen />}
-
-      {/* Compact Neon Top Resource Bar */}
-      {activeModal === 'none' && (
-        <header
-          style={{ paddingTop: 'var(--app-safe-top)' }}
-          className="fixed inset-x-0 top-0 z-30 mx-auto max-w-[468px] px-2.5 pb-1.5"
-        >
-          <div className="flex items-center justify-between gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.play('ui_click');
-                setShopTab('stars');
-                setActiveModal('shop');
-              }}
-              className="nh-glass flex h-8 items-center gap-1 rounded-full px-2 text-[10px] font-black text-cyan-200"
-            >
-              <img src="/assets/neon/slot/sym_energy.png" alt="⚡" className="h-4 w-4 object-contain" />
-              {profile.lives}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.play('ui_click');
-                setShopTab('coins');
-                setActiveModal('shop');
-              }}
-              className="nh-glass flex h-8 items-center gap-1 rounded-full px-2 text-[10px] font-black text-amber-200"
-            >
-              <img src="/assets/neon/slot/sym_gold.png" alt="🪙" className="h-4 w-4 object-contain" />
-              {profile.coins.toLocaleString('ru-RU')}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.play('ui_click');
-                setView('heroes');
-              }}
-              className="nh-glass flex h-8 items-center gap-1 rounded-full px-2 text-[10px] font-black text-fuchsia-200"
-            >
-              <img src="/assets/neon/slot/sym_dust.png" alt="✨" className="h-4 w-4 object-contain" />
-              {heist.dust.toLocaleString('ru-RU')}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.play('ui_click');
-                setShopTab('stars');
-                setActiveModal('shop');
-              }}
-              className="nh-glass flex h-8 items-center gap-1 rounded-full px-2 text-[10px] font-black text-sky-200"
-            >
-              <img src="/assets/neon/slot/sym_crystal.png" alt="💎" className="h-4 w-4 object-contain" />
-              {profile.stars.toLocaleString('ru-RU')}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.play('ui_click');
-                setActiveModal('daily');
-              }}
-              aria-label="Ежедневная награда"
-              className={`nh-glass relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                dailyReady ? 'border-emerald-300 shadow-[0_0_12px_rgba(74,222,128,0.65)]' : ''
-              }`}
-            >
-              <img src="/assets/neon/slot/sym_wheel.png" alt="" className="h-5 w-5 object-contain" />
-              {dailyReady && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.play('ui_click');
-                setActiveModal('profile');
-              }}
-              aria-label="Профиль"
-              className="nh-glass flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-amber-300/70"
-            >
-              <img src="/assets/neon/heroes/pip.png" alt="Профиль" className="h-6 w-6 object-contain" />
-            </button>
-          </div>
-        </header>
-      )}
-
-      <NeonBottomNav
-        activeView={view}
-        activeModal={activeModal}
-        upgradeBadge={upgradeBadge}
-        onSelectSlot={() => {
-          setActiveModal('none');
-          setView('slot');
-        }}
-        onSelectLocation={() => {
-          setActiveModal('none');
-          setView('location');
-        }}
-        onSelectHeroes={() => {
-          setActiveModal('none');
-          setView('heroes');
-        }}
-        onOpenShop={() => {
-          setShopTab('stars');
-          setActiveModal((c) => (c === 'shop' ? 'none' : 'shop'));
-        }}
-        onOpenLeague={() => setActiveModal((c) => (c === 'league' ? 'none' : 'league'))}
-      />
-
-      {activeModal === 'shop' && (
-        <ShopModal initialTab={shopTab} onClose={() => setActiveModal('none')} />
-      )}
-      {activeModal === 'league' && (
-        <LeaderboardModal onClose={() => setActiveModal('none')} />
-      )}
-      {activeModal === 'daily' && (
-        <DailyRewardsModal onClose={() => setActiveModal('none')} />
-      )}
-      {activeModal === 'profile' && (
-        <ProfileModal onClose={() => setActiveModal('none')} />
-      )}
-    </div>
+    <main
+      style={{
+        paddingTop: 'var(--app-safe-top)',
+        paddingBottom: 'var(--app-safe-bottom)',
+      }}
+      className="flex h-[100dvh] w-full items-center justify-center bg-[#09090b] px-5 text-zinc-100"
+    >
+      <div className="w-full max-w-[360px] rounded-3xl border border-white/10 bg-zinc-900/75 p-6 text-center shadow-2xl backdrop-blur-md">
+        <div className="mx-auto mb-3 inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+          {isTelegram ? 'Telegram WebApp' : 'Preview Mode'}
+        </div>
+        <h1 className="text-xl font-bold tracking-tight text-white">
+          Чистый старт (0)
+        </h1>
+        <p className="mt-1.5 text-sm text-zinc-400">{displayName}</p>
+        <div className="mt-5 rounded-2xl border border-white/10 bg-zinc-950/70 px-4 py-3 text-xs font-medium text-zinc-300">
+          Telegram + Vercel + Supabase готовы к новой игре
+        </div>
+      </div>
+    </main>
   );
 };
-
-export const App: React.FC = () => (
-  <HeistProvider>
-    <NeonHeistApp />
-  </HeistProvider>
-);
 
 export default App;
