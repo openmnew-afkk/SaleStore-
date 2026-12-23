@@ -139,10 +139,10 @@ export const STAGES_25: StageDef[] = Array.from({ length: 25 }, (_, i) => {
     isBoss,
     bossNameKey: boss?.nameKey,
     enemySprite: boss ? boss.sprite : ENEMY_POOL[i % 3],
-    enemyHp: Math.round((480 + i * 240 + i * i * 18) * (isBoss ? 1.75 : 1)),
-    enemyAtk: Math.round((36 + i * 12) * (isBoss ? 1.35 : 1)),
-    powerReq: Math.round(650 + i * 310 + (isBoss ? 400 : 0)),
-    rewardCoins: Math.round((900 + i * 380) * (isBoss ? 2.4 : 1)),
+    enemyHp: Math.round((460 + i * 320 + Math.pow(i, 2.35) * 38) * (isBoss ? (id === 25 ? 2.8 : 2.15) : 1)),
+    enemyAtk: Math.round((28 + i * 16 + Math.pow(i, 1.75) * 4) * (isBoss ? 1.45 : 1)),
+    powerReq: Math.round(520 + i * 480 + Math.pow(i, 2.15) * 28 + (isBoss ? 600 : 0)),
+    rewardCoins: Math.round((850 + i * 520 + i * i * 45) * (isBoss ? 2.6 : 1)),
     rewardGems: isBoss ? 30 + id : id % 3 === 0 ? 12 : 6,
     rewardXp: isBoss ? 160 + id * 8 : 65 + id * 5,
     mapX: MAP_PATH_X[i] ?? 50,
@@ -218,9 +218,9 @@ export function getXpForNextLevel(level: number): number {
 }
 
 export function computePlayerStats(state: BobGameState) {
-  let atk = 62 + state.skills.atk * 22 + (state.level - 1) * 8;
-  let maxHp = 680 + state.skills.hp * 135 + (state.level - 1) * 45;
-  let crit = 10 + state.skills.crit * 2.2;
+  let atk = 5 + state.skills.atk * 8 + (state.level - 1) * 6;
+  let maxHp = 285 + state.skills.hp * 80 + (state.level - 1) * 35;
+  let crit = 7 + state.skills.crit * 2;
 
   for (const uid of Object.values(state.equipped)) {
     if (!uid) continue;
@@ -235,7 +235,7 @@ export function computePlayerStats(state: BobGameState) {
   }
 
   crit = Math.min(75, Math.round(crit * 10) / 10);
-  const power = Math.round(atk * 5.2 + maxHp * 0.65 + crit * 18);
+  const power = Math.round(atk * 4.5 + maxHp * 0.48 + crit * 12);
   return { atk: Math.round(atk), maxHp: Math.round(maxHp), crit, power };
 }
 

@@ -7,6 +7,7 @@ interface PaperDollBobProps {
   inventory: OwnedEquipment[];
   size: 'arena' | 'pedestal';
   attacking?: boolean;
+  recoiling?: boolean;
   hit?: boolean;
   shielded?: boolean;
 }
@@ -16,6 +17,7 @@ export const PaperDollBob: React.FC<PaperDollBobProps> = ({
   inventory,
   size,
   attacking = false,
+  recoiling = false,
   hit = false,
   shielded = false,
 }) => {
@@ -33,7 +35,7 @@ export const PaperDollBob: React.FC<PaperDollBobProps> = ({
   const compDef = getDef('companion');
 
   const isArena = size === 'arena';
-  const wrapClass = isArena ? 'h-[126px] w-[144px]' : 'h-[176px] w-[200px]';
+  const wrapClass = isArena ? 'h-[126px] w-[144px]' : 'h-[178px] w-[206px]';
 
   return (
     <div
@@ -43,50 +45,50 @@ export const PaperDollBob: React.FC<PaperDollBobProps> = ({
     >
       {/* Shield Aura */}
       {shielded && (
-        <div className="pointer-events-none absolute inset-[-6%] z-30 rounded-full border-4 border-cyan-300 bg-cyan-400/20 shadow-[0_0_24px_rgba(34,211,238,0.85)] animate-pulse" />
+        <div className="pointer-events-none absolute inset-[-8%] z-30 rounded-full border-4 border-cyan-200 bg-cyan-400/25 shadow-[0_0_26px_rgba(34,211,238,0.9)] animate-pulse" />
       )}
 
-      {/* Companion Patrick (behind/beside Bob) */}
+      {/* Companion Patrick (standing beside Bob with hop sync) */}
       {compDef && (
         <img
           src={compDef.icon}
           alt=""
           style={compDef.tintFilter ? { filter: compDef.tintFilter } : undefined}
-          className={`pointer-events-none absolute z-0 object-contain drop-shadow-[0_4px_6px_rgba(16,30,66,0.5)] ${
-            isArena ? '-left-4 bottom-0 h-[58px] w-[58px]' : '-left-7 bottom-2 h-[82px] w-[82px]'
-          }`}
+          className={`pointer-events-none absolute z-0 object-contain drop-shadow-[0_4px_6px_rgba(16,30,66,0.55)] ${
+            isArena ? '-left-4 bottom-0.5 h-[62px] w-[62px]' : '-left-6 bottom-3 h-[86px] w-[86px]'
+          } ${attacking ? 'bob-lunge-right' : ''}`}
         />
       )}
 
       {/* Layered Bob Paper Doll Container */}
-      <div className={`relative z-10 ${isArena ? 'h-[118px] w-[118px]' : 'h-[164px] w-[164px]'}`}>
+      <div className={`relative z-10 ${isArena ? 'h-[118px] w-[118px]' : 'h-[168px] w-[168px]'}`}>
         {/* 1. Base Bob T-pose */}
         <img
           src="/assets/bob/bob_base.png"
           alt="Bob"
-          className="h-full w-full object-contain drop-shadow-[0_6px_8px_rgba(16,30,66,0.5)]"
+          className="h-full w-full object-contain drop-shadow-[0_6px_8px_rgba(16,30,66,0.55)]"
         />
 
-        {/* 2. Equipped Body (Hawaiian Tactical Vest over torso) */}
+        {/* 2. Equipped Body (Hawaiian Tactical Vest hugging torso) */}
         {bodyDef && (
           <img
             src={bodyDef.icon}
             alt=""
             style={bodyDef.tintFilter ? { filter: bodyDef.tintFilter } : undefined}
-            className="pointer-events-none absolute left-1/2 top-[49%] w-[46%] -translate-x-1/2 -translate-y-1/2 object-contain"
+            className="pointer-events-none absolute left-1/2 top-[47%] w-[50%] -translate-x-1/2 -translate-y-1/2 object-contain"
           />
         )}
 
-        {/* 3. Equipped Head (Crown / Bandana on top of Bob's sponge head) */}
+        {/* 3. Equipped Head (Crown perches on top edge / Bandana across forehead) */}
         {headDef && (
           <img
             src={headDef.icon}
             alt=""
             style={headDef.tintFilter ? { filter: headDef.tintFilter } : undefined}
-            className={`pointer-events-none absolute left-1/2 -translate-x-1/2 object-contain ${
+            className={`pointer-events-none absolute left-1/2 -translate-x-1/2 object-contain drop-shadow-[0_2px_4px_rgba(16,30,66,0.45)] ${
               headDef.id.includes('crown')
-                ? '-top-[14%] w-[44%]'
-                : 'top-[4%] w-[46%]'
+                ? '-top-[12%] w-[44%]'
+                : 'top-[5%] w-[48%]'
             }`}
           />
         )}
@@ -97,17 +99,19 @@ export const PaperDollBob: React.FC<PaperDollBobProps> = ({
             src={accDef.icon}
             alt=""
             style={accDef.tintFilter ? { filter: accDef.tintFilter } : undefined}
-            className="pointer-events-none absolute left-1/2 top-[34%] w-[26%] -translate-x-1/2 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
+            className="pointer-events-none absolute left-1/2 top-[31%] w-[30%] -translate-x-1/2 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
           />
         )}
 
-        {/* 5. Equipped Weapon (Bubble Gatling held on right arm) */}
+        {/* 5. Equipped Weapon (Bubble Gatling held on right hand with recoil) */}
         {weaponDef && (
           <img
             src={weaponDef.icon}
             alt=""
             style={weaponDef.tintFilter ? { filter: weaponDef.tintFilter } : undefined}
-            className="pointer-events-none absolute -right-[14%] top-[38%] w-[54%] rotate-[-6deg] object-contain drop-shadow-[0_4px_8px_rgba(16,30,66,0.65)]"
+            className={`pointer-events-none absolute -right-[16%] top-[40%] w-[58%] rotate-[-6deg] object-contain drop-shadow-[0_4px_8px_rgba(16,30,66,0.68)] ${
+              recoiling ? 'bob-recoil' : ''
+            }`}
           />
         )}
       </div>

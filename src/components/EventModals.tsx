@@ -1,19 +1,26 @@
 import React, { useState } from 'react';
-import { Star, X } from 'lucide-react';
+import { ShieldAlert, Star } from 'lucide-react';
 import { useBobGame } from '../context/BobGameContext';
 import { getEquipmentDef, LUCKY_WHEEL_SEGMENTS } from '../data/bobData';
 import { soundFx } from '../game/soundFx';
+import type { TabId } from '../types/bobGame';
+
+interface EventModalsProps {
+  onNavigate: (tab: TabId) => void;
+}
 
 const CONFETTI_COLORS = ['#FFD633', '#FF4FA3', '#16C8F2', '#4ADE80', '#A855F7', '#FB923C'];
 
-export const EventModals: React.FC = () => {
+export const EventModals: React.FC<EventModalsProps> = ({ onNavigate }) => {
   const {
+    stats,
     eventModal,
     wheelFreeReady,
     wheelCountdown,
     t,
     claimEventModal,
     closeEventModal,
+    retryStage,
     spinDailyWheel,
   } = useBobGame();
 
@@ -25,7 +32,7 @@ export const EventModals: React.FC = () => {
 
   const renderConfetti = () => (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {Array.from({ length: 18 }).map((_, i) => (
+      {Array.from({ length: 20 }).map((_, i) => (
         <span
           key={i}
           style={{
@@ -40,6 +47,49 @@ export const EventModals: React.FC = () => {
     </div>
   );
 
+  if (eventModal.type === 'defeat') {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#061533]/88 px-4 backdrop-blur-sm">
+        <div className="bob-panel relative flex w-full max-w-[348px] flex-col items-center gap-3 overflow-hidden bg-gradient-to-b from-[#EF4444] via-[#B91C1C] to-[#450A0A] p-5 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-[#101E42] bg-[#FEE2E2] shadow-[0_4px_0_#101E42]">
+            <ShieldAlert className="h-9 w-9 text-[#B91C1C]" />
+          </div>
+          <h2 className="bob-font bob-outline-text text-2xl font-black uppercase text-[#FFE654]">
+            {t('event_defeat_title')}
+          </h2>
+          <p className="text-xs font-extrabold text-rose-100">
+            {t('event_defeat_sub', { n: eventModal.stageId })}
+          </p>
+          <div className="bob-panel w-full bg-[#450A0A]/80 px-3 py-2 text-[11px] font-black text-amber-200">
+            {t('event_defeat_tip', {
+              cur: stats.power.toLocaleString(),
+              req: eventModal.powerReq.toLocaleString(),
+            })}
+          </div>
+          <div className="grid w-full grid-cols-1 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                closeEventModal();
+                onNavigate('gear');
+              }}
+              className="bob-btn bob-btn-green bob-chamfer h-12 text-sm uppercase"
+            >
+              {t('event_defeat_upgrade')}
+            </button>
+            <button
+              type="button"
+              onClick={retryStage}
+              className="bob-btn bob-btn-yellow bob-chamfer h-11 text-sm uppercase"
+            >
+              {t('event_defeat_retry')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (eventModal.type === 'jackpot') {
     const itemDef = eventModal.item ? getEquipmentDef(eventModal.item.itemId) : undefined;
     return (
@@ -47,6 +97,7 @@ export const EventModals: React.FC = () => {
         {renderConfetti()}
         <div className="bob-panel relative flex w-full max-w-[356px] flex-col items-center gap-3 overflow-hidden bg-gradient-to-b from-[#FF54A8] via-[#B41969] to-[#4C1D95] p-5 text-center">
           <div className="bob-rays" />
+          <img src="/assets/bob/ui/medal_star.png" alt="" className="relative z-10 -mb-2 h-11 w-11 object-contain drop-shadow" />
           <h2 className="bob-font bob-outline-text relative z-10 text-2xl font-black uppercase text-[#FFE654]">
             {t('event_jackpot_title')}
           </h2>
@@ -67,10 +118,10 @@ export const EventModals: React.FC = () => {
             </div>
           )}
           <div className="relative z-10 grid w-full grid-cols-1 gap-2">
-            <button type="button" onClick={() => claimEventModal(false)} className="bob-btn bob-btn-yellow h-12 text-base uppercase">
+            <button type="button" onClick={() => claimEventModal(false)} className="bob-btn bob-btn-yellow bob-chamfer h-12 text-base uppercase">
               {t('event_claim')}
             </button>
-            <button type="button" onClick={() => claimEventModal(true)} className="bob-btn bob-btn-blue h-10 text-xs uppercase">
+            <button type="button" onClick={() => claimEventModal(true)} className="bob-btn bob-btn-blue bob-chamfer h-10 text-xs uppercase">
               {t('event_claim_x2', { n: 20 })}
             </button>
           </div>
@@ -98,7 +149,7 @@ export const EventModals: React.FC = () => {
             <span className="text-amber-300">{t('coins_short', { n: eventModal.coins.toLocaleString() })}</span>
             <span className="text-cyan-300">{t('gems_short', { n: eventModal.gems })}</span>
           </div>
-          <button type="button" onClick={() => claimEventModal(false)} className="bob-btn bob-btn-yellow relative z-10 h-12 w-full text-base uppercase">
+          <button type="button" onClick={() => claimEventModal(false)} className="bob-btn bob-btn-yellow bob-chamfer relative z-10 h-12 w-full text-base uppercase">
             {t('event_claim')}
           </button>
         </div>
@@ -139,7 +190,7 @@ export const EventModals: React.FC = () => {
           <button
             type="button"
             onClick={() => claimEventModal(false)}
-            className="bob-btn bob-btn-yellow relative z-10 h-12 w-full text-sm uppercase"
+            className="bob-btn bob-btn-yellow bob-chamfer relative z-10 h-12 w-full text-sm uppercase"
           >
             {t('event_stage_next')}
           </button>
@@ -172,9 +223,9 @@ export const EventModals: React.FC = () => {
         <button
           type="button"
           onClick={closeEventModal}
-          className="bob-btn bob-btn-red absolute -right-2 -top-2 flex h-9 w-9 items-center justify-center rounded-full p-0"
+          className="absolute -right-2.5 -top-2.5 h-10 w-10 active:scale-90"
         >
-          <X className="h-4 w-4 stroke-[3]" />
+          <img src="/assets/bob/ui/icon_close.png" alt="Close" className="h-full w-full object-contain drop-shadow" />
         </button>
 
         <h2 className="bob-font bob-outline-text text-xl font-black uppercase text-[#FFE654]">
@@ -246,7 +297,7 @@ export const EventModals: React.FC = () => {
           type="button"
           disabled={wheelBusy}
           onClick={handleWheelSpin}
-          className="bob-btn bob-btn-yellow h-12 w-full text-sm uppercase disabled:opacity-60"
+          className="bob-btn bob-btn-yellow bob-chamfer h-12 w-full text-sm uppercase disabled:opacity-60"
         >
           {wheelFreeReady ? t('wheel_spin_free') : t('wheel_spin_gems', { n: 40 })}
         </button>

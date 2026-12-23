@@ -25,7 +25,7 @@ import type {
   SpinResult,
 } from '../types/bobGame';
 
-const STORAGE_KEY = 'bob_game_v1';
+const STORAGE_KEY = 'bob_game_v2';
 const ENERGY_REGEN_MS = 3 * 60 * 1000; // +1 every 3 min
 const WHEEL_FREE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const GOLD_PASS_PRICE_GEMS = 250;
@@ -45,23 +45,20 @@ function detectInitialLang(): Lang {
 
 function makeStarterState(): BobGameState {
   const starterItems: OwnedEquipment[] = [
-    { uid: 'eq-head-1', itemId: 'head_crown_r', upgradeLevel: 0 },
-    { uid: 'eq-body-1', itemId: 'body_vest_r', upgradeLevel: 0 },
-    { uid: 'eq-wpn-1', itemId: 'weapon_gatling_r', upgradeLevel: 0 },
-    { uid: 'eq-acc-1', itemId: 'acc_grill_e', upgradeLevel: 0 },
-    { uid: 'eq-cmp-1', itemId: 'comp_pat_r', upgradeLevel: 0 },
-    { uid: 'eq-extra-1', itemId: 'head_bandana_s', upgradeLevel: 0 },
+    { uid: 'eq-head-1', itemId: 'head_bandana_s', upgradeLevel: 0 },
+    { uid: 'eq-body-1', itemId: 'body_vest_c', upgradeLevel: 0 },
+    { uid: 'eq-wpn-1', itemId: 'weapon_gatling_c', upgradeLevel: 0 },
   ];
   return {
     lang: detectInitialLang(),
-    coins: 6500,
-    gems: 160,
+    coins: 2500,
+    gems: 90,
     energy: 50,
     maxEnergy: 50,
     energyUpdatedAt: Date.now(),
     level: 1,
     xp: 0,
-    passXp: 240,
+    passXp: 120,
     goldPassUnlocked: false,
     claimedFreeTiers: [],
     claimedGoldTiers: [],
@@ -73,13 +70,11 @@ function makeStarterState(): BobGameState {
       head: 'eq-head-1',
       body: 'eq-body-1',
       weapon: 'eq-wpn-1',
-      accessory: 'eq-acc-1',
-      companion: 'eq-cmp-1',
     },
     inventory: starterItems,
     bet: 1,
     streak: 0,
-    autoFight: true,
+    autoFight: false,
     autoSpin: false,
     lastWheelFreeAt: 0,
   };
@@ -117,6 +112,7 @@ interface BobGameContextValue {
   wheelFreeReady: boolean;
   wheelCountdown: string | null;
   eventModal: ActiveEventModal;
+  battleResetSeq: number;
   toast: string | null;
   t: (key: string, vars?: Record<string, string | number>) => string;
   setLang: (lang: Lang) => void;
@@ -128,6 +124,8 @@ interface BobGameContextValue {
   spinSlot: () => SpinResult | null;
   addBattleRewards: (coins: number, gems: number, xp: number) => void;
   triggerStageClear: (stageId: number) => void;
+  triggerStageDefeat: (stageId: number) => void;
+  retryStage: () => void;
   equipItem: (uid: string) => void;
   unequipSlot: (slot: EquipSlot) => void;
   upgradeItem: (uid: string) => boolean;
@@ -149,6 +147,7 @@ const BobGameContext = createContext<BobGameContextValue | null>(null);
 export const BobGameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<BobGameState>(() => loadState());
   const [eventModal, setEventModal] = useState<ActiveEventModal>({ type: 'none' });
+  const [battleResetSeq, setBattleResetSeq] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const uidRef = useRef(Date.now());
@@ -353,6 +352,29 @@ export const BobGameProvider: React.FC<{ children: React.ReactNode }> = ({ child
       item,
     });
   }, [makeOwnedItem]);
+
+  const triggerStageDefeat = useCallback((stageId: number) => {
+    const def = getStageDef(stageId);
+    soundFx.play('cannon_hit');
+    hapticNotification('error', true);
+    setState((prev) => ({
+      ...prev,
+      autoFight: false,
+      autoSpin: false,
+    }));
+    setEventModal({
+      type: 'defeat',
+      stageId,
+      isBoss: def.isBoss,
+      powerReq: def.powerReq,
+    });
+  }, []);
+
+  const retryStage = useCallback(() => {
+    soundFx.play('click');
+    setBattleResetSeq((s) => s + 1);
+    setEventModal({ type: 'none' });
+  }, []);
 
   const equipItem = useCallback((uid: string) => {
     const item = stateRef.current.inventory.find((i) => i.uid === uid);
@@ -601,6 +623,7 @@ export const BobGameProvider: React.FC<{ children: React.ReactNode }> = ({ child
     wheelFreeReady,
     wheelCountdown,
     eventModal,
+    battleResetSeq,
     toast,
     t,
     setLang,
@@ -612,6 +635,8 @@ export const BobGameProvider: React.FC<{ children: React.ReactNode }> = ({ child
     spinSlot,
     addBattleRewards,
     triggerStageClear,
+    triggerStageDefeat,
+    retryStage,
     equipItem,
     unequipSlot,
     upgradeItem,

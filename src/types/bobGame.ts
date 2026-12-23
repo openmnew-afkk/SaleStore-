@@ -71,7 +71,8 @@ export type ActiveEventModal =
   | { type: 'jackpot'; coins: number; gems: number; item?: OwnedEquipment }
   | { type: 'raid'; coins: number; gems: number; damage: number }
   | { type: 'wheel' }
-  | { type: 'stage_clear'; stageId: number; isBoss: boolean; coins: number; gems: number; xp: number; item?: OwnedEquipment };
+  | { type: 'stage_clear'; stageId: number; isBoss: boolean; coins: number; gems: number; xp: number; item?: OwnedEquipment }
+  | { type: 'defeat'; stageId: number; isBoss: boolean; powerReq: number };
 
 export interface BobGameState {
   lang: Lang;

@@ -36,7 +36,7 @@ const BobGameShell: React.FC = () => {
       )}
 
       <BottomNavBar activeTab={tab} onChangeTab={setTab} />
-      <EventModals />
+      <EventModals onNavigate={setTab} />
     </div>
   );
 };
