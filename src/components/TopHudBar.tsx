@@ -19,72 +19,74 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({ onNavigate }) => {
   return (
     <header
       style={{ paddingTop: 'var(--app-safe-top)' }}
-      className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-[468px] px-1.5 pb-1"
+      className="fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-[468px] bg-gradient-to-b from-[#07265E] via-[#0B3C82]/95 to-[#0B3C82]/0 px-1.5 pb-1"
     >
-      {/* Real studio PNG Header Bar (#46) */}
-      <div className="relative h-[62px] w-full">
-        <img
-          src="/assets/bob/ult/chrome/header_bar.png"
-          alt=""
-          draggable={false}
-          className="pointer-events-none h-full w-full object-fill drop-shadow-[0_4px_8px_rgba(6,21,51,0.55)]"
-        />
+      <div className="flex items-center gap-1.5">
+        {/* Studio PNG Header Bar (#46) — exact pixel spans for avatar ring + 3 capsules */}
+        <div className="relative h-[58px] min-w-0 flex-1">
+          <img
+            src="/assets/bob/ult/chrome/header_bar.png"
+            alt=""
+            draggable={false}
+            className="pointer-events-none h-full w-full object-fill drop-shadow-[0_3px_8px_rgba(6,21,51,0.55)]"
+          />
 
-        {/* Circular Avatar inside left golden ring */}
-        <div className="absolute left-[1.6%] top-[6%] h-[86%] aspect-square overflow-hidden rounded-full border-[2px] border-[#101E42] bg-gradient-to-b from-[#FFE654] to-[#F59E0B]">
-          <img src="/assets/bob/ult/heroes/bob_idle.png" alt="Bob" className="h-full w-full scale-125 object-cover object-top" />
-        </div>
-        <span className="absolute bottom-[3%] left-[9.2%] flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-[1.5px] border-[#101E42] bg-gradient-to-b from-[#C084FC] to-[#7E22CE] px-0.5 text-[8px] font-black leading-none text-white">
-          {state.level}
-        </span>
+          {/* Bob Avatar filling left circular ring (x: 3.3%..17.3%) */}
+          <div className="absolute left-[2.8%] top-[10%] flex h-[80%] aspect-square items-center justify-center overflow-hidden rounded-full border-[2px] border-[#101E42] bg-gradient-to-b from-[#FFE654] to-[#F59E0B]">
+            <img src="/assets/bob/ult/heroes/bob_idle.png" alt="Bob" className="h-full w-full scale-125 object-cover object-top" />
+          </div>
+          <span className="absolute bottom-[2%] left-[12.2%] flex h-[16px] min-w-[16px] items-center justify-center rounded-full border-[1.5px] border-[#101E42] bg-gradient-to-b from-[#C084FC] to-[#7E22CE] px-0.5 text-[8px] font-black leading-none text-white">
+            {state.level}
+          </span>
 
-        {/* 3 Resource Capsules overlaid precisely inside #46 dark teal wells */}
-        <div className="absolute inset-y-[26%] left-[19.5%] right-[12%] grid grid-cols-3 items-center gap-[5%]">
+          {/* Capsule 1: Coins (x: 20.4%..44.7%) */}
           <button
             type="button"
             onClick={() => onNavigate('shop')}
-            className="flex h-full items-center justify-between px-0.5 active:scale-95"
+            className="absolute left-[20.6%] top-[30%] flex h-[40%] w-[24.2%] items-center justify-between pl-0.5 pr-[1px] active:scale-95"
           >
-            <img src="/assets/bob/ult/currency/cur_coins.png" alt="" className="-ml-1.5 h-[22px] w-[22px] shrink-0 object-contain drop-shadow" />
-            <span className="bob-font bob-outline-sm truncate text-[10px] font-black text-white tabular-nums">
+            <img src="/assets/bob/ult/currency/cur_coins.png" alt="" className="h-4 w-4 shrink-0 object-contain" />
+            <span className="bob-font bob-outline-sm min-w-0 flex-1 truncate text-center text-[9px] font-black text-white tabular-nums">
               {formatCoins(state.coins)}
             </span>
-            <img src="/assets/bob/ui/icon_plus.png" alt="+" className="-mr-1 h-[17px] w-[17px] shrink-0 object-contain" />
+            <img src="/assets/bob/ui/icon_plus.png" alt="+" className="h-4 w-4 shrink-0 object-contain" />
           </button>
 
+          {/* Capsule 2: Gems (x: 46.2%..69.8%) */}
           <button
             type="button"
             onClick={() => onNavigate('shop')}
-            className="flex h-full items-center justify-between px-0.5 active:scale-95"
+            className="absolute left-[46.0%] top-[30%] flex h-[40%] w-[24.2%] items-center justify-between pl-0.5 pr-[1px] active:scale-95"
           >
-            <img src="/assets/bob/ult/currency/cur_gem.png" alt="" className="-ml-1.5 h-[20px] w-[20px] shrink-0 object-contain drop-shadow" />
-            <span className="bob-font bob-outline-sm truncate text-[10px] font-black text-cyan-100 tabular-nums">
+            <img src="/assets/bob/ult/currency/cur_gem.png" alt="" className="h-4 w-4 shrink-0 object-contain" />
+            <span className="bob-font bob-outline-sm min-w-0 flex-1 truncate text-center text-[9px] font-black text-cyan-100 tabular-nums">
               {state.gems >= 10000 ? `${(state.gems / 1000).toFixed(1)}K` : state.gems}
             </span>
-            <img src="/assets/bob/ui/icon_plus.png" alt="+" className="-mr-1 h-[17px] w-[17px] shrink-0 object-contain" />
+            <img src="/assets/bob/ui/icon_plus.png" alt="+" className="h-4 w-4 shrink-0 object-contain" />
           </button>
 
+          {/* Capsule 3: Energy (x: 71.2%..95.0%) */}
           <button
             type="button"
             onClick={() => onNavigate('shop')}
             title={energyCountdown ? t('hud_regen', { time: energyCountdown }) : t('hud_max')}
-            className="flex h-full items-center justify-between px-0.5 active:scale-95"
+            className="absolute left-[71.2%] top-[30%] flex h-[40%] w-[24.2%] items-center justify-between pl-0.5 pr-[1px] active:scale-95"
           >
-            <img src="/assets/bob/ult/currency/cur_energy.png" alt="" className="-ml-1.5 h-[20px] w-[20px] shrink-0 object-contain drop-shadow" />
-            <span className="bob-font bob-outline-sm truncate text-[9.5px] font-black text-amber-200 tabular-nums">
+            <img src="/assets/bob/ult/currency/cur_energy.png" alt="" className="h-4 w-4 shrink-0 object-contain" />
+            <span className="bob-font bob-outline-sm min-w-0 flex-1 truncate text-center text-[8.5px] font-black text-amber-200 tabular-nums">
               {state.energy}/{state.maxEnergy}
             </span>
-            <img src="/assets/bob/ui/icon_plus.png" alt="+" className="-mr-1 h-[17px] w-[17px] shrink-0 object-contain" />
+            <img src="/assets/bob/ui/icon_plus.png" alt="+" className="h-4 w-4 shrink-0 object-contain" />
           </button>
         </div>
 
-        {/* Compact RU / EN Switcher on far right */}
+        {/* Separate RU / EN Button — zero overlap with Energy capsule! */}
         <button
           type="button"
           onClick={() => setLang(state.lang === 'ru' ? 'en' : 'ru')}
-          className="bob-pill absolute right-[1.2%] top-1/2 flex h-[26px] -translate-y-1/2 items-center gap-0.5 bg-gradient-to-b from-[#FEF08A] to-[#F59E0B] px-1.5 text-[8.5px] font-black text-[#3D1C02] active:scale-95"
+          className="bob-pill flex h-[30px] w-[42px] shrink-0 items-center justify-center gap-0.5 bg-gradient-to-b from-[#FEF08A] to-[#F59E0B] text-[9px] font-black text-[#3D1C02] active:scale-95"
         >
-          <Globe className="h-2.5 w-2.5" />
+          <Globe className="h-3 w-3" />
           {state.lang.toUpperCase()}
         </button>
       </div>

@@ -94,12 +94,13 @@ export const SlotBattleTab: React.FC = () => {
     };
   }, []);
 
-  // Reset stage HP & show entrance jump when stage changes or retry triggered
+  // Reset stage HP; trigger entrance jump only when advancing to stage > 1 (avoids initial load abort)
   useEffect(() => {
     outcomeLockRef.current = false;
     setEnemyHp(stage.enemyHp);
     setBobHp(stats.maxHp);
     setBobShielded(false);
+    if (stage.id === 1 && battleResetSeq === 0) return;
     setBobAnim('jump');
     setPatAnim('jump');
     const tm = window.setTimeout(() => {
@@ -325,16 +326,16 @@ export const SlotBattleTab: React.FC = () => {
 
   // Exact measured coordinates of the 3 cream windows inside slot_cabinet.png (820x726)
   const REEL_WINDOWS = [
-    { left: '13.0%', width: '17.9%' },
-    { left: '37.0%', width: '17.5%' },
-    { left: '60.6%', width: '17.9%' },
+    { left: '14.2%', width: '16.4%' },
+    { left: '37.5%', width: '16.8%' },
+    { left: '61.3%', width: '16.4%' },
   ];
 
   return (
     <div
       style={{
-        paddingTop: 'calc(var(--app-safe-top) + 60px)',
-        paddingBottom: 'calc(var(--app-safe-bottom) + 80px)',
+        paddingTop: 'calc(var(--app-safe-top) + 66px)',
+        paddingBottom: 'calc(var(--app-safe-bottom) + 84px)',
       }}
       className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#0A3E82]"
     >
@@ -348,26 +349,28 @@ export const SlotBattleTab: React.FC = () => {
         {/* 60 FPS Canvas VFX Layer */}
         <ArenaVfxCanvas ref={vfxRef} />
 
-        {/* Arena Header */}
-        <div className="relative z-20 flex items-start justify-between px-2 pt-1.5">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              openWheelModal();
-            }}
-            className={`bob-pill inline-flex items-center gap-1 px-2 py-0.5 text-[8.5px] font-black active:scale-95 ${
-              wheelFreeReady
-                ? 'animate-pulse bg-gradient-to-b from-[#FDE047] to-[#F59E0B] text-[#3D1C02]'
-                : 'bg-[#0E3675]/90 text-white'
-            }`}
-          >
-            <Sparkles className="h-3 w-3" />
-            {t('slot_wheel_btn')}
-          </button>
+        {/* Symmetric Arena Header so title is DEAD CENTER */}
+        <div className="relative z-20 grid grid-cols-[74px_1fr_74px] items-start px-2 pt-1.5">
+          <div className="flex justify-start">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openWheelModal();
+              }}
+              className={`bob-pill inline-flex items-center gap-1 px-2 py-0.5 text-[8.5px] font-black active:scale-95 ${
+                wheelFreeReady
+                  ? 'animate-pulse bg-gradient-to-b from-[#FDE047] to-[#F59E0B] text-[#3D1C02]'
+                  : 'bg-[#0E3675]/90 text-white'
+              }`}
+            >
+              <Sparkles className="h-3 w-3" />
+              {t('slot_wheel_btn')}
+            </button>
+          </div>
 
           <div className="text-center leading-tight">
-            <h1 className="bob-font bob-outline-text text-[13.5px] font-black uppercase text-white">
+            <h1 className="bob-font bob-outline-text text-[13px] font-black uppercase text-white">
               {t('arena_title')}
             </h1>
             <p className="bob-outline-sm text-[9px] font-extrabold text-cyan-100">
@@ -375,21 +378,23 @@ export const SlotBattleTab: React.FC = () => {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleAutoFight();
-            }}
-            className="flex flex-col items-center active:scale-95"
-          >
-            <span className="bob-outline-sm text-[7.5px] font-black uppercase text-white">{t('arena_auto_fight')}</span>
-            <img
-              src={state.autoFight ? '/assets/bob/ui/toggle_on.png' : '/assets/bob/ui/toggle_off.png'}
-              alt=""
-              className="h-[22px] w-[42px] object-contain drop-shadow"
-            />
-          </button>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleAutoFight();
+              }}
+              className="flex flex-col items-center active:scale-95"
+            >
+              <span className="bob-outline-sm text-[7.5px] font-black uppercase text-white">{t('arena_auto_fight')}</span>
+              <img
+                src={state.autoFight ? '/assets/bob/ui/toggle_on.png' : '/assets/bob/ui/toggle_off.png'}
+                alt=""
+                className="h-[22px] w-[42px] object-contain drop-shadow"
+              />
+            </button>
+          </div>
         </div>
 
         {/* HP Bars */}
@@ -426,7 +431,7 @@ export const SlotBattleTab: React.FC = () => {
         </div>
 
         {/* Animated Heroes + VFX Decals (#31) + Enemy */}
-        <div className="pointer-events-none absolute inset-x-2 bottom-1 z-10 flex items-end justify-between">
+        <div className="pointer-events-none absolute inset-x-4 bottom-1 z-10 flex items-end justify-between">
           {/* Left Side: Animated Patrick (if equipped) + Animated 4-state Bob Warrior */}
           <div className="relative flex items-end">
             {hasCompanion && (
@@ -515,9 +520,9 @@ export const SlotBattleTab: React.FC = () => {
       </section>
 
       {/* BOTTOM 54%: REAL Studio PNG Slot Machine Cabinet (#23) + SpriteButton Controls */}
-      <section className="relative mx-auto flex w-full max-w-[468px] flex-[0.54] flex-col items-center justify-between bg-gradient-to-b from-[#0A53A8] via-[#2A1B6E] to-[#08387A] px-2 pb-1.5 pt-1">
-        {/* Ornate PNG Slot Cabinet (#23) */}
-        <div className="relative mx-auto aspect-[820/726] max-h-[68%] w-auto max-w-[356px]">
+      <section className="relative mx-auto flex w-full max-w-[468px] flex-[0.54] flex-col items-center justify-evenly bg-gradient-to-b from-[#0A53A8] via-[#2A1B6E] to-[#08387A] px-2 py-1">
+        {/* Ornate PNG Slot Cabinet (#23) — larger to close empty blue gap above SPIN */}
+        <div className="relative mx-auto aspect-[820/726] max-h-[76%] w-full max-w-[366px]">
           <img
             src="/assets/bob/ult/chrome/slot_cabinet.png"
             alt="Slot Cabinet"
@@ -525,14 +530,14 @@ export const SlotBattleTab: React.FC = () => {
             className="pointer-events-none h-full w-full select-none object-contain drop-shadow-[0_8px_14px_rgba(6,21,51,0.65)]"
           />
 
-          {/* Marquee text overlaid inside top lighted pink banner of #23 */}
-          <div className="pointer-events-none absolute left-[18%] right-[24%] top-[19%] flex h-[11%] items-center justify-center">
+          {/* Marquee text centered inside the pink lighted plaque (clear of top/bottom bulbs) */}
+          <div className="pointer-events-none absolute left-[21%] right-[28%] top-[15.8%] flex h-[11.2%] items-center justify-center">
             <span className="bob-font bob-outline-sm truncate text-[10.5px] font-black uppercase text-[#FFF066]">
               {marquee}
             </span>
           </div>
 
-          {/* 3 Spinning Reel Strips aligned inside the 3 cream windows of #23 */}
+          {/* 3 Spinning Reel Strips aligned pixel-snug inside the 3 cream windows of #23 */}
           {REEL_WINDOWS.map((win, idx) => {
             const sym = reels[idx];
             const isSp = spinning[idx];
@@ -542,7 +547,7 @@ export const SlotBattleTab: React.FC = () => {
             return (
               <div
                 key={idx}
-                style={{ left: win.left, top: '42.4%', width: win.width, height: '26.2%' }}
+                style={{ left: win.left, top: '41.2%', width: win.width, height: '28.6%' }}
                 className="absolute overflow-hidden rounded-lg"
               >
                 {isSp ? (
@@ -553,7 +558,7 @@ export const SlotBattleTab: React.FC = () => {
                   </div>
                 ) : (
                   <div className={`flex h-full w-full flex-col items-center justify-center ${isLand ? 'bob-reel-land' : ''}`}>
-                    <img src={def.icon} alt={t(def.labelKey)} className="h-[74%] w-[86%] object-contain drop-shadow" />
+                    <img src={def.icon} alt={t(def.labelKey)} className="h-[72%] w-[86%] object-contain drop-shadow" />
                     <span className="bob-font text-[6.5px] font-black uppercase leading-none text-[#101E42]">
                       {t(def.labelKey)}
                     </span>
@@ -563,9 +568,9 @@ export const SlotBattleTab: React.FC = () => {
             );
           })}
 
-          {/* Payout ticker inside dark tray below reels */}
-          <div className="pointer-events-none absolute left-[22%] right-[27%] top-[79.5%] flex h-[9%] items-center justify-center">
-            <span className="bob-font truncate text-[8.5px] font-black uppercase text-[#FFE85C]">
+          {/* Payout ticker centered inside dark recessed tray (x: 34%..57.6%) */}
+          <div className="pointer-events-none absolute left-[34%] top-[80.6%] flex h-[8.2%] w-[23.6%] items-center justify-center px-0.5">
+            <span className="bob-font truncate text-[7px] font-black uppercase text-[#FFE85C]">
               {payoutTicker}
             </span>
           </div>

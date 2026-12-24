@@ -61,16 +61,16 @@ export const GearSkillsTab: React.FC = () => {
   return (
     <div
       style={{
-        paddingTop: 'calc(var(--app-safe-top) + 60px)',
-        paddingBottom: 'calc(var(--app-safe-bottom) + 84px)',
+        paddingTop: 'calc(var(--app-safe-top) + 66px)',
+        paddingBottom: 'calc(var(--app-safe-bottom) + 120px)',
       }}
       className="bob-gear-bg relative h-[100dvh] w-full overflow-y-auto px-2.5 no-scrollbar"
     >
       <div className="mx-auto max-w-[468px] space-y-2.5 pt-1">
         {/* Title in Studio Gold Banner (#39) */}
-        <div className="relative mx-auto flex h-[48px] max-w-[330px] items-center justify-center">
+        <div className="relative mx-auto flex h-[54px] max-w-[340px] items-center justify-center px-8">
           <img src="/assets/bob/ult/chrome/banner_gold.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
-          <h2 className="bob-font relative z-10 text-base font-black uppercase tracking-wide text-[#3D1C02]">
+          <h2 className="bob-font relative z-10 text-center text-[15px] font-black uppercase tracking-wide text-[#3D1C02]">
             {t('gear_title')}
           </h2>
         </div>
@@ -130,16 +130,16 @@ export const GearSkillsTab: React.FC = () => {
           ] as const).map((sk) => {
             const cost = getSkillUpgradeCost(sk.lv);
             return (
-              <div key={sk.id} className="relative flex min-h-[164px] flex-col items-center justify-between p-2.5 text-center">
+              <div key={sk.id} className="relative flex min-h-[188px] flex-col items-center justify-between px-4 py-5 text-center">
                 <img src={sk.card} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-fill drop-shadow" />
-                <span className="bob-font relative z-10 text-[9px] font-black uppercase text-[#101E42]">{t(sk.labelKey)}</span>
+                <span className="bob-font relative z-10 text-[8.5px] font-black uppercase leading-tight text-[#101E42]">{t(sk.labelKey)}</span>
                 <div className="relative z-10">{sk.icon}</div>
                 <div className="relative z-10 leading-tight">
-                  <span className="block text-[8.5px] font-black text-slate-700">{t('gear_lvl', { n: sk.lv })}</span>
-                  <span className="bob-font text-[13px] font-black text-[#101E42]">{sk.val}</span>
-                  <span className="block text-[8px] font-extrabold text-amber-700">{cost.toLocaleString()}</span>
+                  <span className="block text-[8px] font-black text-slate-700">{t('gear_lvl', { n: sk.lv })}</span>
+                  <span className="bob-font text-[12px] font-black text-[#101E42]">{sk.val}</span>
+                  <span className="block text-[7.5px] font-extrabold text-amber-700">{cost.toLocaleString()}</span>
                 </div>
-                <SpriteButton variant="green" onClick={() => upgradeSkill(sk.id)} className="z-10 h-8 w-full text-[8.5px] uppercase">
+                <SpriteButton variant="green" onClick={() => upgradeSkill(sk.id)} className="z-10 h-7 w-full text-[8px] uppercase">
                   {t('gear_upgrade')}
                 </SpriteButton>
               </div>
@@ -198,91 +198,95 @@ export const GearSkillsTab: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative flex aspect-[760/854] w-full max-w-[346px] flex-col items-center justify-between px-8 pb-8 pt-6 text-center"
+            className="relative aspect-[760/854] w-full max-w-[346px]"
           >
             <img src="/assets/bob/ult/chrome/modal_frame.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
             <button
               type="button"
               onClick={() => setSelectedItem(null)}
-              className="absolute right-1 top-3 z-20 h-9 w-9 active:scale-90"
+              className="absolute right-0.5 top-2 z-30 h-9 w-9 active:scale-90"
             >
               <img src="/assets/bob/ui/icon_close.png" alt="Close" className="h-full w-full object-contain" />
             </button>
 
-            <h3 className="bob-font relative z-10 text-xs font-black uppercase text-[#3D1C02]">
-              {t(selDef.nameKey)} {selectedItem.upgradeLevel > 0 ? `+${selectedItem.upgradeLevel}` : ''}
-            </h3>
-
-            <div className="relative z-10 flex h-28 w-28 items-center justify-center">
-              <img src={selStyle.frameImg} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
-              <img src={selDef.icon} alt="" className="relative z-10 h-20 w-20 object-contain drop-shadow" />
+            <div className="absolute inset-x-[18%] top-[4.5%] flex h-[11.5%] items-center justify-center">
+              <h3 className="bob-font truncate text-xs font-black uppercase text-[#3D1C02]">
+                {t(selDef.nameKey)} {selectedItem.upgradeLevel > 0 ? `+${selectedItem.upgradeLevel}` : ''}
+              </h3>
             </div>
 
-            <div className="relative z-10">
-              <span className={`inline-block rounded-full border border-[#101E42] px-2.5 py-0.5 text-[9.5px] font-black uppercase ${selStyle.badge}`}>
-                {t(selStyle.labelKey)}
-              </span>
-              <p className="mt-1 text-xs font-extrabold text-amber-200">
-                {t('stat_atk', { n: Math.round(selDef.baseAtk * (1 + selectedItem.upgradeLevel * 0.16)) })} ·{' '}
-                {t('stat_hp', { n: Math.round(selDef.baseHp * (1 + selectedItem.upgradeLevel * 0.16)) })} ·{' '}
-                {t('stat_crit', { n: selDef.baseCrit })}
-              </p>
-            </div>
+            <div className="absolute inset-x-[14%] bottom-[9.5%] top-[20%] flex flex-col items-center justify-between py-2 text-center">
+              <div className="relative flex h-24 w-24 items-center justify-center">
+                <img src={selStyle.frameImg} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
+                <img src={selDef.icon} alt="" className="relative z-10 h-16 w-16 object-contain drop-shadow" />
+              </div>
 
-            <div className="relative z-10 grid w-full grid-cols-2 gap-2">
-              {isSelEquipped ? (
+              <div>
+                <span className={`inline-block rounded-full border border-[#101E42] px-2.5 py-0.5 text-[9.5px] font-black uppercase ${selStyle.badge}`}>
+                  {t(selStyle.labelKey)}
+                </span>
+                <p className="mt-1 text-[11px] font-extrabold text-amber-200">
+                  {t('stat_atk', { n: Math.round(selDef.baseAtk * (1 + selectedItem.upgradeLevel * 0.16)) })} ·{' '}
+                  {t('stat_hp', { n: Math.round(selDef.baseHp * (1 + selectedItem.upgradeLevel * 0.16)) })} ·{' '}
+                  {t('stat_crit', { n: selDef.baseCrit })}
+                </p>
+              </div>
+
+              <div className="grid w-full max-w-[92%] grid-cols-2 gap-2">
+                {isSelEquipped ? (
+                  <SpriteButton
+                    variant="red"
+                    onClick={() => {
+                      unequipSlot(selDef.slot);
+                      setSelectedItem(null);
+                    }}
+                    className="h-10 w-full text-[10px] uppercase"
+                  >
+                    {t('gear_unequip')}
+                  </SpriteButton>
+                ) : (
+                  <SpriteButton
+                    variant="blue"
+                    onClick={() => {
+                      equipItem(selectedItem.uid);
+                      setSelectedItem(null);
+                    }}
+                    className="h-10 w-full text-[10px] uppercase"
+                  >
+                    {t('gear_equip')}
+                  </SpriteButton>
+                )}
+
+                <SpriteButton
+                  variant="green"
+                  onClick={() => {
+                    const ok = upgradeItem(selectedItem.uid);
+                    if (ok) {
+                      setSelectedItem((cur) => (cur ? { ...cur, upgradeLevel: cur.upgradeLevel + 1 } : null));
+                    }
+                  }}
+                  className="h-10 w-full text-[9px] uppercase"
+                >
+                  <span>{t('gear_upgrade')}</span>
+                  <span className="text-[8px]">
+                    {getItemUpgradeCost(selDef.rarity, selectedItem.upgradeLevel).toLocaleString()}
+                  </span>
+                </SpriteButton>
+              </div>
+
+              {EQUIP_SLOTS.includes(selDef.slot) && (
                 <SpriteButton
                   variant="red"
                   onClick={() => {
-                    unequipSlot(selDef.slot);
+                    sellItem(selectedItem.uid);
                     setSelectedItem(null);
                   }}
-                  className="h-11 w-full text-[11px] uppercase"
+                  className="h-8 w-[92%] text-[9.5px] uppercase"
                 >
-                  {t('gear_unequip')}
-                </SpriteButton>
-              ) : (
-                <SpriteButton
-                  variant="blue"
-                  onClick={() => {
-                    equipItem(selectedItem.uid);
-                    setSelectedItem(null);
-                  }}
-                  className="h-11 w-full text-[11px] uppercase"
-                >
-                  {t('gear_equip')}
+                  {t('gear_sell', { amt: Math.round(selDef.sellCoins * (1 + selectedItem.upgradeLevel * 0.4)).toLocaleString() })}
                 </SpriteButton>
               )}
-
-              <SpriteButton
-                variant="green"
-                onClick={() => {
-                  const ok = upgradeItem(selectedItem.uid);
-                  if (ok) {
-                    setSelectedItem((cur) => (cur ? { ...cur, upgradeLevel: cur.upgradeLevel + 1 } : null));
-                  }
-                }}
-                className="h-11 w-full text-[9.5px] uppercase"
-              >
-                <span>{t('gear_upgrade')}</span>
-                <span className="text-[8.5px]">
-                  {getItemUpgradeCost(selDef.rarity, selectedItem.upgradeLevel).toLocaleString()}
-                </span>
-              </SpriteButton>
             </div>
-
-            {EQUIP_SLOTS.includes(selDef.slot) && (
-              <SpriteButton
-                variant="red"
-                onClick={() => {
-                  sellItem(selectedItem.uid);
-                  setSelectedItem(null);
-                }}
-                className="z-10 h-9 w-full text-[10px] uppercase"
-              >
-                {t('gear_sell', { amt: Math.round(selDef.sellCoins * (1 + selectedItem.upgradeLevel * 0.4)).toLocaleString() })}
-              </SpriteButton>
-            )}
           </div>
         </div>
       )}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ShieldAlert, Star, Zap } from 'lucide-react';
 import { SpriteButton } from './SpriteButton';
 import { useBobGame } from '../context/BobGameContext';
@@ -9,9 +9,12 @@ interface CampaignMapTabProps {
   onNavigate: (tab: TabId) => void;
 }
 
+const MAP_HEIGHT = 1880;
+
 export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) => {
   const { state, stats, selectStage, t } = useBobGame();
   const [focusedStage, setFocusedStage] = useState(state.currentStage);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const totalStars = useMemo(
     () => Object.values(state.stageStars).reduce((a, b) => a + b, 0),
@@ -21,6 +24,16 @@ export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) =>
   const stageDef = getStageDef(focusedStage);
   const unlocked = focusedStage <= state.maxUnlockedStage;
   const lowPower = stats.power < stageDef.powerReq;
+
+  // Auto-scroll straight to currentStage on mount so players start at Stage 1 (not Stage 25!)
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const cur = getStageDef(state.currentStage);
+    const nodeY = (cur.mapY / 100) * MAP_HEIGHT;
+    const targetTop = Math.max(0, nodeY - el.clientHeight * 0.56);
+    el.scrollTo({ top: targetTop, behavior: 'auto' });
+  }, [state.currentStage]);
 
   const pathD = useMemo(() => {
     let d = `M ${STAGES_25[0].mapX} ${STAGES_25[0].mapY}`;
@@ -35,16 +48,19 @@ export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) =>
 
   return (
     <div
+      ref={scrollRef}
       style={{
-        paddingTop: 'calc(var(--app-safe-top) + 60px)',
-        paddingBottom: 'calc(var(--app-safe-bottom) + 158px)',
+        paddingBottom: 'calc(var(--app-safe-bottom) + 170px)',
       }}
-      className="h-[100dvh] w-full overflow-y-auto bg-[#0D7CE0] no-scrollbar"
+      className="relative h-[100dvh] w-full overflow-y-auto bg-[#0D7CE0] no-scrollbar"
     >
-      {/* Studio Gold Title Banner (#39) */}
-      <div className="sticky top-1 z-20 mx-auto mb-1 flex max-w-[360px] flex-col items-center gap-0.5 px-3">
-        <div className="relative flex h-[44px] w-full items-center justify-center">
-          <img src="/assets/bob/ult/chrome/banner_gold.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
+      {/* Floating Gold Title Banner cleanly below TopHudBar — zero horizontal seam above map */}
+      <div
+        style={{ top: 'calc(var(--app-safe-top) + 68px)' }}
+        className="pointer-events-none fixed inset-x-0 z-20 mx-auto flex max-w-[360px] flex-col items-center gap-0.5 px-3"
+      >
+        <div className="relative flex h-[44px] w-full items-center justify-center px-7">
+          <img src="/assets/bob/ult/chrome/banner_gold.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill drop-shadow" />
           <span className="bob-font relative z-10 text-xs font-black uppercase text-[#3D1C02]">
             {t('map_title', { cur: state.currentStage })}
           </span>
@@ -55,8 +71,11 @@ export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) =>
         </div>
       </div>
 
-      {/* Winding Vertical Map with Real Studio PNG Map Nodes (#40) */}
-      <div className="relative mx-auto h-[1320px] w-full max-w-[468px]">
+      {/* Full-bleed Tall Winding Map (1880px so zero nodes overlap!) */}
+      <div
+        style={{ height: `${MAP_HEIGHT}px` }}
+        className="relative mx-auto w-full max-w-[468px]"
+      >
         <img src="/assets/bob/bg/campaign_map.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
 
         {/* Wooden Landmark Signs */}
@@ -71,8 +90,8 @@ export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) =>
         </div>
 
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
-          <path d={pathD} fill="none" stroke="#101E42" strokeWidth="2.4" strokeDasharray="2 2.5" strokeLinecap="round" />
-          <path d={pathD} fill="none" stroke="#FFE654" strokeWidth="1.25" strokeDasharray="2 2.5" strokeLinecap="round" />
+          <path d={pathD} fill="none" stroke="#101E42" strokeWidth="2.2" strokeDasharray="1.8 2.2" strokeLinecap="round" />
+          <path d={pathD} fill="none" stroke="#FFE654" strokeWidth="1.15" strokeDasharray="1.8 2.2" strokeLinecap="round" />
         </svg>
 
         {STAGES_25.map((s) => {
@@ -89,7 +108,7 @@ export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) =>
           else if (isChestMilestone && isOpen) nodeImg = '/assets/bob/ult/nodes/node_chest.png';
           else if (isOpen) nodeImg = '/assets/bob/ult/nodes/node_open.png';
 
-          const sizeCls = s.id === 25 ? 'h-[76px] w-[76px]' : s.isBoss ? 'h-[66px] w-[66px]' : isActive ? 'h-[60px] w-[60px]' : 'h-[52px] w-[52px]';
+          const sizeCls = s.id === 25 ? 'h-[72px] w-[72px]' : s.isBoss ? 'h-[60px] w-[60px]' : isActive ? 'h-[56px] w-[56px]' : 'h-[48px] w-[48px]';
 
           return (
             <button
@@ -132,9 +151,9 @@ export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) =>
         })}
       </div>
 
-      {/* Bottom Fight Action Bar using SpriteButton wide_gold */}
+      {/* Bottom Fight Action Bar safely above BottomNavBar */}
       <div
-        style={{ bottom: 'calc(var(--app-safe-bottom) + 84px)' }}
+        style={{ bottom: 'calc(var(--app-safe-bottom) + 88px)' }}
         className="fixed inset-x-0 z-30 mx-auto flex max-w-[460px] items-center justify-between gap-2 px-2.5"
       >
         <div
@@ -158,7 +177,7 @@ export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) =>
             selectStage(focusedStage);
             onNavigate('slot');
           }}
-          className="h-[58px] flex-1"
+          className="h-[56px] flex-1"
         >
           <span className="flex items-center gap-1 text-lg font-black uppercase">
             <Zap className="h-4 w-4 fill-current" />

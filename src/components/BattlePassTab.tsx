@@ -46,35 +46,35 @@ export const BattlePassTab: React.FC = () => {
   return (
     <div
       style={{
-        paddingTop: 'calc(var(--app-safe-top) + 60px)',
-        paddingBottom: 'calc(var(--app-safe-bottom) + 84px)',
+        paddingTop: 'calc(var(--app-safe-top) + 66px)',
+        paddingBottom: 'calc(var(--app-safe-bottom) + 116px)',
       }}
       className="relative h-[100dvh] w-full overflow-y-auto bg-gradient-to-b from-[#0E74D0] via-[#1399D6] to-[#0A3472] no-scrollbar"
     >
       <div className="bob-bunting pointer-events-none h-5 w-full opacity-95" />
 
       <div className="mx-auto max-w-[468px] space-y-2.5 px-2.5 pt-1">
-        {/* Title in Studio Gold Banner (#39) */}
-        <div className="relative mx-auto flex h-[54px] max-w-[360px] flex-col items-center justify-center leading-tight">
+        {/* Title in Studio Gold Banner (#39) — generous safe padding so text clears gold rim */}
+        <div className="relative mx-auto flex h-[60px] max-w-[366px] flex-col items-center justify-center px-8 py-2.5 leading-tight">
           <img src="/assets/bob/ult/chrome/banner_gold.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
-          <p className="relative z-10 text-[9px] font-black uppercase text-[#7C2D12]">{t('pass_title')}</p>
-          <h2 className="bob-font relative z-10 text-[15px] font-black uppercase text-[#3D1C02]">
+          <p className="relative z-10 text-[8.5px] font-black uppercase text-[#7C2D12]">{t('pass_title')}</p>
+          <h2 className="bob-font relative z-10 text-[13.5px] font-black uppercase text-[#3D1C02]">
             {t('pass_subtitle')}
           </h2>
         </div>
 
         {/* Gold VIP Pass Card + XP Bar */}
-        <div className="bob-panel grid grid-cols-[142px_1fr] items-center gap-2.5 bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#1E3A8A] p-2.5">
+        <div className="bob-panel grid grid-cols-[148px_1fr] items-center gap-2.5 bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#1E3A8A] p-2.5">
           {state.goldPassUnlocked ? (
             <div className="flex flex-col items-center rounded-2xl border-[3px] border-[#101E42] bg-gradient-to-b from-[#FEF08A] to-[#F59E0B] p-2 text-center text-[#3D1C02]">
               <Crown className="h-6 w-6 fill-amber-100" />
               <span className="text-[9.5px] font-black uppercase">{t('pass_vip_active')}</span>
             </div>
           ) : (
-            <SpriteButton variant="gold" onClick={unlockGoldPass} className="h-[58px] w-full">
-              <Crown className="h-4 w-4" />
-              <span className="text-[9.5px] font-black uppercase">{t('pass_unlock_gold')}</span>
-              <span className="text-[8px] font-extrabold">({t('pass_vip_price', { n: 250 })})</span>
+            <SpriteButton variant="gold" onClick={unlockGoldPass} className="h-[64px] w-full py-1.5">
+              <Crown className="h-3.5 w-3.5" />
+              <span className="text-[9px] font-black uppercase leading-tight">{t('pass_unlock_gold')}</span>
+              <span className="text-[7.5px] font-extrabold leading-tight">({t('pass_vip_price', { n: 250 })})</span>
             </SpriteButton>
           )}
 
@@ -100,7 +100,7 @@ export const BattlePassTab: React.FC = () => {
         {/* Sticky Track Labels + 25-Tier Horizontal Dual Track using Studio card_blue/card_gold (#39) */}
         <div className="bob-panel flex overflow-hidden bg-[#0A4E99]/92">
           <div className="flex w-[64px] shrink-0 flex-col justify-between border-r-[3px] border-[#101E42] bg-gradient-to-b from-[#0284C7] via-[#0B3C82] to-[#B45309] py-2 text-center">
-            <div className="flex h-[116px] flex-col items-center justify-center rounded-r-xl border-y-2 border-r-2 border-[#101E42] bg-gradient-to-b from-[#7DD3FC] to-[#0284C7] px-1">
+            <div className="flex h-[138px] flex-col items-center justify-center rounded-r-xl border-y-2 border-r-2 border-[#101E42] bg-gradient-to-b from-[#7DD3FC] to-[#0284C7] px-1">
               <span className="bob-font bob-outline-sm text-[8.5px] font-black uppercase leading-tight text-white">
                 {t('pass_free_track')}
               </span>
@@ -108,7 +108,7 @@ export const BattlePassTab: React.FC = () => {
             <div className="flex h-8 items-center justify-center bg-[#091F46]/90">
               <span className="text-[7.5px] font-black uppercase text-cyan-100">{t('pass_lvl_marks')}</span>
             </div>
-            <div className="flex h-[120px] flex-col items-center justify-center gap-0.5 rounded-r-xl border-y-2 border-r-2 border-[#101E42] bg-gradient-to-b from-[#FEF08A] to-[#D97706] px-1">
+            <div className="flex h-[142px] flex-col items-center justify-center gap-0.5 rounded-r-xl border-y-2 border-r-2 border-[#101E42] bg-gradient-to-b from-[#FEF08A] to-[#D97706] px-1">
               <Crown className="h-4 w-4 text-[#3D1C02]" />
               <span className="bob-font text-[8px] font-black uppercase leading-tight text-[#3D1C02]">
                 {t('pass_gold_track')}
@@ -126,11 +126,11 @@ export const BattlePassTab: React.FC = () => {
               const isTier25 = row.tier === 25;
 
               return (
-                <div key={row.tier} className={`flex shrink-0 flex-col items-center gap-1.5 ${isTier25 ? 'w-[100px]' : 'w-[86px]'}`}>
-                  {/* FREE TRACK — Real PNG card_blue.png (#39) */}
-                  <div className={`relative flex h-[116px] w-full flex-col items-center justify-between p-2 text-center ${canClaimFree ? 'drop-shadow-[0_0_8px_rgba(74,222,128,0.8)]' : ''}`}>
+                <div key={row.tier} className={`flex shrink-0 flex-col items-center gap-1.5 ${isTier25 ? 'w-[106px]' : 'w-[96px]'}`}>
+                  {/* FREE TRACK — Real PNG card_blue.png with safe inner padding */}
+                  <div className={`relative flex h-[138px] w-full flex-col items-center justify-between px-3.5 py-4 text-center ${canClaimFree ? 'drop-shadow-[0_0_8px_rgba(74,222,128,0.8)]' : ''}`}>
                     <img src="/assets/bob/ult/chrome/card_blue.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
-                    <span className="relative z-10 text-[8px] font-black text-[#0E3675]">{t('pass_tier', { n: row.tier })}</span>
+                    <span className="relative z-10 text-[7.5px] font-black text-[#0E3675]">{t('pass_tier', { n: row.tier })}</span>
                     <div className="relative z-10">{renderRewardPreview(row.free)}</div>
                     <div className="relative z-10 w-full">
                       {freeClaimed ? (
@@ -138,11 +138,11 @@ export const BattlePassTab: React.FC = () => {
                           <Check className="h-2.5 w-2.5" /> {t('pass_claimed')}
                         </span>
                       ) : canClaimFree ? (
-                        <SpriteButton variant="green" onClick={() => claimPassReward(row.tier, 'free')} className="h-6 w-full text-[7.5px] uppercase">
+                        <SpriteButton variant="green" onClick={() => claimPassReward(row.tier, 'free')} className="h-6 w-full text-[7px] uppercase">
                           {t('pass_claim')}
                         </SpriteButton>
                       ) : (
-                        <span className="block w-full rounded-lg bg-slate-600/70 py-0.5 text-[7px] font-black text-white">
+                        <span className="block w-full rounded-lg bg-slate-600/70 py-0.5 text-[6.5px] font-black text-white">
                           {t('pass_locked')}
                         </span>
                       )}
@@ -162,17 +162,17 @@ export const BattlePassTab: React.FC = () => {
                     {row.tier}
                   </div>
 
-                  {/* GOLD TRACK — Real PNG card_gold.png (#39) */}
-                  <div className={`relative flex h-[120px] w-full flex-col items-center justify-between p-2 text-center ${canClaimGold || isTier25 ? 'drop-shadow-[0_0_10px_rgba(250,204,21,0.85)]' : ''}`}>
+                  {/* GOLD TRACK — Real PNG card_gold.png with safe inner padding */}
+                  <div className={`relative flex h-[142px] w-full flex-col items-center justify-between px-3.5 py-4 text-center ${canClaimGold || isTier25 ? 'drop-shadow-[0_0_10px_rgba(250,204,21,0.85)]' : ''}`}>
                     <img
                       src={row.gold.itemId && !isTier25 ? '/assets/bob/ult/chrome/card_purple.png' : '/assets/bob/ult/chrome/card_gold.png'}
                       alt=""
                       className="pointer-events-none absolute inset-0 h-full w-full object-fill"
                     />
                     {!state.goldPassUnlocked && (
-                      <Lock className="absolute right-1.5 top-1.5 z-20 h-3 w-3 text-[#78350F]" />
+                      <Lock className="absolute right-3.5 top-3.5 z-20 h-3 w-3 text-[#78350F]" />
                     )}
-                    <span className="relative z-10 text-[7.5px] font-black text-[#78350F]">
+                    <span className="relative z-10 text-[7px] font-black text-[#78350F]">
                       {isTier25 ? t('pass_max_reward') : t('pass_vip')}
                     </span>
                     <div className="relative z-10">{renderRewardPreview(row.gold)}</div>
@@ -182,11 +182,11 @@ export const BattlePassTab: React.FC = () => {
                           <Check className="h-2.5 w-2.5" /> {t('pass_claimed')}
                         </span>
                       ) : canClaimGold ? (
-                        <SpriteButton variant="green" onClick={() => claimPassReward(row.tier, 'gold')} className="h-6 w-full text-[7.5px] uppercase">
+                        <SpriteButton variant="green" onClick={() => claimPassReward(row.tier, 'gold')} className="h-6 w-full text-[7px] uppercase">
                           {t('pass_claim')}
                         </SpriteButton>
                       ) : (
-                        <span className="block w-full rounded-lg bg-[#78350F]/65 py-0.5 text-[7px] font-black text-amber-100">
+                        <span className="block w-full rounded-lg bg-[#78350F]/65 py-0.5 text-[6.5px] font-black text-amber-100">
                           {t('pass_locked')}
                         </span>
                       )}

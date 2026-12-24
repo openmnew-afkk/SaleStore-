@@ -28,19 +28,19 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({ activeTab, onChangeT
 
   return (
     <footer
-      style={{ paddingBottom: 'max(2px, var(--app-safe-bottom))' }}
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[468px] px-1"
+      style={{ paddingBottom: 'var(--app-safe-bottom)' }}
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[468px] bg-[#07264A]"
     >
-      {/* Real studio PNG Bottom Navigation Dock (#45) with raised golden center Slot well */}
-      <div className="relative h-[80px] w-full">
+      {/* Full-width Studio PNG Bottom Nav Dock (#45) with zero transparent gap below */}
+      <div className="relative h-[82px] w-full">
         <img
           src="/assets/bob/ult/chrome/bottom_nav.png"
           alt=""
           draggable={false}
-          className="pointer-events-none h-full w-full object-fill drop-shadow-[0_-4px_12px_rgba(6,21,51,0.55)]"
+          className="pointer-events-none h-full w-full object-fill"
         />
 
-        <nav className="absolute inset-0 grid grid-cols-5 items-end pb-[10px]">
+        <nav className="absolute inset-0 grid grid-cols-5 items-stretch">
           {NAV_ITEMS.map((item) => {
             const active = item.id === activeTab;
             const isCenter = item.id === 'slot';
@@ -54,17 +54,15 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({ activeTab, onChangeT
                   soundFx.play('click');
                   onChangeTab(item.id);
                 }}
-                className={`relative flex flex-col items-center justify-end transition-transform active:scale-90 ${
-                  isCenter ? 'pb-1.5' : ''
-                }`}
+                className="relative flex flex-col items-center justify-end pb-[10px] transition-transform active:scale-90"
               >
                 {item.id === 'pass' && (
-                  <span className="absolute -top-3 z-20 rounded-full border-[1.5px] border-[#101E42] bg-gradient-to-b from-[#FDE047] to-[#EA580C] px-1.5 py-[1px] text-[7px] font-black leading-none text-white shadow">
+                  <span className="pointer-events-none absolute left-1/2 top-[6px] z-20 -translate-x-1/2 rounded-full border-[1.5px] border-[#101E42] bg-gradient-to-b from-[#FDE047] to-[#EA580C] px-1.5 py-[1px] text-[7px] font-black leading-none text-white shadow">
                     {passLevel}/25
                   </span>
                 )}
                 {alert && (
-                  <span className="absolute right-[14%] top-[-2px] z-20 flex h-4 w-4 animate-bounce items-center justify-center rounded-full border-[1.5px] border-white bg-[#EF4444] text-[9px] font-black leading-none text-white shadow">
+                  <span className="pointer-events-none absolute right-[13%] top-[14%] z-20 flex h-[15px] w-[15px] animate-bounce items-center justify-center rounded-full border-[1.5px] border-white bg-[#EF4444] text-[9px] font-black leading-none text-white shadow">
                     !
                   </span>
                 )}
@@ -74,15 +72,15 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({ activeTab, onChangeT
                   className={`object-contain drop-shadow-[0_3px_4px_rgba(16,30,66,0.65)] transition-all ${
                     isCenter
                       ? active
-                        ? 'h-[46px] w-[46px] -translate-y-1.5 scale-110 brightness-110'
-                        : 'h-[40px] w-[40px] -translate-y-1'
+                        ? 'mb-1 h-[48px] w-[48px] -translate-y-1 scale-105 brightness-110'
+                        : 'mb-1.5 h-[44px] w-[44px] -translate-y-0.5'
                       : active
-                      ? 'h-[42px] w-[42px] -translate-y-1.5 scale-105 brightness-110 drop-shadow-[0_0_10px_rgba(255,235,100,0.9)]'
-                      : 'h-[32px] w-[32px] opacity-90'
+                      ? 'mb-0.5 h-[38px] w-[38px] -translate-y-1 brightness-110 drop-shadow-[0_0_8px_rgba(255,235,100,0.85)]'
+                      : 'mb-0.5 h-[32px] w-[32px] opacity-90'
                   }`}
                 />
                 <span
-                  className={`bob-font bob-outline-sm text-[9.5px] font-black uppercase leading-none ${
+                  className={`bob-font bob-outline-sm text-[9px] font-black uppercase leading-none ${
                     active ? 'text-[#FFF066]' : 'text-[#E0F2FE]'
                   }`}
                 >
