@@ -9,7 +9,7 @@ interface CampaignMapTabProps {
   onNavigate: (tab: TabId) => void;
 }
 
-const MAP_HEIGHT = 1880;
+const MAP_HEIGHT = 2460;
 
 export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) => {
   const { state, stats, selectStage, t } = useBobGame();
@@ -49,9 +49,6 @@ export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) =>
   return (
     <div
       ref={scrollRef}
-      style={{
-        paddingBottom: 'calc(var(--app-safe-bottom) + 170px)',
-      }}
       className="relative h-[100dvh] w-full overflow-y-auto bg-[#0D7CE0] no-scrollbar"
     >
       {/* Floating Gold Title Banner cleanly below TopHudBar — zero horizontal seam above map */}
@@ -71,7 +68,8 @@ export const CampaignMapTab: React.FC<CampaignMapTabProps> = ({ onNavigate }) =>
         </div>
       </div>
 
-      {/* Full-bleed Tall Winding Map (1880px so zero nodes overlap!) */}
+      {/* Auto-scroll straight to bottom when currentStage=1 */}
+      {/* Full-bleed Tall Winding Map (2460px — ~96px per stage, ZERO overlaps!) */}
       <div
         style={{ height: `${MAP_HEIGHT}px` }}
         className="relative mx-auto w-full max-w-[468px]"

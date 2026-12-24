@@ -147,13 +147,13 @@ function arenaForStage(id: number): string {
   return '/assets/bob/ult/bg/arena_ship.jpg';
 }
 
-const MAP_PATH_X = [50, 68, 76, 62, 74, 42, 24, 34, 52, 72, 58, 36, 22, 36, 24, 48, 66, 76, 58, 74, 50, 32, 42, 62, 50];
+const MAP_PATH_X = [50, 74, 52, 26, 56, 78, 50, 22, 46, 76, 54, 24, 50, 78, 52, 24, 48, 76, 52, 24, 50, 76, 48, 22, 50];
 
 export const STAGES_25: StageDef[] = Array.from({ length: 25 }, (_, i) => {
   const id = i + 1;
   const isBoss = id % 5 === 0;
   const boss = BOSS_META[id];
-  const yPct = Math.round(92 - (i / 24) * 80);
+  const yPct = Math.round((89 - (i / 24) * 79) * 10) / 10;
   return {
     id,
     nameKey: 'stage_prefix',

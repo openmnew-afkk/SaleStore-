@@ -326,9 +326,9 @@ export const SlotBattleTab: React.FC = () => {
 
   // Exact measured coordinates of the 3 cream windows inside slot_cabinet.png (820x726)
   const REEL_WINDOWS = [
-    { left: '14.2%', width: '16.4%' },
-    { left: '37.5%', width: '16.8%' },
-    { left: '61.3%', width: '16.4%' },
+    { left: '14.8%', width: '15.6%' },
+    { left: '38.1%', width: '15.8%' },
+    { left: '61.7%', width: '15.6%' },
   ];
 
   return (
