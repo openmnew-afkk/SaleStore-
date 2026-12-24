@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Skull, Sparkles } from 'lucide-react';
 import { ArenaVfxCanvas, type ArenaVfxHandle } from './ArenaVfxCanvas';
-import { PaperDollBob } from './PaperDollBob';
+import { SpriteButton } from './SpriteButton';
 import { useBobGame } from '../context/BobGameContext';
 import { getStageDef, SLOT_SYMBOL_LIST, SLOT_SYMBOLS } from '../data/bobData';
 import { soundFx } from '../game/soundFx';
 import { hapticImpact } from '../lib/telegram';
-import type { BetStep, SlotSymbol } from '../types/bobGame';
+import type { BetStep, HeroAnimState, SlotSymbol } from '../types/bobGame';
 
 interface FloatingTxt {
   id: number;
@@ -16,6 +16,20 @@ interface FloatingTxt {
 }
 
 const BET_STEPS: BetStep[] = [1, 2, 5];
+
+const BOB_SPRITE: Record<HeroAnimState, string> = {
+  idle: '/assets/bob/ult/heroes/bob_idle.png',
+  jump: '/assets/bob/ult/heroes/bob_jump.png',
+  shoot: '/assets/bob/ult/heroes/bob_shoot.png',
+  victory: '/assets/bob/ult/heroes/bob_victory.png',
+};
+
+const PATRICK_SPRITE: Record<HeroAnimState, string> = {
+  idle: '/assets/bob/ult/heroes/patrick_idle.png',
+  jump: '/assets/bob/ult/heroes/patrick_jump.png',
+  shoot: '/assets/bob/ult/heroes/patrick_shoot.png',
+  victory: '/assets/bob/ult/heroes/patrick_victory.png',
+};
 
 export const SlotBattleTab: React.FC = () => {
   const {
@@ -36,21 +50,25 @@ export const SlotBattleTab: React.FC = () => {
   } = useBobGame();
 
   const stage = useMemo(() => getStageDef(state.currentStage), [state.currentStage]);
+  const hasCompanion = Boolean(state.equipped.companion);
+
   const [bobHp, setBobHp] = useState(stats.maxHp);
   const [enemyHp, setEnemyHp] = useState(stage.enemyHp);
-  const [bobAttacking, setBobAttacking] = useState(false);
-  const [bobRecoiling, setBobRecoiling] = useState(false);
+  const [bobAnim, setBobAnim] = useState<HeroAnimState>('idle');
+  const [patAnim, setPatAnim] = useState<HeroAnimState>('idle');
   const [enemyAttacking, setEnemyAttacking] = useState(false);
   const [bobHit, setBobHit] = useState(false);
   const [enemyHit, setEnemyHit] = useState(false);
   const [bobShielded, setBobShielded] = useState(false);
   const [shakeArena, setShakeArena] = useState(false);
+  const [showMuzzle, setShowMuzzle] = useState(false);
+  const [showImpact, setShowImpact] = useState<'none' | 'normal' | 'crit'>('none');
+  const [showCoinBurst, setShowCoinBurst] = useState(false);
   const [floats, setFloats] = useState<FloatingTxt[]>([]);
 
   const [reels, setReels] = useState<[SlotSymbol, SlotSymbol, SlotSymbol]>(['patrick', 'patrick', 'patrick']);
   const [spinning, setSpinning] = useState<[boolean, boolean, boolean]>([false, false, false]);
   const [landed, setLanded] = useState<[boolean, boolean, boolean]>([false, false, false]);
-  const [leverPulled, setLeverPulled] = useState(false);
   const [busySpin, setBusySpin] = useState(false);
   const [marquee, setMarquee] = useState(() => t('slot_marquee_idle'));
   const [payoutTicker, setPayoutTicker] = useState(() => t('arena_tap_hint'));
@@ -76,12 +94,21 @@ export const SlotBattleTab: React.FC = () => {
     };
   }, []);
 
-  // Reset stage HP when currentStage or retry trigger changes
+  // Reset stage HP & show entrance jump when stage changes or retry triggered
   useEffect(() => {
     outcomeLockRef.current = false;
     setEnemyHp(stage.enemyHp);
     setBobHp(stats.maxHp);
     setBobShielded(false);
+    setBobAnim('jump');
+    setPatAnim('jump');
+    const tm = window.setTimeout(() => {
+      if (mountedRef.current && !outcomeLockRef.current) {
+        setBobAnim('idle');
+        setPatAnim('idle');
+      }
+    }, 480);
+    return () => window.clearTimeout(tm);
   }, [battleResetSeq, stage.enemyHp, stage.id, stats.maxHp]);
 
   const spawnFloat = useCallback((side: FloatingTxt['side'], text: string, color: string) => {
@@ -94,38 +121,50 @@ export const SlotBattleTab: React.FC = () => {
 
   const dealDamageToEnemy = useCallback((rawDmg: number, isCrit: boolean, heavy = false) => {
     if (outcomeLockRef.current || rawDmg <= 0) return;
-    setBobAttacking(true);
-    setBobRecoiling(true);
+    setBobAnim('shoot');
+    if (hasCompanion) setPatAnim('shoot');
+    setShowMuzzle(true);
+    setShowImpact(isCrit || heavy ? 'crit' : 'normal');
     setEnemyHit(true);
     if (isCrit || heavy) setShakeArena(true);
     vfxRef.current?.fireBobBurst(isCrit, heavy);
-    if (heavy) vfxRef.current?.spawnCritShockwave(72, 66);
+    if (heavy) vfxRef.current?.spawnCritShockwave(73, 66);
     soundFx.play('cannon_hit');
     hapticImpact(isCrit || heavy ? 'medium' : 'light', true);
     spawnFloat('right', isCrit ? `${t('arena_crit')} -${rawDmg.toLocaleString()}` : `-${rawDmg.toLocaleString()}`, isCrit ? '#FDE047' : '#FFFFFF');
 
     window.setTimeout(() => {
       if (!mountedRef.current) return;
-      setBobAttacking(false);
-      setBobRecoiling(false);
+      setShowMuzzle(false);
+      setShowImpact('none');
       setEnemyHit(false);
       setShakeArena(false);
-    }, 240);
+      if (!outcomeLockRef.current) {
+        setBobAnim('idle');
+        setPatAnim('idle');
+      }
+    }, 280);
 
     setEnemyHp((prev) => {
       const next = Math.max(0, prev - rawDmg);
       if (next <= 0 && !outcomeLockRef.current) {
         outcomeLockRef.current = true;
-        vfxRef.current?.spawnCoinRain(22);
+        setBobAnim('victory');
+        setPatAnim('victory');
+        setShowCoinBurst(true);
+        vfxRef.current?.spawnCoinRain(24);
         window.setTimeout(() => {
-          if (mountedRef.current) triggerStageClear(stage.id);
-        }, 420);
+          if (mountedRef.current) {
+            setShowCoinBurst(false);
+            triggerStageClear(stage.id);
+          }
+        }, 620);
       }
       return next;
     });
-  }, [spawnFloat, stage.id, t, triggerStageClear]);
+  }, [hasCompanion, spawnFloat, stage.id, t, triggerStageClear]);
 
-  // Interactive Tap-to-Shoot on enemy/arena (220ms cooldown)
+  // Interactive Tap-to-Shoot
   const handleArenaTap = useCallback(() => {
     if (outcomeLockRef.current || eventModal.type !== 'none') return;
     const now = Date.now();
@@ -137,7 +176,7 @@ export const SlotBattleTab: React.FC = () => {
     dealDamageToEnemy(dmg, isCrit, false);
   }, [dealDamageToEnemy, eventModal.type, stats.atk, stats.crit]);
 
-  // Enemy Real Attack Loop (Boss hits faster & harder; NO immortality!)
+  // Real Enemy Attack Loop (no immortality!)
   useEffect(() => {
     if (eventModal.type !== 'none') return;
     const intervalMs = stage.isBoss ? 1700 : 2000;
@@ -177,7 +216,7 @@ export const SlotBattleTab: React.FC = () => {
     return () => window.clearInterval(id);
   }, [eventModal.type, spawnFloat, stage.enemyAtk, stage.id, stage.isBoss, t, triggerStageDefeat]);
 
-  // Optional Auto-Fight Bob Attack Loop
+  // Optional Auto-Fight
   useEffect(() => {
     if (!state.autoFight || eventModal.type !== 'none') return;
     const id = window.setInterval(() => {
@@ -199,7 +238,6 @@ export const SlotBattleTab: React.FC = () => {
     setBusySpin(true);
     setLanded([false, false, false]);
     setSpinning([true, true, true]);
-    setLeverPulled(true);
     setMarquee(t('slot_marquee_spin'));
     setPayoutTicker(t('slot_marquee_spin'));
     hapticImpact('light', true);
@@ -208,16 +246,12 @@ export const SlotBattleTab: React.FC = () => {
     tickRef.current = window.setInterval(() => soundFx.play('spin_tick'), 115);
 
     window.setTimeout(() => {
-      if (mountedRef.current) setLeverPulled(false);
-    }, 240);
-
-    window.setTimeout(() => {
       if (!mountedRef.current) return;
       setReels((prev) => [res.reels[0], prev[1], prev[2]]);
       setSpinning([false, true, true]);
       setLanded([true, false, false]);
       soundFx.play('reel_stop', 1);
-    }, 450);
+    }, 440);
 
     window.setTimeout(() => {
       if (!mountedRef.current) return;
@@ -225,7 +259,7 @@ export const SlotBattleTab: React.FC = () => {
       setSpinning([false, false, true]);
       setLanded([true, true, false]);
       soundFx.play('reel_stop', 2);
-    }, 800);
+    }, 780);
 
     window.setTimeout(() => {
       if (!mountedRef.current) return;
@@ -246,6 +280,10 @@ export const SlotBattleTab: React.FC = () => {
 
       if (res.comboKind === 'coins' || res.comboKind === 'gem' || res.comboKind === 'double' || res.comboKind === 'spatula') {
         soundFx.play('win_coins');
+        setShowCoinBurst(true);
+        window.setTimeout(() => {
+          if (mountedRef.current) setShowCoinBurst(false);
+        }, 700);
         vfxRef.current?.spawnCoinRain(res.comboKind === 'coins' ? 18 : 10);
         if (res.coins > 0) spawnFloat('center', t('coins_short', { n: res.coins.toLocaleString() }), '#FDE047');
         if (res.gems > 0) spawnFloat('center', t('gems_short', { n: res.gems }), '#67E8F9');
@@ -266,13 +304,11 @@ export const SlotBattleTab: React.FC = () => {
       }
 
       if (res.comboKind === 'coins') addBattleRewards(0, 0, 10);
-
       setBusySpin(false);
       autoSpinBusyRef.current = false;
-    }, 1150);
+    }, 1120);
   }, [addBattleRewards, dealDamageToEnemy, eventModal.type, spawnFloat, spinSlot, stats.maxHp, t]);
 
-  // Auto-spin loop
   useEffect(() => {
     if (!state.autoSpin || busySpin || eventModal.type !== 'none') return;
     const id = window.setTimeout(() => executeSpin(), 550);
@@ -287,33 +323,40 @@ export const SlotBattleTab: React.FC = () => {
     return [...seq, ...seq];
   };
 
+  // Exact measured coordinates of the 3 cream windows inside slot_cabinet.png (820x726)
+  const REEL_WINDOWS = [
+    { left: '13.0%', width: '17.9%' },
+    { left: '37.0%', width: '17.5%' },
+    { left: '60.6%', width: '17.9%' },
+  ];
+
   return (
     <div
       style={{
-        paddingTop: 'calc(var(--app-safe-top) + 46px)',
-        paddingBottom: 'calc(var(--app-safe-bottom) + 64px)',
+        paddingTop: 'calc(var(--app-safe-top) + 60px)',
+        paddingBottom: 'calc(var(--app-safe-bottom) + 80px)',
       }}
-      className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#0D7CE0]"
+      className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#0A3E82]"
     >
-      {/* TOP 47%: Underwater Battle Arena (matching input_file_8.png) */}
+      {/* TOP 46%: Multi-Location Underwater Battle Arena */}
       <section
         onClick={handleArenaTap}
-        className={`relative mx-auto w-full max-w-[468px] flex-[0.47] cursor-pointer overflow-hidden select-none ${shakeArena ? 'bob-shake' : ''}`}
+        className={`relative mx-auto w-full max-w-[468px] flex-[0.46] cursor-pointer overflow-hidden select-none border-b-[3px] border-[#101E42] ${shakeArena ? 'bob-shake' : ''}`}
       >
-        <img src="/assets/bob/bg/arena_underwater.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={stage.arenaBg} alt="" className="absolute inset-0 h-full w-full object-cover" />
 
         {/* 60 FPS Canvas VFX Layer */}
         <ArenaVfxCanvas ref={vfxRef} />
 
-        {/* Arena Title + Top-Right Controls */}
-        <div className="relative z-20 flex items-start justify-between px-2.5 pt-1.5">
+        {/* Arena Header */}
+        <div className="relative z-20 flex items-start justify-between px-2 pt-1.5">
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               openWheelModal();
             }}
-            className={`bob-pill inline-flex items-center gap-1 px-2 py-0.5 text-[9px] font-black active:scale-95 ${
+            className={`bob-pill inline-flex items-center gap-1 px-2 py-0.5 text-[8.5px] font-black active:scale-95 ${
               wheelFreeReady
                 ? 'animate-pulse bg-gradient-to-b from-[#FDE047] to-[#F59E0B] text-[#3D1C02]'
                 : 'bg-[#0E3675]/90 text-white'
@@ -324,10 +367,10 @@ export const SlotBattleTab: React.FC = () => {
           </button>
 
           <div className="text-center leading-tight">
-            <h1 className="bob-font bob-outline-text text-[14px] font-black uppercase tracking-wide text-white">
+            <h1 className="bob-font bob-outline-text text-[13.5px] font-black uppercase text-white">
               {t('arena_title')}
             </h1>
-            <p className="bob-outline-sm text-[9.5px] font-extrabold text-cyan-100">
+            <p className="bob-outline-sm text-[9px] font-extrabold text-cyan-100">
               {stage.isBoss ? t('arena_boss_sub', { n: stage.id }) : t('arena_stage_sub', { n: stage.id })}
             </p>
           </div>
@@ -338,84 +381,122 @@ export const SlotBattleTab: React.FC = () => {
               e.stopPropagation();
               toggleAutoFight();
             }}
-            className={`bob-btn bob-chamfer px-2 py-1 text-[8.5px] font-black uppercase leading-tight ${
-              state.autoFight ? 'bob-btn-yellow' : 'bob-btn-blue'
-            }`}
+            className="flex flex-col items-center active:scale-95"
           >
-            <span className="block">{t('arena_auto_fight')}</span>
-            <span className="block">[{state.autoFight ? t('arena_on') : t('arena_off')}]</span>
+            <span className="bob-outline-sm text-[7.5px] font-black uppercase text-white">{t('arena_auto_fight')}</span>
+            <img
+              src={state.autoFight ? '/assets/bob/ui/toggle_on.png' : '/assets/bob/ui/toggle_off.png'}
+              alt=""
+              className="h-[22px] w-[42px] object-contain drop-shadow"
+            />
           </button>
         </div>
 
-        {/* Authentic input_file_8.png HP Bars */}
-        <div className="relative z-20 mt-1.5 grid grid-cols-2 items-center gap-2.5 px-2.5">
-          {/* Bob HP Bar with mini framed portrait */}
+        {/* HP Bars */}
+        <div className="relative z-20 mt-1 grid grid-cols-2 items-center gap-2.5 px-2.5">
           <div className="flex items-center gap-1">
-            <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border-2 border-[#101E42] bg-[#FFE45C] shadow">
-              <img src="/assets/bob/bob_base.png" alt="Bob" className="h-full w-full scale-125 object-cover object-top" />
+            <div className="h-7 w-7 shrink-0 overflow-hidden rounded-lg border-2 border-[#101E42] bg-[#FFE45C]">
+              <img src="/assets/bob/ult/heroes/bob_idle.png" alt="Bob" className="h-full w-full scale-125 object-cover object-top" />
             </div>
-            <div className="min-w-0 flex-1">
-              <span className="bob-outline-sm block text-[8.5px] font-black uppercase text-white">{t('arena_bob')}</span>
-              <div className="relative h-3.5 overflow-hidden rounded-full border-2 border-[#101E42] bg-[#0B1F3A]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#22C55E] via-[#4ADE80] to-[#86EFAC] transition-all duration-200"
-                  style={{ width: `${bobHpPct}%` }}
-                />
-                <span className="bob-outline-sm absolute inset-0 flex items-center justify-center text-[8px] font-black text-white">
-                  {bobHp}/{stats.maxHp}
-                </span>
-              </div>
+            <div className="relative h-3.5 min-w-0 flex-1 overflow-hidden rounded-full border-2 border-[#101E42] bg-[#0B1F3A]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#22C55E] via-[#4ADE80] to-[#86EFAC] transition-all duration-200"
+                style={{ width: `${bobHpPct}%` }}
+              />
+              <span className="bob-outline-sm absolute inset-0 flex items-center justify-center text-[8px] font-black text-white">
+                {bobHp}/{stats.maxHp}
+              </span>
             </div>
           </div>
 
-          {/* Enemy / Boss HP Bar with red skull badge */}
           <div className="flex items-center gap-1">
-            <div className="min-w-0 flex-1 text-right">
-              <span className="bob-outline-sm block truncate text-[8.5px] font-black uppercase text-amber-200">
-                {stage.isBoss && stage.bossNameKey ? t('arena_boss', { name: t(stage.bossNameKey) }) : t('arena_stage', { n: stage.id })}
+            <div className="relative h-3.5 min-w-0 flex-1 overflow-hidden rounded-full border-2 border-[#101E42] bg-[#0B1F3A]">
+              <div
+                className="ml-auto h-full rounded-full bg-gradient-to-l from-[#DC2626] via-[#EF4444] to-[#FB923C] transition-all duration-200"
+                style={{ width: `${enemyHpPct}%` }}
+              />
+              <span className="bob-outline-sm absolute inset-0 flex items-center justify-center text-[8px] font-black text-white">
+                {enemyHp.toLocaleString()}/{stage.enemyHp.toLocaleString()}
               </span>
-              <div className="relative h-3.5 overflow-hidden rounded-full border-2 border-[#101E42] bg-[#0B1F3A]">
-                <div
-                  className="ml-auto h-full rounded-full bg-gradient-to-l from-[#DC2626] via-[#EF4444] to-[#FB923C] transition-all duration-200"
-                  style={{ width: `${enemyHpPct}%` }}
-                />
-                <span className="bob-outline-sm absolute inset-0 flex items-center justify-center text-[8px] font-black text-white">
-                  {enemyHp.toLocaleString()}/{stage.enemyHp.toLocaleString()}
-                </span>
-              </div>
             </div>
-            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-[#101E42] shadow ${stage.isBoss ? 'bg-gradient-to-b from-[#FB7185] to-[#B91C1C]' : 'bg-gradient-to-b from-[#60A5FA] to-[#1D4ED8]'}`}>
-              <Skull className="h-4.5 w-4.5 text-white drop-shadow" />
+            <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-[#101E42] ${stage.isBoss ? 'bg-gradient-to-b from-[#FB7185] to-[#B91C1C]' : 'bg-gradient-to-b from-[#60A5FA] to-[#1D4ED8]'}`}>
+              <Skull className="h-4 w-4 text-white" />
             </div>
           </div>
         </div>
 
-        {/* Characters Stage */}
-        <div className="pointer-events-none absolute inset-x-3 bottom-1 z-10 flex items-end justify-between">
-          <PaperDollBob
-            equipped={state.equipped}
-            inventory={state.inventory}
-            size="arena"
-            attacking={bobAttacking}
-            recoiling={bobRecoiling}
-            hit={bobHit}
-            shielded={bobShielded}
-          />
+        {/* Animated Heroes + VFX Decals (#31) + Enemy */}
+        <div className="pointer-events-none absolute inset-x-2 bottom-1 z-10 flex items-end justify-between">
+          {/* Left Side: Animated Patrick (if equipped) + Animated 4-state Bob Warrior */}
+          <div className="relative flex items-end">
+            {hasCompanion && (
+              <img
+                src={PATRICK_SPRITE[patAnim]}
+                alt="Patrick"
+                className={`-mr-7 h-[82px] w-[82px] object-contain drop-shadow-[0_4px_6px_rgba(16,30,66,0.65)] transition-transform ${
+                  patAnim === 'shoot' ? 'translate-x-2 scale-105' : patAnim === 'jump' ? '-translate-y-4' : 'bob-idle'
+                }`}
+              />
+            )}
+            <div className="relative">
+              {/* Real VFX Shield Dome (#31) */}
+              {bobShielded && (
+                <img
+                  src="/assets/bob/ult/vfx/vfx_shield.png"
+                  alt=""
+                  className="pointer-events-none absolute inset-[-18%] z-20 h-[136%] w-[136%] animate-pulse object-contain opacity-85"
+                />
+              )}
+              <img
+                src={BOB_SPRITE[bobAnim]}
+                alt="Bob Warrior"
+                className={`h-[132px] w-[132px] object-contain drop-shadow-[0_6px_10px_rgba(16,30,66,0.7)] transition-transform ${
+                  bobAnim === 'shoot'
+                    ? 'translate-x-4 scale-105'
+                    : bobAnim === 'jump'
+                    ? '-translate-y-5 scale-105'
+                    : bobHit
+                    ? 'bob-hit-flash'
+                    : 'bob-idle'
+                }`}
+              />
+              {/* Real VFX Muzzle Flash & Bubbles (#31) */}
+              {showMuzzle && (
+                <>
+                  <img src="/assets/bob/ult/vfx/vfx_muzzle.png" alt="" className="absolute -right-8 top-[42%] z-20 h-16 w-16 object-contain" />
+                  <img src="/assets/bob/ult/vfx/vfx_bubbles.png" alt="" className="absolute -right-12 top-[28%] z-20 h-14 w-14 object-contain opacity-90" />
+                </>
+              )}
+            </div>
+          </div>
 
-          <div
-            className={`relative flex h-[126px] w-[126px] items-end justify-center ${
-              enemyAttacking ? 'bob-lunge-left' : enemyHit ? 'bob-hit-flash' : 'bob-idle'
-            }`}
-          >
+          {/* Right Side: Studio Enemy / Boss + Real VFX Impact Decals */}
+          <div className="relative flex h-[132px] w-[132px] items-end justify-center">
             <img
               src={stage.enemySprite}
               alt="Enemy"
-              className={`object-contain drop-shadow-[0_6px_12px_rgba(16,30,66,0.65)] ${
-                stage.isBoss ? 'h-[126px] w-[126px]' : 'h-[108px] w-[108px]'
-              }`}
+              className={`object-contain drop-shadow-[0_6px_12px_rgba(16,30,66,0.7)] ${
+                stage.isBoss ? 'h-[130px] w-[130px]' : 'h-[112px] w-[112px]'
+              } ${enemyAttacking ? 'bob-lunge-left' : enemyHit ? 'bob-hit-flash' : 'bob-idle'}`}
             />
+            {showImpact !== 'none' && (
+              <img
+                src={showImpact === 'crit' ? '/assets/bob/ult/vfx/vfx_lightning.png' : '/assets/bob/ult/vfx/vfx_explosion.png'}
+                alt=""
+                className="pointer-events-none absolute inset-0 z-20 m-auto h-24 w-24 animate-ping object-contain"
+              />
+            )}
           </div>
         </div>
+
+        {/* Coin Burst VFX Decal (#31) */}
+        {showCoinBurst && (
+          <img
+            src="/assets/bob/ult/vfx/vfx_coins.png"
+            alt=""
+            className="pointer-events-none absolute inset-0 z-20 m-auto h-28 w-28 animate-bounce object-contain"
+          />
+        )}
 
         {/* Floating Damage / Reward Text */}
         {floats.map((f) => (
@@ -433,149 +514,123 @@ export const SlotBattleTab: React.FC = () => {
         ))}
       </section>
 
-      {/* BOTTOM 53%: Ornate Pink & Gold 3-Reel Carnival Slot (matching input_file_8.png) */}
-      <section className="relative mx-auto flex w-full max-w-[468px] flex-[0.53] flex-col justify-center bg-gradient-to-b from-[#0A53A8] via-[#2A1B6E] to-[#0B4F9E] px-2 py-1.5">
-        <div className="relative flex items-center justify-center px-3">
-          {/* Left Gold Structural Pipe */}
-          <div className="bob-slot-gold-pipe pointer-events-none absolute left-0.5 top-9 z-0 flex h-[72%] w-3.5 flex-col items-center justify-around py-2">
-            {[0, 1, 2, 3].map((b) => (
-              <span key={b} className="bob-bulb" style={{ animationDelay: `${b * 0.16}s` }} />
-            ))}
+      {/* BOTTOM 54%: REAL Studio PNG Slot Machine Cabinet (#23) + SpriteButton Controls */}
+      <section className="relative mx-auto flex w-full max-w-[468px] flex-[0.54] flex-col items-center justify-between bg-gradient-to-b from-[#0A53A8] via-[#2A1B6E] to-[#08387A] px-2 pb-1.5 pt-1">
+        {/* Ornate PNG Slot Cabinet (#23) */}
+        <div className="relative mx-auto aspect-[820/726] max-h-[68%] w-auto max-w-[356px]">
+          <img
+            src="/assets/bob/ult/chrome/slot_cabinet.png"
+            alt="Slot Cabinet"
+            draggable={false}
+            className="pointer-events-none h-full w-full select-none object-contain drop-shadow-[0_8px_14px_rgba(6,21,51,0.65)]"
+          />
+
+          {/* Marquee text overlaid inside top lighted pink banner of #23 */}
+          <div className="pointer-events-none absolute left-[18%] right-[24%] top-[19%] flex h-[11%] items-center justify-center">
+            <span className="bob-font bob-outline-sm truncate text-[10.5px] font-black uppercase text-[#FFF066]">
+              {marquee}
+            </span>
           </div>
 
-          {/* Right Gold Structural Pipe + Interactive Pull Lever */}
-          <div className="bob-slot-gold-pipe absolute right-0.5 top-9 z-0 flex h-[72%] w-3.5 flex-col items-center justify-around py-2">
-            {[0, 1, 2, 3].map((b) => (
-              <span key={b} className="bob-bulb" style={{ animationDelay: `${b * 0.16 + 0.08}s` }} />
-            ))}
+          {/* 3 Spinning Reel Strips aligned inside the 3 cream windows of #23 */}
+          {REEL_WINDOWS.map((win, idx) => {
+            const sym = reels[idx];
+            const isSp = spinning[idx];
+            const isLand = landed[idx];
+            const def = SLOT_SYMBOLS[sym];
+            const strip = buildStrip(idx);
+            return (
+              <div
+                key={idx}
+                style={{ left: win.left, top: '42.4%', width: win.width, height: '26.2%' }}
+                className="absolute overflow-hidden rounded-lg"
+              >
+                {isSp ? (
+                  <div className="bob-strip-spin flex flex-col items-center gap-2 py-1">
+                    {strip.map((s, si) => (
+                      <img key={`${s}-${si}`} src={SLOT_SYMBOLS[s].icon} alt="" className="h-[46px] w-[46px] object-contain" />
+                    ))}
+                  </div>
+                ) : (
+                  <div className={`flex h-full w-full flex-col items-center justify-center ${isLand ? 'bob-reel-land' : ''}`}>
+                    <img src={def.icon} alt={t(def.labelKey)} className="h-[74%] w-[86%] object-contain drop-shadow" />
+                    <span className="bob-font text-[6.5px] font-black uppercase leading-none text-[#101E42]">
+                      {t(def.labelKey)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Payout ticker inside dark tray below reels */}
+          <div className="pointer-events-none absolute left-[22%] right-[27%] top-[79.5%] flex h-[9%] items-center justify-center">
+            <span className="bob-font truncate text-[8.5px] font-black uppercase text-[#FFE85C]">
+              {payoutTicker}
+            </span>
           </div>
+
+          {/* Invisible clickable hitbox over the red pull-lever on the right edge of #23 */}
           <button
             type="button"
             aria-label="Pull lever"
             disabled={busySpin}
             onClick={executeSpin}
-            className="absolute -right-0.5 top-[22%] z-20 flex h-24 w-7 flex-col items-center justify-end active:scale-95"
+            className="absolute right-[1%] top-[24%] h-[42%] w-[14%] cursor-pointer rounded-full active:scale-95"
+          />
+        </div>
+
+        {/* Control Deck: Bet | Huge PNG SPIN! | UI Kit Auto-Spin Toggle + Streak */}
+        <div className="grid w-full max-w-[400px] grid-cols-[88px_1fr_92px] items-center gap-2 pb-0.5">
+          {/* Bet Selector */}
+          <div className="grid grid-cols-3 gap-0.5 rounded-xl border-2 border-[#101E42] bg-[#4A0D2B]/90 p-1">
+            {BET_STEPS.map((b) => (
+              <button
+                key={b}
+                type="button"
+                disabled={busySpin}
+                onClick={() => setBet(b)}
+                className={`bob-font flex h-8 items-center justify-center rounded-lg border-[1.5px] border-[#101E42] text-[10px] font-black transition-transform active:scale-90 ${
+                  state.bet === b
+                    ? 'bg-gradient-to-b from-[#FFF57A] to-[#F59E0B] text-[#3D1C02]'
+                    : 'bg-[#FBCFE8] text-[#831843]'
+                }`}
+              >
+                ×{b}
+              </button>
+            ))}
+          </div>
+
+          {/* Real Studio PNG Wide Gold SPIN Button */}
+          <SpriteButton
+            variant="wide_gold"
+            disabled={busySpin}
+            onClick={executeSpin}
+            className="h-[58px] w-full"
           >
-            <div className={`bob-lever-arm flex flex-col items-center ${leverPulled ? 'bob-lever-pull' : ''}`}>
-              <div className="h-7 w-7 rounded-full border-[3px] border-[#101E42] bg-gradient-to-b from-[#FF8B8B] via-[#EF4444] to-[#991B1B] shadow-[0_2px_4px_rgba(0,0,0,0.45)]" />
-              <div className="h-12 w-2.5 rounded-full border-x-2 border-[#101E42] bg-gradient-to-r from-slate-100 to-slate-400" />
-            </div>
-            <div className="h-6 w-5 rounded-r-lg border-2 border-[#101E42] bg-gradient-to-b from-amber-300 to-amber-600" />
-          </button>
+            <span className="text-[19px] font-black uppercase tracking-wide">{t('slot_spin')}</span>
+            <span className="text-[9px] font-extrabold opacity-90">({t('slot_energy_cost', { n: state.bet })})</span>
+          </SpriteButton>
 
-          {/* Main Pink & Gold Cabinet */}
-          <div className="bob-slot-shell relative z-10 w-full px-2.5 pb-2.5 pt-1.5">
-            {/* Marquee Lighted Crown Header */}
-            <div className="relative -mt-4 mb-1.5 flex items-center justify-center rounded-2xl border-[3px] border-[#101E42] bg-gradient-to-b from-[#FFE85C] via-[#F59E0B] to-[#C2410C] px-3 py-1.5 shadow-[0_4px_0_#78350F]">
-              <div className="pointer-events-none absolute inset-x-2 top-0.5 flex justify-between">
-                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-                  <span key={i} className="bob-bulb" style={{ animationDelay: `${i * 0.11}s` }} />
-                ))}
-              </div>
-              <span className="bob-font bob-outline-sm truncate pt-1 text-[12.5px] font-black uppercase text-white">
-                {marquee}
+          {/* Auto-Spin UI Kit Toggle + Streak */}
+          <div className="flex flex-col items-center gap-0.5">
+            <button
+              type="button"
+              onClick={toggleAutoSpin}
+              className="flex flex-col items-center leading-none active:scale-95"
+            >
+              <span className="bob-outline-sm mb-0.5 text-[7.5px] font-black uppercase text-white">
+                {t('slot_auto_spin')}
               </span>
-            </div>
-
-            {/* 3 Reels Housing + Flanking Golden Payline Triangles */}
-            <div className="relative rounded-2xl border-[3px] border-[#101E42] bg-gradient-to-b from-[#701A43] to-[#4A0D2B] p-1.5 shadow-inner">
-              <div className="pointer-events-none absolute -left-1.5 top-1/2 z-20 h-0 w-0 -translate-y-1/2 border-y-[8px] border-l-[10px] border-y-transparent border-l-[#FDE047] drop-shadow" />
-              <div className="pointer-events-none absolute -right-1.5 top-1/2 z-20 h-0 w-0 -translate-y-1/2 border-y-[8px] border-r-[10px] border-y-transparent border-r-[#FDE047] drop-shadow" />
-
-              <div className="grid grid-cols-3 gap-1.5">
-                {reels.map((sym, idx) => {
-                  const isSp = spinning[idx];
-                  const isLand = landed[idx];
-                  const def = SLOT_SYMBOLS[sym];
-                  const strip = buildStrip(idx);
-                  return (
-                    <div key={idx} className="bob-reel-box flex h-[110px] items-center justify-center">
-                      {isSp ? (
-                        <div className="bob-strip-spin flex flex-col items-center gap-3 py-2">
-                          {strip.map((s, si) => (
-                            <img key={`${s}-${si}`} src={SLOT_SYMBOLS[s].icon} alt="" className="h-[58px] w-[58px] object-contain" />
-                          ))}
-                        </div>
-                      ) : (
-                        <div className={`flex flex-col items-center gap-0.5 ${isLand ? 'bob-reel-land' : ''}`}>
-                          <img src={def.icon} alt={t(def.labelKey)} className="h-[72px] w-[72px] object-contain drop-shadow-[0_3px_5px_rgba(16,30,66,0.38)]" />
-                          <span className="bob-font text-[9px] font-black uppercase tracking-tight text-[#101E42]">
-                            {t(def.labelKey)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Payout Ticker Strip */}
-            <div className="mt-1.5 flex h-6 items-center justify-center rounded-xl border-2 border-[#101E42] bg-[#FFE85C] px-2 shadow-inner">
-              <span className="bob-font truncate text-[10px] font-black uppercase text-[#5C1D04]">
-                {payoutTicker}
-              </span>
-            </div>
-
-            {/* Control Deck: Bet | Huge SPIN! on Metallic Pedestal | UI Kit Toggle + Streak */}
-            <div className="mt-2 grid grid-cols-[90px_1fr_92px] items-center gap-1.5">
-              {/* Bet Selector */}
-              <div className="flex flex-col items-center gap-1 rounded-2xl border-2 border-[#101E42] bg-[#701A43] p-1">
-                <div className="grid w-full grid-cols-3 gap-0.5">
-                  {BET_STEPS.map((b) => (
-                    <button
-                      key={b}
-                      type="button"
-                      disabled={busySpin}
-                      onClick={() => setBet(b)}
-                      className={`bob-font flex h-8 items-center justify-center rounded-lg border-[2px] border-[#101E42] text-[10.5px] font-black transition-transform active:scale-90 ${
-                        state.bet === b
-                          ? 'bg-gradient-to-b from-[#FFF57A] to-[#F59E0B] text-[#3D1C02]'
-                          : 'bg-[#FBCFE8] text-[#831843]'
-                      }`}
-                    >
-                      ×{b}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Metallic 3D Pedestal + Huge Yellow SPIN Button */}
-              <div className="bob-spin-deck p-1">
-                <button
-                  type="button"
-                  disabled={busySpin}
-                  onClick={executeSpin}
-                  className="bob-btn bob-btn-yellow flex h-[54px] w-full flex-col items-center justify-center leading-none disabled:opacity-75"
-                >
-                  <span className="text-[19px] font-black uppercase tracking-wide">{t('slot_spin')}</span>
-                  <span className="mt-0.5 text-[9.5px] font-extrabold opacity-85">
-                    ({t('slot_energy_cost', { n: state.bet })})
-                  </span>
-                </button>
-              </div>
-
-              {/* Auto-Spin UI Kit Toggle + Streak */}
-              <div className="flex flex-col items-center gap-1">
-                <button
-                  type="button"
-                  onClick={toggleAutoSpin}
-                  className="flex flex-col items-center leading-none active:scale-95"
-                >
-                  <span className="bob-outline-sm mb-0.5 text-[8px] font-black uppercase text-white">
-                    {t('slot_auto_spin')}
-                  </span>
-                  <img
-                    src={state.autoSpin ? '/assets/bob/ui/toggle_on.png' : '/assets/bob/ui/toggle_off.png'}
-                    alt={state.autoSpin ? 'ON' : 'OFF'}
-                    className="h-[26px] w-[48px] object-contain drop-shadow"
-                  />
-                </button>
-                <span className="bob-pill bg-[#4C1D95] px-2 py-0.5 text-[8.5px] font-black text-amber-200">
-                  {t('slot_streak', { n: state.streak })}
-                </span>
-              </div>
-            </div>
+              <img
+                src={state.autoSpin ? '/assets/bob/ui/toggle_on.png' : '/assets/bob/ui/toggle_off.png'}
+                alt=""
+                className="h-[24px] w-[46px] object-contain drop-shadow"
+              />
+            </button>
+            <span className="bob-pill bg-[#4C1D95] px-2 py-[1px] text-[8px] font-black text-amber-200">
+              {t('slot_streak', { n: state.streak })}
+            </span>
           </div>
         </div>
       </section>

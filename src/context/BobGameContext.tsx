@@ -25,7 +25,7 @@ import type {
   SpinResult,
 } from '../types/bobGame';
 
-const STORAGE_KEY = 'bob_game_v2';
+const STORAGE_KEY = 'bob_game_v3';
 const ENERGY_REGEN_MS = 3 * 60 * 1000; // +1 every 3 min
 const WHEEL_FREE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const GOLD_PASS_PRICE_GEMS = 250;
@@ -45,9 +45,9 @@ function detectInitialLang(): Lang {
 
 function makeStarterState(): BobGameState {
   const starterItems: OwnedEquipment[] = [
-    { uid: 'eq-head-1', itemId: 'head_bandana_s', upgradeLevel: 0 },
-    { uid: 'eq-body-1', itemId: 'body_vest_c', upgradeLevel: 0 },
-    { uid: 'eq-wpn-1', itemId: 'weapon_gatling_c', upgradeLevel: 0 },
+    { uid: 'eq-head-1', itemId: 'head_1_cap', upgradeLevel: 0 },
+    { uid: 'eq-body-1', itemId: 'body_1_tank', upgradeLevel: 0 },
+    { uid: 'eq-wpn-1', itemId: 'wpn_1_slingshot', upgradeLevel: 0 },
   ];
   return {
     lang: detectInitialLang(),
@@ -111,6 +111,8 @@ interface BobGameContextValue {
   energyCountdown: string | null;
   wheelFreeReady: boolean;
   wheelCountdown: string | null;
+  hasClaimablePass: boolean;
+  canAffordUpgrade: boolean;
   eventModal: ActiveEventModal;
   battleResetSeq: number;
   toast: string | null;
@@ -232,6 +234,20 @@ export const BobGameProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [nowTick, state.energy, state.energyUpdatedAt, state.maxEnergy]);
 
   const wheelFreeReady = nowTick - state.lastWheelFreeAt >= WHEEL_FREE_COOLDOWN_MS;
+  const hasClaimablePass = useMemo(() => {
+    for (let tier = 1; tier <= passLevel; tier++) {
+      if (!state.claimedFreeTiers.includes(tier)) return true;
+      if (state.goldPassUnlocked && !state.claimedGoldTiers.includes(tier)) return true;
+    }
+    return false;
+  }, [passLevel, state.claimedFreeTiers, state.claimedGoldTiers, state.goldPassUnlocked]);
+  const canAffordUpgrade = useMemo(
+    () =>
+      state.coins >= getSkillUpgradeCost(state.skills.atk) ||
+      state.coins >= getSkillUpgradeCost(state.skills.hp) ||
+      state.coins >= getSkillUpgradeCost(state.skills.crit),
+    [state.coins, state.skills.atk, state.skills.crit, state.skills.hp]
+  );
   const wheelCountdown = useMemo(() => {
     if (wheelFreeReady) return null;
     const rem = Math.max(0, WHEEL_FREE_COOLDOWN_MS - (nowTick - state.lastWheelFreeAt));
@@ -622,6 +638,8 @@ export const BobGameProvider: React.FC<{ children: React.ReactNode }> = ({ child
     energyCountdown,
     wheelFreeReady,
     wheelCountdown,
+    hasClaimablePass,
+    canAffordUpgrade,
     eventModal,
     battleResetSeq,
     toast,

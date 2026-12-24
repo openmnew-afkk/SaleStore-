@@ -1,6 +1,7 @@
 export type Lang = 'ru' | 'en';
 export type TabId = 'battle' | 'slot' | 'gear' | 'pass' | 'shop';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export type HeroAnimState = 'idle' | 'jump' | 'shoot' | 'victory';
 export type EquipSlot = 'head' | 'body' | 'weapon' | 'accessory' | 'companion';
 export type SlotSymbol = 'coins' | 'cannon' | 'patrick' | 'shield' | 'gem' | 'spatula';
 export type BetStep = 1 | 2 | 5;
@@ -31,6 +32,7 @@ export interface StageDef {
   isBoss: boolean;
   bossNameKey?: string;
   enemySprite: string;
+  arenaBg: string;
   enemyHp: number;
   enemyAtk: number;
   powerReq: number;

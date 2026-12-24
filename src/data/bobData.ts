@@ -1,6 +1,7 @@
 import type {
   BattlePassTierDef,
   BetStep,
+  BobGameState,
   ChestTier,
   EquipSlot,
   EquipmentItemDef,
@@ -8,57 +9,61 @@ import type {
   SlotSymbol,
   SpinResult,
   StageDef,
-  BobGameState,
 } from '../types/bobGame';
 
 export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
 export const RARITY_STYLE: Record<
   Rarity,
-  { labelKey: string; border: string; bg: string; badge: string; glow: string; text: string; mult: number }
+  { labelKey: string; border: string; frameImg: string; bg: string; badge: string; glow: string; text: string; mult: number }
 > = {
   common: {
     labelKey: 'rarity_common',
-    border: '#64748B',
+    border: '#94A3B8',
+    frameImg: '/assets/bob/ult/frames/frame_common.png',
     bg: 'from-slate-300 to-slate-500',
     badge: 'bg-slate-600 text-white',
-    glow: '0 0 10px rgba(148,163,184,0.35)',
+    glow: '0 0 8px rgba(148,163,184,0.35)',
     text: '#E2E8F0',
     mult: 1,
   },
   uncommon: {
     labelKey: 'rarity_uncommon',
-    border: '#16A34A',
+    border: '#22C55E',
+    frameImg: '/assets/bob/ult/frames/frame_uncommon.png',
     bg: 'from-emerald-300 to-emerald-600',
     badge: 'bg-emerald-600 text-white',
-    glow: '0 0 14px rgba(34,197,94,0.5)',
+    glow: '0 0 12px rgba(34,197,94,0.5)',
     text: '#BBF7D0',
     mult: 1.35,
   },
   rare: {
     labelKey: 'rarity_rare',
-    border: '#0284C7',
+    border: '#0EA5E9',
+    frameImg: '/assets/bob/ult/frames/frame_rare.png',
     bg: 'from-sky-300 to-blue-600',
     badge: 'bg-sky-600 text-white',
-    glow: '0 0 16px rgba(14,165,233,0.55)',
+    glow: '0 0 14px rgba(14,165,233,0.55)',
     text: '#BAE6FD',
     mult: 1.8,
   },
   epic: {
     labelKey: 'rarity_epic',
-    border: '#9333EA',
+    border: '#A855F7',
+    frameImg: '/assets/bob/ult/frames/frame_epic.png',
     bg: 'from-fuchsia-300 to-purple-700',
     badge: 'bg-purple-600 text-white',
-    glow: '0 0 18px rgba(168,85,247,0.65)',
+    glow: '0 0 16px rgba(168,85,247,0.65)',
     text: '#F5D0FE',
     mult: 2.5,
   },
   legendary: {
     labelKey: 'rarity_legendary',
     border: '#F59E0B',
+    frameImg: '/assets/bob/ult/frames/frame_legendary.png',
     bg: 'from-yellow-200 via-amber-400 to-orange-500',
     badge: 'bg-amber-500 text-amber-950',
-    glow: '0 0 22px rgba(250,204,21,0.85)',
+    glow: '0 0 20px rgba(250,204,21,0.85)',
     text: '#FEF08A',
     mult: 3.6,
   },
@@ -66,34 +71,43 @@ export const RARITY_STYLE: Record<
 
 export const EQUIP_SLOTS: EquipSlot[] = ['head', 'body', 'weapon', 'accessory', 'companion'];
 
+// 26 unique items across 5 slots using ULTIMATE Design Pack PNGs
 export const EQUIPMENT_CATALOG: EquipmentItemDef[] = [
-  // HEAD
-  { id: 'head_bandana_s', nameKey: 'item_head_bandana_s', slot: 'head', rarity: 'common', icon: '/assets/bob/gear/head_bandana.png', baseAtk: 10, baseHp: 85, baseCrit: 1, sellCoins: 450 },
-  { id: 'head_bandana_g', nameKey: 'item_head_bandana_g', slot: 'head', rarity: 'uncommon', icon: '/assets/bob/gear/head_bandana.png', tintFilter: 'hue-rotate(95deg) saturate(1.2)', baseAtk: 18, baseHp: 140, baseCrit: 2, sellCoins: 900 },
-  { id: 'head_crown_r', nameKey: 'item_head_crown_r', slot: 'head', rarity: 'rare', icon: '/assets/bob/gear/head_crown.png', tintFilter: 'hue-rotate(-24deg) saturate(0.95)', baseAtk: 34, baseHp: 240, baseCrit: 3, sellCoins: 1800 },
-  { id: 'head_crown_e', nameKey: 'item_head_crown_e', slot: 'head', rarity: 'epic', icon: '/assets/bob/gear/head_crown.png', tintFilter: 'hue-rotate(225deg) saturate(1.3)', baseAtk: 56, baseHp: 400, baseCrit: 5, sellCoins: 3600 },
-  { id: 'head_crown_l', nameKey: 'item_head_crown_l', slot: 'head', rarity: 'legendary', icon: '/assets/bob/gear/head_crown.png', baseAtk: 92, baseHp: 680, baseCrit: 8, sellCoins: 7500 },
+  // HEAD (6)
+  { id: 'head_1_cap', nameKey: 'item_head_1_cap', slot: 'head', rarity: 'common', icon: '/assets/bob/ult/items/head_1_cap.png', baseAtk: 10, baseHp: 85, baseCrit: 1, sellCoins: 450 },
+  { id: 'head_2_helmet', nameKey: 'item_head_2_helmet', slot: 'head', rarity: 'uncommon', icon: '/assets/bob/ult/items/head_2_helmet.png', baseAtk: 18, baseHp: 150, baseCrit: 2, sellCoins: 950 },
+  { id: 'head_3_bandana', nameKey: 'item_head_3_bandana', slot: 'head', rarity: 'rare', icon: '/assets/bob/ult/items/head_3_bandana.png', baseAtk: 34, baseHp: 250, baseCrit: 3, sellCoins: 1850 },
+  { id: 'head_4_cyber', nameKey: 'item_head_4_cyber', slot: 'head', rarity: 'epic', icon: '/assets/bob/ult/items/head_4_cyber.png', baseAtk: 56, baseHp: 420, baseCrit: 5, sellCoins: 3600 },
+  { id: 'head_5_pirate', nameKey: 'item_head_5_pirate', slot: 'head', rarity: 'epic', icon: '/assets/bob/ult/items/head_5_pirate.png', baseAtk: 68, baseHp: 460, baseCrit: 6, sellCoins: 4200 },
+  { id: 'head_6_crown', nameKey: 'item_head_6_crown', slot: 'head', rarity: 'legendary', icon: '/assets/bob/ult/items/head_6_crown.png', baseAtk: 96, baseHp: 700, baseCrit: 8, sellCoins: 7800 },
 
-  // BODY
-  { id: 'body_vest_c', nameKey: 'item_body_vest_c', slot: 'body', rarity: 'common', icon: '/assets/bob/gear/body_vest.png', tintFilter: 'saturate(0.72) brightness(1.05)', baseAtk: 6, baseHp: 130, baseCrit: 0, sellCoins: 450 },
-  { id: 'body_vest_u', nameKey: 'item_body_vest_u', slot: 'body', rarity: 'uncommon', icon: '/assets/bob/gear/body_vest.png', tintFilter: 'hue-rotate(55deg) saturate(1.1)', baseAtk: 12, baseHp: 220, baseCrit: 1, sellCoins: 950 },
-  { id: 'body_vest_r', nameKey: 'item_body_vest_r', slot: 'body', rarity: 'rare', icon: '/assets/bob/gear/body_vest.png', baseAtk: 24, baseHp: 390, baseCrit: 2, sellCoins: 1900 },
-  { id: 'body_vest_e', nameKey: 'item_body_vest_e', slot: 'body', rarity: 'epic', icon: '/assets/bob/gear/body_vest.png', tintFilter: 'hue-rotate(-40deg) saturate(1.25)', baseAtk: 42, baseHp: 660, baseCrit: 3, sellCoins: 3900 },
+  // BODY (6)
+  { id: 'body_1_tank', nameKey: 'item_body_1_tank', slot: 'body', rarity: 'common', icon: '/assets/bob/ult/items/body_1_tank.png', baseAtk: 6, baseHp: 130, baseCrit: 0, sellCoins: 450 },
+  { id: 'body_2_camo', nameKey: 'item_body_2_camo', slot: 'body', rarity: 'uncommon', icon: '/assets/bob/ult/items/body_2_camo.png', baseAtk: 14, baseHp: 240, baseCrit: 1, sellCoins: 980 },
+  { id: 'body_3_hawaii', nameKey: 'item_body_3_hawaii', slot: 'body', rarity: 'rare', icon: '/assets/bob/ult/items/body_3_hawaii.png', baseAtk: 26, baseHp: 410, baseCrit: 2, sellCoins: 1950 },
+  { id: 'body_4_leather', nameKey: 'item_body_4_leather', slot: 'body', rarity: 'rare', icon: '/assets/bob/ult/items/body_4_leather.png', baseAtk: 34, baseHp: 500, baseCrit: 3, sellCoins: 2400 },
+  { id: 'body_5_cyber', nameKey: 'item_body_5_cyber', slot: 'body', rarity: 'epic', icon: '/assets/bob/ult/items/body_5_cyber.png', baseAtk: 48, baseHp: 720, baseCrit: 4, sellCoins: 4100 },
+  { id: 'body_6_gold', nameKey: 'item_body_6_gold', slot: 'body', rarity: 'legendary', icon: '/assets/bob/ult/items/body_6_gold.png', baseAtk: 84, baseHp: 1080, baseCrit: 7, sellCoins: 8200 },
 
-  // WEAPON
-  { id: 'weapon_gatling_c', nameKey: 'item_weapon_gatling_c', slot: 'weapon', rarity: 'common', icon: '/assets/bob/gear/weapon_gatling.png', tintFilter: 'saturate(0.65)', baseAtk: 26, baseHp: 40, baseCrit: 2, sellCoins: 500 },
-  { id: 'weapon_gatling_r', nameKey: 'item_weapon_gatling_r', slot: 'weapon', rarity: 'rare', icon: '/assets/bob/gear/weapon_gatling.png', baseAtk: 62, baseHp: 110, baseCrit: 5, sellCoins: 2100 },
-  { id: 'weapon_gatling_e', nameKey: 'item_weapon_gatling_e', slot: 'weapon', rarity: 'epic', icon: '/assets/bob/gear/weapon_gatling.png', tintFilter: 'hue-rotate(170deg) saturate(1.35)', baseAtk: 108, baseHp: 180, baseCrit: 7, sellCoins: 4200 },
-  { id: 'weapon_gold_l', nameKey: 'item_weapon_gold_l', slot: 'weapon', rarity: 'legendary', icon: '/assets/bob/extras/weapon_gold_gatling.png', baseAtk: 195, baseHp: 320, baseCrit: 12, sellCoins: 9500 },
+  // WEAPON (6)
+  { id: 'wpn_1_slingshot', nameKey: 'item_wpn_1_slingshot', slot: 'weapon', rarity: 'common', icon: '/assets/bob/ult/items/wpn_1_slingshot.png', baseAtk: 26, baseHp: 40, baseCrit: 2, sellCoins: 500 },
+  { id: 'wpn_2_blaster', nameKey: 'item_wpn_2_blaster', slot: 'weapon', rarity: 'uncommon', icon: '/assets/bob/ult/items/wpn_2_blaster.png', baseAtk: 42, baseHp: 70, baseCrit: 3, sellCoins: 1100 },
+  { id: 'wpn_3_shotgun', nameKey: 'item_wpn_3_shotgun', slot: 'weapon', rarity: 'rare', icon: '/assets/bob/ult/items/wpn_3_shotgun.png', baseAtk: 68, baseHp: 120, baseCrit: 5, sellCoins: 2150 },
+  { id: 'wpn_4_plasma', nameKey: 'item_wpn_4_plasma', slot: 'weapon', rarity: 'epic', icon: '/assets/bob/ult/items/wpn_4_plasma.png', baseAtk: 108, baseHp: 185, baseCrit: 7, sellCoins: 4100 },
+  { id: 'wpn_5_gatling', nameKey: 'item_wpn_5_gatling', slot: 'weapon', rarity: 'epic', icon: '/assets/bob/ult/items/wpn_5_gatling.png', baseAtk: 138, baseHp: 225, baseCrit: 9, sellCoins: 5200 },
+  { id: 'wpn_6_dragon', nameKey: 'item_wpn_6_dragon', slot: 'weapon', rarity: 'legendary', icon: '/assets/bob/ult/items/wpn_6_dragon.png', baseAtk: 210, baseHp: 350, baseCrit: 13, sellCoins: 9800 },
 
-  // ACCESSORY
-  { id: 'acc_grill_u', nameKey: 'item_acc_grill_u', slot: 'accessory', rarity: 'uncommon', icon: '/assets/bob/extras/acc_grill.png', tintFilter: 'saturate(0.75)', baseAtk: 16, baseHp: 110, baseCrit: 3, sellCoins: 900 },
-  { id: 'acc_grill_e', nameKey: 'item_acc_grill_e', slot: 'accessory', rarity: 'epic', icon: '/assets/bob/extras/acc_grill.png', baseAtk: 48, baseHp: 280, baseCrit: 6, sellCoins: 3800 },
-  { id: 'acc_grill_l', nameKey: 'item_acc_grill_l', slot: 'accessory', rarity: 'legendary', icon: '/assets/bob/extras/acc_grill.png', tintFilter: 'brightness(1.12) saturate(1.35)', baseAtk: 82, baseHp: 460, baseCrit: 10, sellCoins: 7800 },
+  // ACCESSORY (6)
+  { id: 'acc_1_neon', nameKey: 'item_acc_1_neon', slot: 'accessory', rarity: 'common', icon: '/assets/bob/ult/items/acc_1_neon.png', baseAtk: 12, baseHp: 75, baseCrit: 2, sellCoins: 500 },
+  { id: 'acc_2_aviator', nameKey: 'item_acc_2_aviator', slot: 'accessory', rarity: 'uncommon', icon: '/assets/bob/ult/items/acc_2_aviator.png', baseAtk: 22, baseHp: 130, baseCrit: 3, sellCoins: 1000 },
+  { id: 'acc_3_tooth', nameKey: 'item_acc_3_tooth', slot: 'accessory', rarity: 'rare', icon: '/assets/bob/ult/items/acc_3_tooth.png', baseAtk: 38, baseHp: 220, baseCrit: 5, sellCoins: 2050 },
+  { id: 'acc_4_chain', nameKey: 'item_acc_4_chain', slot: 'accessory', rarity: 'epic', icon: '/assets/bob/ult/items/acc_4_chain.png', baseAtk: 56, baseHp: 320, baseCrit: 6, sellCoins: 3900 },
+  { id: 'acc_5_grill', nameKey: 'item_acc_5_grill', slot: 'accessory', rarity: 'epic', icon: '/assets/bob/ult/items/acc_5_grill.png', baseAtk: 66, baseHp: 380, baseCrit: 8, sellCoins: 4600 },
+  { id: 'acc_6_pendant', nameKey: 'item_acc_6_pendant', slot: 'accessory', rarity: 'legendary', icon: '/assets/bob/ult/items/acc_6_pendant.png', baseAtk: 95, baseHp: 560, baseCrit: 11, sellCoins: 8400 },
 
-  // COMPANION
-  { id: 'comp_pat_r', nameKey: 'item_comp_pat_r', slot: 'companion', rarity: 'rare', icon: '/assets/bob/gear/companion_patrick.png', tintFilter: 'hue-rotate(-10deg) saturate(0.9)', baseAtk: 44, baseHp: 260, baseCrit: 3, sellCoins: 2200 },
-  { id: 'comp_pat_l', nameKey: 'item_comp_pat_l', slot: 'companion', rarity: 'legendary', icon: '/assets/bob/gear/companion_patrick.png', baseAtk: 118, baseHp: 620, baseCrit: 9, sellCoins: 8500 },
+  // COMPANION (2)
+  { id: 'comp_pat_r', nameKey: 'item_comp_pat_r', slot: 'companion', rarity: 'rare', icon: '/assets/bob/ult/heroes/patrick_idle.png', baseAtk: 48, baseHp: 280, baseCrit: 3, sellCoins: 2300 },
+  { id: 'comp_pat_l', nameKey: 'item_comp_pat_l', slot: 'companion', rarity: 'legendary', icon: '/assets/bob/ult/heroes/patrick_shoot.png', baseAtk: 128, baseHp: 680, baseCrit: 9, sellCoins: 8800 },
 ];
 
 export function getEquipmentDef(itemId: string): EquipmentItemDef | undefined {
@@ -101,30 +115,37 @@ export function getEquipmentDef(itemId: string): EquipmentItemDef | undefined {
 }
 
 export const SLOT_SYMBOLS: Record<SlotSymbol, { id: SlotSymbol; labelKey: string; icon: string; weight: number }> = {
-  coins: { id: 'coins', labelKey: 'sym_coins', icon: '/assets/bob/slot/coins.png', weight: 28 },
+  coins: { id: 'coins', labelKey: 'sym_coins', icon: '/assets/bob/ult/currency/cur_coins.png', weight: 28 },
   cannon: { id: 'cannon', labelKey: 'sym_cannon', icon: '/assets/bob/slot/cannon.png', weight: 22 },
   shield: { id: 'shield', labelKey: 'sym_shield', icon: '/assets/bob/slot/shield.png', weight: 16 },
-  patrick: { id: 'patrick', labelKey: 'sym_patrick', icon: '/assets/bob/slot/patrick.png', weight: 14 },
-  gem: { id: 'gem', labelKey: 'sym_gem', icon: '/assets/bob/slot/gem.png', weight: 12 },
-  spatula: { id: 'spatula', labelKey: 'sym_spatula', icon: '/assets/bob/slot/spatula.png', weight: 8 },
+  patrick: { id: 'patrick', labelKey: 'sym_patrick', icon: '/assets/bob/ult/heroes/patrick_idle.png', weight: 14 },
+  gem: { id: 'gem', labelKey: 'sym_gem', icon: '/assets/bob/ult/currency/cur_gem.png', weight: 12 },
+  spatula: { id: 'spatula', labelKey: 'sym_spatula', icon: '/assets/bob/ult/currency/cur_spatula.png', weight: 8 },
 };
 
 export const SLOT_SYMBOL_LIST: SlotSymbol[] = ['coins', 'cannon', 'patrick', 'shield', 'gem', 'spatula'];
 
 const BOSS_META: Record<number, { nameKey: string; sprite: string }> = {
-  5: { nameKey: 'boss_crab', sprite: '/assets/bob/enemies/crab_brute.png' },
-  10: { nameKey: 'boss_jelly', sprite: '/assets/bob/enemies/jelly_zapper.png' },
-  15: { nameKey: 'boss_mech', sprite: '/assets/bob/enemies/mech_bot.png' },
-  20: { nameKey: 'boss_reef', sprite: '/assets/bob/enemies/crab_brute.png' },
-  25: { nameKey: 'boss_jaws', sprite: '/assets/bob/enemies/captain_jaws.png' },
+  5: { nameKey: 'boss_crab', sprite: '/assets/bob/ult/enemies/enemy_crab.png' },
+  10: { nameKey: 'boss_jelly', sprite: '/assets/bob/ult/enemies/enemy_jelly.png' },
+  15: { nameKey: 'boss_plankton', sprite: '/assets/bob/ult/enemies/enemy_plankton.png' },
+  20: { nameKey: 'boss_octopus', sprite: '/assets/bob/ult/enemies/boss_octopus.png' },
+  25: { nameKey: 'boss_mecha_shark', sprite: '/assets/bob/ult/enemies/boss_mecha_shark.png' },
 };
 
 const ENEMY_POOL = [
-  '/assets/bob/enemies/crab_brute.png',
-  '/assets/bob/enemies/jelly_zapper.png',
-  '/assets/bob/enemies/mech_bot.png',
-  '/assets/bob/enemies/captain_jaws.png',
+  '/assets/bob/ult/enemies/enemy_jelly.png',
+  '/assets/bob/ult/enemies/enemy_crab.png',
+  '/assets/bob/ult/enemies/enemy_shark.png',
+  '/assets/bob/ult/enemies/enemy_plankton.png',
 ];
+
+function arenaForStage(id: number): string {
+  if (id <= 6) return '/assets/bob/ult/bg/arena_reef.jpg';
+  if (id <= 12) return '/assets/bob/ult/bg/arena_vault.jpg';
+  if (id <= 18) return '/assets/bob/ult/bg/arena_casino.jpg';
+  return '/assets/bob/ult/bg/arena_ship.jpg';
+}
 
 const MAP_PATH_X = [50, 68, 76, 62, 74, 42, 24, 34, 52, 72, 58, 36, 22, 36, 24, 48, 66, 76, 58, 74, 50, 32, 42, 62, 50];
 
@@ -138,7 +159,8 @@ export const STAGES_25: StageDef[] = Array.from({ length: 25 }, (_, i) => {
     nameKey: 'stage_prefix',
     isBoss,
     bossNameKey: boss?.nameKey,
-    enemySprite: boss ? boss.sprite : ENEMY_POOL[i % 3],
+    enemySprite: boss ? boss.sprite : ENEMY_POOL[i % ENEMY_POOL.length],
+    arenaBg: arenaForStage(id),
     enemyHp: Math.round((460 + i * 320 + Math.pow(i, 2.35) * 38) * (isBoss ? (id === 25 ? 2.8 : 2.15) : 1)),
     enemyAtk: Math.round((28 + i * 16 + Math.pow(i, 1.75) * 4) * (isBoss ? 1.45 : 1)),
     powerReq: Math.round(520 + i * 480 + Math.pow(i, 2.15) * 28 + (isBoss ? 600 : 0)),
@@ -160,7 +182,7 @@ export const BATTLE_PASS_25: BattlePassTierDef[] = Array.from({ length: 25 }, (_
     return {
       tier,
       free: { coins: 18000, gems: 45 },
-      gold: { itemId: 'weapon_gold_l', gems: 150 },
+      gold: { itemId: 'wpn_6_dragon', gems: 150 },
     };
   }
   return {
@@ -173,11 +195,11 @@ export const BATTLE_PASS_25: BattlePassTierDef[] = Array.from({ length: 25 }, (_
         : { coins: 1200 + tier * 550 },
     gold:
       tier === 10
-        ? { itemId: 'head_crown_e', gems: 40 }
+        ? { itemId: 'head_5_pirate', gems: 40 }
         : tier === 15
         ? { itemId: 'comp_pat_l', gems: 50 }
         : tier === 20
-        ? { itemId: 'acc_grill_l', gems: 75 }
+        ? { itemId: 'body_6_gold', gems: 75 }
         : tier % 2 === 0
         ? { gems: 25 + tier * 2, coins: 1500 + tier * 300 }
         : { coins: 3500 + tier * 700, energy: 20 },

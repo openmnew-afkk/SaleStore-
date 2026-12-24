@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ShieldAlert, Star } from 'lucide-react';
+import { SpriteButton } from './SpriteButton';
 import { useBobGame } from '../context/BobGameContext';
 import { getEquipmentDef, LUCKY_WHEEL_SEGMENTS } from '../data/bobData';
 import { soundFx } from '../game/soundFx';
@@ -47,159 +48,158 @@ export const EventModals: React.FC<EventModalsProps> = ({ onNavigate }) => {
     </div>
   );
 
+  // DEFEAT MODAL (inside real studio modal_frame.png)
   if (eventModal.type === 'defeat') {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#061533]/88 px-4 backdrop-blur-sm">
-        <div className="bob-panel relative flex w-full max-w-[348px] flex-col items-center gap-3 overflow-hidden bg-gradient-to-b from-[#EF4444] via-[#B91C1C] to-[#450A0A] p-5 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-[#101E42] bg-[#FEE2E2] shadow-[0_4px_0_#101E42]">
-            <ShieldAlert className="h-9 w-9 text-[#B91C1C]" />
-          </div>
-          <h2 className="bob-font bob-outline-text text-2xl font-black uppercase text-[#FFE654]">
+        <div className="relative flex aspect-[760/854] w-full max-w-[348px] flex-col items-center justify-between px-8 pb-8 pt-6 text-center">
+          <img src="/assets/bob/ult/chrome/modal_frame.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
+          <h2 className="bob-font relative z-10 text-base font-black uppercase text-[#991B1B]">
             {t('event_defeat_title')}
           </h2>
-          <p className="text-xs font-extrabold text-rose-100">
-            {t('event_defeat_sub', { n: eventModal.stageId })}
-          </p>
-          <div className="bob-panel w-full bg-[#450A0A]/80 px-3 py-2 text-[11px] font-black text-amber-200">
-            {t('event_defeat_tip', {
-              cur: stats.power.toLocaleString(),
-              req: eventModal.powerReq.toLocaleString(),
-            })}
+          <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-full border-4 border-[#101E42] bg-[#FEE2E2] shadow">
+            <ShieldAlert className="h-9 w-9 text-[#B91C1C]" />
           </div>
-          <div className="grid w-full grid-cols-1 gap-2 pt-1">
-            <button
-              type="button"
+          <div className="relative z-10 space-y-1.5">
+            <p className="text-xs font-extrabold text-rose-100">{t('event_defeat_sub', { n: eventModal.stageId })}</p>
+            <div className="rounded-xl border-2 border-[#101E42] bg-[#450A0A]/80 px-3 py-1.5 text-[10.5px] font-black text-amber-200">
+              {t('event_defeat_tip', {
+                cur: stats.power.toLocaleString(),
+                req: eventModal.powerReq.toLocaleString(),
+              })}
+            </div>
+          </div>
+          <div className="relative z-10 grid w-full grid-cols-1 gap-2">
+            <SpriteButton
+              variant="green"
               onClick={() => {
                 closeEventModal();
                 onNavigate('gear');
               }}
-              className="bob-btn bob-btn-green bob-chamfer h-12 text-sm uppercase"
+              className="h-12 w-full text-xs uppercase"
             >
               {t('event_defeat_upgrade')}
-            </button>
-            <button
-              type="button"
-              onClick={retryStage}
-              className="bob-btn bob-btn-yellow bob-chamfer h-11 text-sm uppercase"
-            >
+            </SpriteButton>
+            <SpriteButton variant="wide_gold" onClick={retryStage} className="h-11 w-full text-xs uppercase">
               {t('event_defeat_retry')}
-            </button>
+            </SpriteButton>
           </div>
         </div>
       </div>
     );
   }
 
+  // JACKPOT / BIG WIN MODAL (modal_frame + chest_legendary_open + bob_victory + vfx_coins)
   if (eventModal.type === 'jackpot') {
     const itemDef = eventModal.item ? getEquipmentDef(eventModal.item.itemId) : undefined;
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#061533]/85 px-4 backdrop-blur-sm">
         {renderConfetti()}
-        <div className="bob-panel relative flex w-full max-w-[356px] flex-col items-center gap-3 overflow-hidden bg-gradient-to-b from-[#FF54A8] via-[#B41969] to-[#4C1D95] p-5 text-center">
-          <div className="bob-rays" />
-          <img src="/assets/bob/ui/medal_star.png" alt="" className="relative z-10 -mb-2 h-11 w-11 object-contain drop-shadow" />
-          <h2 className="bob-font bob-outline-text relative z-10 text-2xl font-black uppercase text-[#FFE654]">
+        <div className="relative flex aspect-[760/854] w-full max-w-[356px] flex-col items-center justify-between px-8 pb-8 pt-6 text-center">
+          <img src="/assets/bob/ult/chrome/modal_frame.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
+          <div className="bob-rays opacity-55" />
+          <h2 className="bob-font relative z-10 text-sm font-black uppercase text-[#3D1C02]">
             {t('event_jackpot_title')}
           </h2>
-          <p className="relative z-10 text-xs font-extrabold text-pink-100">{t('event_jackpot_sub')}</p>
-          <img
-            src="/assets/bob/extras/chest_legendary.png"
-            alt=""
-            className="bob-idle relative z-10 h-28 w-28 object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.5)]"
-          />
-          <div className="bob-panel relative z-10 flex w-full justify-center gap-4 bg-[#1E1B4B]/80 py-2 text-sm font-black text-white">
-            <span className="text-amber-300">{t('coins_short', { n: eventModal.coins.toLocaleString() })}</span>
-            <span className="text-cyan-300">{t('gems_short', { n: eventModal.gems })}</span>
+          <div className="relative z-10 flex items-end justify-center gap-1">
+            <img src="/assets/bob/ult/heroes/bob_victory.png" alt="" className="h-24 w-24 object-contain" />
+            <img src="/assets/bob/ult/chests/chest_legendary_open.png" alt="" className="bob-idle h-24 w-24 object-contain" />
+          </div>
+          <div className="relative z-10 flex w-full justify-center gap-3 rounded-xl border-2 border-[#101E42] bg-[#1E1B4B]/85 py-1.5 text-sm font-black">
+            <span className="flex items-center gap-1 text-amber-300">
+              <img src="/assets/bob/ult/currency/cur_coins.png" alt="" className="h-5 w-5" />
+              {eventModal.coins.toLocaleString()}
+            </span>
+            <span className="flex items-center gap-1 text-cyan-300">
+              <img src="/assets/bob/ult/currency/cur_gem.png" alt="" className="h-5 w-5" />
+              {eventModal.gems}
+            </span>
           </div>
           {itemDef && (
-            <div className="relative z-10 inline-flex items-center gap-2 rounded-2xl border-2 border-[#101E42] bg-amber-300 px-3 py-1 text-xs font-black text-[#3D1C02]">
-              <img src={itemDef.icon} alt="" className="h-7 w-7 object-contain" />
+            <div className="relative z-10 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#101E42] bg-amber-300 px-3 py-1 text-[10px] font-black text-[#3D1C02]">
+              <img src={itemDef.icon} alt="" className="h-6 w-6 object-contain" />
               {t(itemDef.nameKey)}
             </div>
           )}
-          <div className="relative z-10 grid w-full grid-cols-1 gap-2">
-            <button type="button" onClick={() => claimEventModal(false)} className="bob-btn bob-btn-yellow bob-chamfer h-12 text-base uppercase">
+          <div className="relative z-10 grid w-full grid-cols-1 gap-1.5">
+            <SpriteButton variant="wide_gold" onClick={() => claimEventModal(false)} className="h-12 w-full text-sm uppercase">
               {t('event_claim')}
-            </button>
-            <button type="button" onClick={() => claimEventModal(true)} className="bob-btn bob-btn-blue bob-chamfer h-10 text-xs uppercase">
+            </SpriteButton>
+            <SpriteButton variant="blue" onClick={() => claimEventModal(true)} className="h-10 w-full text-[11px] uppercase">
               {t('event_claim_x2', { n: 20 })}
-            </button>
+            </SpriteButton>
           </div>
         </div>
       </div>
     );
   }
 
+  // MEGA RAID MODAL (modal_frame + bob_victory + raid_safe + patrick_victory)
   if (eventModal.type === 'raid') {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#061533]/85 px-4 backdrop-blur-sm">
         {renderConfetti()}
-        <div className="bob-panel relative flex w-full max-w-[356px] flex-col items-center gap-3 overflow-hidden bg-gradient-to-b from-[#FB923C] via-[#EA580C] to-[#7C2D12] p-5 text-center">
-          <div className="bob-rays" />
-          <h2 className="bob-font bob-outline-text relative z-10 text-2xl font-black uppercase text-[#FFF066]">
+        <div className="relative flex aspect-[760/854] w-full max-w-[356px] flex-col items-center justify-between px-8 pb-8 pt-6 text-center">
+          <img src="/assets/bob/ult/chrome/modal_frame.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
+          <div className="bob-rays opacity-50" />
+          <h2 className="bob-font relative z-10 text-xs font-black uppercase text-[#3D1C02]">
             {t('event_raid_title')}
           </h2>
-          <p className="relative z-10 text-xs font-extrabold text-amber-100">{t('event_raid_sub')}</p>
-          <div className="relative z-10 flex items-end justify-center gap-1">
-            <img src="/assets/bob/bob_base.png" alt="" className="h-24 w-24 object-contain" />
-            <img src="/assets/bob/extras/raid_safe.png" alt="" className="bob-idle h-24 w-24 object-contain" />
-            <img src="/assets/bob/gear/companion_patrick.png" alt="" className="h-20 w-20 object-contain" />
+          <p className="relative z-10 text-[10.5px] font-extrabold text-amber-100">{t('event_raid_sub')}</p>
+          <div className="relative z-10 flex items-end justify-center gap-0.5">
+            <img src="/assets/bob/ult/heroes/bob_victory.png" alt="" className="h-24 w-24 object-contain" />
+            <img src="/assets/bob/extras/raid_safe.png" alt="" className="bob-idle h-20 w-20 object-contain" />
+            <img src="/assets/bob/ult/heroes/patrick_victory.png" alt="" className="h-24 w-24 object-contain" />
           </div>
-          <div className="bob-panel relative z-10 flex w-full justify-center gap-4 bg-[#431407]/80 py-2 text-sm font-black text-white">
+          <div className="relative z-10 flex w-full justify-center gap-4 rounded-xl border-2 border-[#101E42] bg-[#1E1B4B]/85 py-1.5 text-sm font-black">
             <span className="text-amber-300">{t('coins_short', { n: eventModal.coins.toLocaleString() })}</span>
             <span className="text-cyan-300">{t('gems_short', { n: eventModal.gems })}</span>
           </div>
-          <button type="button" onClick={() => claimEventModal(false)} className="bob-btn bob-btn-yellow bob-chamfer relative z-10 h-12 w-full text-base uppercase">
+          <SpriteButton variant="wide_gold" onClick={() => claimEventModal(false)} className="z-10 h-12 w-full text-sm uppercase">
             {t('event_claim')}
-          </button>
+          </SpriteButton>
         </div>
       </div>
     );
   }
 
+  // STAGE CLEAR MODAL
   if (eventModal.type === 'stage_clear') {
     const dropDef = eventModal.item ? getEquipmentDef(eventModal.item.itemId) : undefined;
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#061533]/85 px-4 backdrop-blur-sm">
         {renderConfetti()}
-        <div className="bob-panel relative flex w-full max-w-[350px] flex-col items-center gap-3 overflow-hidden bg-gradient-to-b from-[#38BDF8] via-[#0284C7] to-[#1E3A8A] p-5 text-center">
-          <div className="relative z-10 flex items-end gap-1.5">
+        <div className="relative flex aspect-[760/854] w-full max-w-[356px] flex-col items-center justify-between px-8 pb-8 pt-6 text-center">
+          <img src="/assets/bob/ult/chrome/modal_frame.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
+          <h2 className="bob-font relative z-10 text-xs font-black uppercase text-[#3D1C02]">
+            {eventModal.isBoss ? t('event_stage_boss_title') : t('event_stage_title', { n: eventModal.stageId })}
+          </h2>
+          <div className="relative z-10 flex items-end gap-1">
             {[1, 2, 3].map((n) => (
-              <Star
-                key={n}
-                className={`fill-[#FDE047] text-[#101E42] drop-shadow ${n === 2 ? 'h-12 w-12' : 'h-9 w-9'}`}
-              />
+              <Star key={n} className={`fill-[#FDE047] text-[#101E42] ${n === 2 ? 'h-10 w-10' : 'h-8 w-8'}`} />
             ))}
           </div>
-          <h2 className="bob-font bob-outline-text relative z-10 text-xl font-black uppercase text-[#FFE654]">
-            {eventModal.isBoss
-              ? t('event_stage_boss_title')
-              : t('event_stage_title', { n: eventModal.stageId })}
-          </h2>
-          <div className="bob-panel relative z-10 grid w-full grid-cols-3 gap-1 bg-[#0B2A5B]/80 p-2 text-xs font-black">
+          <img src="/assets/bob/ult/heroes/bob_victory.png" alt="" className="bob-idle relative z-10 h-24 w-24 object-contain" />
+          <div className="relative z-10 grid w-full grid-cols-3 gap-1 rounded-xl border-2 border-[#101E42] bg-[#0B2A5B]/85 p-1.5 text-[10px] font-black">
             <span className="text-amber-300">{t('coins_short', { n: eventModal.coins.toLocaleString() })}</span>
             <span className="text-cyan-300">{t('gems_short', { n: eventModal.gems })}</span>
             <span className="text-lime-300">{t('xp_short', { n: eventModal.xp })}</span>
           </div>
           {dropDef && (
-            <div className="relative z-10 flex items-center gap-2 rounded-2xl border-2 border-[#101E42] bg-amber-300 px-3 py-1 text-xs font-black text-[#3D1C02]">
-              <img src={dropDef.icon} alt="" className="h-8 w-8 object-contain" />
-              <span>{t('event_stage_drop')} {t(dropDef.nameKey)}</span>
+            <div className="relative z-10 flex items-center gap-1.5 rounded-xl border-2 border-[#101E42] bg-amber-300 px-2.5 py-0.5 text-[10px] font-black text-[#3D1C02]">
+              <img src={dropDef.icon} alt="" className="h-6 w-6 object-contain" />
+              <span>{t(dropDef.nameKey)}</span>
             </div>
           )}
-          <button
-            type="button"
-            onClick={() => claimEventModal(false)}
-            className="bob-btn bob-btn-yellow bob-chamfer relative z-10 h-12 w-full text-sm uppercase"
-          >
+          <SpriteButton variant="wide_gold" onClick={() => claimEventModal(false)} className="z-10 h-12 w-full text-xs uppercase">
             {t('event_stage_next')}
-          </button>
+          </SpriteButton>
         </div>
       </div>
     );
   }
 
-  // LUCKY WHEEL MODAL (8-segment pure SVG cartoon wheel)
+  // DAILY LUCKY WHEEL MODAL (REAL studio wheel_disc.png + wheel_frame.png inside modal_frame.png!)
   const handleWheelSpin = () => {
     if (wheelBusy) return;
     soundFx.unlock();
@@ -219,88 +219,74 @@ export const EventModals: React.FC<EventModalsProps> = ({ onNavigate }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#061533]/85 px-4 backdrop-blur-sm">
-      <div className="bob-panel relative flex w-full max-w-[356px] flex-col items-center gap-3 bg-gradient-to-b from-[#A855F7] via-[#7E22CE] to-[#3B0764] p-4 text-center">
+      <div className="relative flex aspect-[760/854] w-full max-w-[366px] flex-col items-center justify-between px-7 pb-7 pt-5 text-center">
+        <img src="/assets/bob/ult/chrome/modal_frame.png" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
         <button
           type="button"
           onClick={closeEventModal}
-          className="absolute -right-2.5 -top-2.5 h-10 w-10 active:scale-90"
+          className="absolute right-0.5 top-2 z-30 h-10 w-10 active:scale-90"
         >
           <img src="/assets/bob/ui/icon_close.png" alt="Close" className="h-full w-full object-contain drop-shadow" />
         </button>
 
-        <h2 className="bob-font bob-outline-text text-xl font-black uppercase text-[#FFE654]">
+        <h2 className="bob-font relative z-10 text-sm font-black uppercase text-[#3D1C02]">
           {t('wheel_title')}
         </h2>
-        <p className="text-[11px] font-bold text-purple-100">
+        <p className="relative z-10 text-[9.5px] font-extrabold text-cyan-100">
           {wheelFreeReady ? t('wheel_sub') : t('shop_wheel_wait', { time: wheelCountdown || '' })}
         </p>
 
-        {/* Pointer */}
-        <div className="pointer-events-none relative z-20 -mb-3">
-          <svg viewBox="0 0 32 28" className="h-7 w-7 drop-shadow">
-            <polygon points="16,26 2,3 30,3" fill="#FFE654" stroke="#101E42" strokeWidth="3" strokeLinejoin="round" />
-          </svg>
-        </div>
-
-        <div
-          style={{
-            transform: `rotate(${wheelDeg}deg)`,
-            transition: wheelBusy ? 'transform 2.6s cubic-bezier(0.12, 0.88, 0.2, 1)' : 'none',
-          }}
-          className="relative h-[226px] w-[226px] rounded-full border-4 border-[#101E42] shadow-[0_6px_0_#101E42]"
-        >
-          <svg viewBox="0 0 200 200" className="h-full w-full">
+        {/* Real 2D PNG Glossy Wheel Split (#38): rotating disc + static golden bezel & red pointer */}
+        <div className="relative z-10 aspect-[922/952] w-[228px]">
+          <div
+            style={{
+              left: '13.12%',
+              top: '15.76%',
+              width: '73.75%',
+              height: '71.43%',
+              transform: `rotate(${wheelDeg}deg)`,
+              transition: wheelBusy ? 'transform 2.6s cubic-bezier(0.12, 0.88, 0.2, 1)' : 'none',
+            }}
+            className="absolute origin-center"
+          >
+            <img src="/assets/bob/ult/chrome/wheel_disc.png" alt="" className="h-full w-full object-contain" />
             {LUCKY_WHEEL_SEGMENTS.map((seg, idx) => {
-              const a0 = (idx * 45 - 90) * (Math.PI / 180);
-              const a1 = ((idx + 1) * 45 - 90) * (Math.PI / 180);
-              const x0 = 100 + 98 * Math.cos(a0);
-              const y0 = 100 + 98 * Math.sin(a0);
-              const x1 = 100 + 98 * Math.cos(a1);
-              const y1 = 100 + 98 * Math.sin(a1);
-              const mid = ((idx + 0.5) * 45 - 90) * (Math.PI / 180);
-              const tx = 100 + 62 * Math.cos(mid);
-              const ty = 100 + 62 * Math.sin(mid);
+              const angle = idx * 45 + 22.5;
+              const rad = (angle - 90) * (Math.PI / 180);
+              const px = 50 + 34 * Math.cos(rad);
+              const py = 50 + 34 * Math.sin(rad);
               return (
-                <g key={idx}>
-                  <path
-                    d={`M100,100 L${x0},${y0} A98,98 0 0,1 ${x1},${y1} Z`}
-                    fill={seg.color}
-                    stroke="#101E42"
-                    strokeWidth="2.5"
-                  />
-                  <text
-                    x={tx}
-                    y={ty}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fill="#101E42"
-                    fontSize="8.5"
-                    fontWeight="900"
-                    transform={`rotate(${idx * 45 + 22.5}, ${tx}, ${ty})`}
-                  >
-                    {seg.gems ? `${seg.gems}💎` : seg.coins ? `${seg.coins / 1000}K` : seg.energy ? `+${seg.energy}⚡` : '🎁'}
-                  </text>
-                </g>
+                <span
+                  key={idx}
+                  style={{ left: `${px}%`, top: `${py}%`, transform: `translate(-50%, -50%) rotate(${angle}deg)` }}
+                  className="bob-font bob-outline-sm pointer-events-none absolute text-[8.5px] font-black text-white"
+                >
+                  {seg.gems ? `${seg.gems}💎` : seg.coins ? `${seg.coins / 1000}K` : seg.energy ? `+${seg.energy}⚡` : '🎁'}
+                </span>
               );
             })}
-            <circle cx="100" cy="100" r="22" fill="#FFE654" stroke="#101E42" strokeWidth="3.5" />
-          </svg>
+          </div>
+          <img
+            src="/assets/bob/ult/chrome/wheel_frame.png"
+            alt=""
+            className="pointer-events-none relative z-20 h-full w-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.5)]"
+          />
         </div>
 
         {wheelResultText && (
-          <div className="bob-pill bg-emerald-500 px-4 py-1 text-xs font-black text-white">
+          <div className="bob-pill relative z-10 bg-emerald-500 px-3 py-0.5 text-[10px] font-black text-white">
             {wheelResultText}
           </div>
         )}
 
-        <button
-          type="button"
+        <SpriteButton
+          variant="wide_gold"
           disabled={wheelBusy}
           onClick={handleWheelSpin}
-          className="bob-btn bob-btn-yellow bob-chamfer h-12 w-full text-sm uppercase disabled:opacity-60"
+          className="z-10 h-12 w-full text-xs uppercase"
         >
           {wheelFreeReady ? t('wheel_spin_free') : t('wheel_spin_gems', { n: 40 })}
-        </button>
+        </SpriteButton>
       </div>
     </div>
   );
